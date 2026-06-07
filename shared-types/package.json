@@ -1,0 +1,12 @@
+{
+  "name": "@project/shared-types",
+  "version": "1.0.0",
+  "description": "Shared TypeScript types",
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}
