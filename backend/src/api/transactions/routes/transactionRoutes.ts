@@ -4,16 +4,12 @@ import requireAuth from "../../../middleware/authMiddleware.js";
 
 const router: Router = express.Router();
 
-router.get(
-  "/income", requireAuth, controller.getIncomeByUser
-);
+router.get("/data", requireAuth, controller.getUserTransactions);
+router.post("/data", requireAuth, controller.addUserTransactions);
+router.put("/data/:id", requireAuth, controller.updateUserTransactions);
+router.delete("/data/:id", requireAuth, controller.deleteUserTransactions);
 
-router.post(
-  "/income", requireAuth, controller.addMontlyIncome
-);
+router.get("/categories", requireAuth, controller.getUserCategories);
 
-router.delete(
-  "/income/:id", requireAuth, controller.deleteMontlyIncomeById
-);
 
 export default router;

@@ -25,6 +25,16 @@ export default function Sidebar() {
             Dashboard
           </NavLink>
         </li>
+        <li className="nav-item">
+          <NavLink
+            to="/transactions"
+            className={({ isActive }) =>
+              `nav-link text-white ${isActive ? "active bg-primary" : ""}`
+            }
+          >
+            Transactions
+          </NavLink>
+        </li>
         {/* Add more nav items here as you build features */}
       </ul>
 

@@ -3,6 +3,7 @@ import { admin } from "better-auth/plugins";
 import { Pool } from "pg";
 import { passwordValidation } from "./lib/password-validation-plugin.js";
 import { google } from "better-auth/social-providers";
+import { createInitialCategories } from "./api/transactions/repositories/transactionRepos.js";
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -27,6 +28,15 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60,
     updateAge: 60 * 10,
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          await createInitialCategories(user.id);
+        },
+      },
+    },
   },
   trustedOrigins: [
     "http://localhost",

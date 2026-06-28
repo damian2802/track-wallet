@@ -6,6 +6,7 @@ import MainLayout from "../shared/layouts/MainLayout";
 import LoginPage from "../features/authentication/pages/LoginPage";
 import RegisterPage from "../features/authentication/pages/RegisterPage";
 import DashboardPage from "../features/dashboard/pages/DashboardPage";
+import TransactionsPage from "../features/transactions/pages/TransactionsPage";
 
 export default function AppRoutes() {
   return (
@@ -27,6 +28,7 @@ export default function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/transactions" element={<TransactionsPage />} />
           </Route>
         </Route>
 

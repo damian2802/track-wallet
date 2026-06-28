@@ -1,13 +1,18 @@
 
 import * as repo from "../repositories/transactionRepos.js";
-import { AddMontlyIncomeDtoWithUser, IncomeRecord } from "@project/shared-types";
+import { AddUserTransactionsDto, GetUserTransactionsDto, UpdateUserTransactionsDto } from "@project/shared-types";
 
+export const getUserTransactions = async (dto: GetUserTransactionsDto) => 
+  repo.getUserTransactions(dto);
 
-export const getIncomeByUser = async (userId: string): Promise<IncomeRecord[]> => 
-  repo.findIncomeByUser(userId);
+export const addUserTransactions = async (dto: AddUserTransactionsDto) => 
+  repo.addUserTransactions(dto);
 
-export const addMontlyIncome = (dto: AddMontlyIncomeDtoWithUser): Promise<IncomeRecord> =>
-  repo.addMontlyIncome(dto);
+export const getUserCategories = async (user_id: string) => 
+  repo.getUserCategories(user_id);
 
-export const deleteMontlyIncome = (id: number) => 
-  repo.deleteMontlyIncome(id);
+export const updateUserTransactions = async (dto: UpdateUserTransactionsDto) => 
+  repo.updateUserTransactions(dto);
+
+export const deleteUserTransactions = async (user_id: string, id: number) =>
+  repo.deleteUserTransactions(user_id, id);
