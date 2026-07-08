@@ -13,14 +13,13 @@ export const getUserTransactions = async (req: Request, res: Response) => {
   }
 
   const dto: GetUserTransactionsDto = {
-    user_id,    
     last_id,
     last_transaction_date,
     limit
   };
 
   try {
-    const result = await service.getUserTransactions(dto);
+    const result = await service.getUserTransactions(user_id, dto);
     res.status(200).json(result);
   } catch (err) {
     console.error(err);
@@ -54,14 +53,13 @@ export const addUserTransactions = async (req: Request, res: Response) => {
   }
   
   const dto: AddUserTransactionsDto = {
-    user_id,
     category_id,
     description,
     amount,
     transaction_date
   }
   try {
-    const result = await service.addUserTransactions(dto);
+    const result = await service.addUserTransactions(user_id, dto);
     res.status(200).json(result);
   } catch (err) {
     console.error(err);
@@ -78,7 +76,6 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
   const transaction_date = req.body.transaction_date || undefined;
 
   const dto: UpdateUserTransactionsDto = {
-    user_id,
     id,
     category_id,
     description,
@@ -87,7 +84,7 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
   }
 
   try {
-    const result = await service.updateUserTransactions(dto);
+    const result = await service.updateUserTransactions(user_id, dto);
     res.status(200).json(result);
   } catch (err) {
     console.error(err);

@@ -1,4 +1,3 @@
-import { apiClient } from "../../../lib/apiClient";
 import type {
   AddUserTransactionsDto,
   GetUserCategories,
@@ -7,53 +6,44 @@ import type {
   TransactionCursor,
   UpdateUserTransactionsDto,
 } from "@project/shared-types";
+import axios from "axios";
 
-// `user_id` is taken from the authenticated session on the backend, so the
-// client never sends it.
-export type NewTransaction = Omit<AddUserTransactionsDto, "user_id">;
-export type EditTransaction = Omit<UpdateUserTransactionsDto, "user_id" | "id">;
+const transactionUrl = '/api/transactions';
 
-export const getTransactions = async (
-  cursor?: TransactionCursor | null
-): Promise<GetUserTransactionsResponse> => {
+export const getTransactions = async (cursor?: TransactionCursor | null): Promise<GetUserTransactionsResponse> => {
   const params = cursor
     ? { last_id: cursor.last_id, last_transaction_date: cursor.last_transaction_date }
     : {};
-  const { data } = await apiClient.get<GetUserTransactionsResponse>(
-    "/transactions/data",
-    { params }
+
+  const res = await axios.get(
+    `${transactionUrl}/data`,
+    { params, withCredentials: true }
   );
-  return data;
+  return res.data;
 };
 
-export const getCategories = async (): Promise<GetUserCategories[]> => {
-  const { data } = await apiClient.get<GetUserCategories[]>(
-    "/transactions/categories"
+export const getUserCategories = async (): Promise<GetUserCategories[]> => {
+  const res = await axios.get(
+    `${transactionUrl}/categories`, { withCredentials: true }
   );
-  return data;
+  return res.data;
 };
 
-export const createTransaction = async (
-  payload: NewTransaction
+export const addUserTransactions = async (
+  dto: AddUserTransactionsDto
 ): Promise<Transaction> => {
-  const { data } = await apiClient.post<Transaction>(
-    "/transactions/data",
-    payload
-  );
-  return data;
+  const res = await axios.post(`${transactionUrl}/data`, dto, { withCredentials: true });
+  return res.data;
 };
 
-export const updateTransaction = async (
-  id: number,
-  payload: EditTransaction
-): Promise<Transaction> => {
-  const { data } = await apiClient.put<Transaction>(
-    `/transactions/data/${id}`,
-    payload
+export const updateUserTransactions = async (dto: UpdateUserTransactionsDto): Promise<Transaction> => {
+  const res = await axios.put(
+    `${transactionUrl}/data/${dto.id}`,
+    dto, { withCredentials: true  }
   );
-  return data;
+  return res.data;
 };
 
-export const deleteTransaction = async (id: number): Promise<void> => {
-  await apiClient.delete(`/transactions/data/${id}`);
+export const deleteUserTransactions = async (id: number): Promise<void> => {
+  await axios.delete(`${transactionUrl}/data/${id}`, {withCredentials: true});
 };

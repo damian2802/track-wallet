@@ -1,12 +1,10 @@
 export interface GetUserTransactionsDto {
-  user_id: string;
   last_id?: number;
   last_transaction_date?: string;
   limit: number;
 }
 
 export interface AddUserTransactionsDto {
-  user_id: string;
   category_id: number;
   description: string;
   amount: number;
@@ -17,16 +15,10 @@ export interface GetUserCategories {
   id: number;
   category_name: string;
   default_value: boolean;
-  user_id: string;
-}
-
-export interface GetUserCategoriesDto {
-  user_id: string;
 }
 
 export interface UpdateUserTransactionsDto {
    id: string;
-   user_id: string;
    category_id?: number;
    description?: string;
    amount?: number;

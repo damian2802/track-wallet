@@ -9,7 +9,9 @@ interface Props {
 }
 
 export default function TransactionTable({ transactions, categories, editor }: Props) {
-  if (transactions.length === 0) {
+  const rows = transactions ?? [];
+
+  if (rows.length === 0) {
     return <p className="text-muted p-3 mb-0">No transactions yet.</p>;
   }
 
@@ -25,7 +27,7 @@ export default function TransactionTable({ transactions, categories, editor }: P
         </tr>
       </thead>
       <tbody>
-        {transactions.map((t) => (
+        {rows.map((t) => (
           <TransactionRow
             key={t.transaction_id}
             transaction={t}

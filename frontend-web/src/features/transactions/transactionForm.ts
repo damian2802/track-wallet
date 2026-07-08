@@ -1,5 +1,4 @@
-import type { Transaction } from "@project/shared-types";
-import type { NewTransaction } from "./api/transactionsApi";
+import type { AddUserTransactionsDto, Transaction } from "@project/shared-types";
 
 // UI-only shape for the add/edit forms (string-based, as the inputs produce).
 export interface TransactionFormValues {
@@ -36,7 +35,7 @@ export const validateTransactionForm = (
 
 export const toTransactionPayload = (
   v: TransactionFormValues
-): NewTransaction => ({
+): AddUserTransactionsDto => ({
   category_id: Number(v.category_id),
   description: v.description,
   amount: Number(v.amount),

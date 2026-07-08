@@ -31,8 +31,8 @@ export const createInitialCategories = async (user_id: string) => {
   return result.rows;
 };
 
-export const getUserTransactions = async (dto: GetUserTransactionsDto) => {
-  const params: (string | number)[] = [dto.user_id];
+export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto) => {
+  const params: (string | number)[] = [user_id];
   let cursor = "";
 
   if (dto.last_transaction_date !== undefined && dto.last_id !== undefined) {
@@ -58,13 +58,13 @@ export const getUserTransactions = async (dto: GetUserTransactionsDto) => {
   return { rows, nextCursor };
 };
 
-export const addUserTransactions = async (dto: AddUserTransactionsDto) => {
+export const addUserTransactions = async (user_id: string, dto: AddUserTransactionsDto) => {
   const result = await getPool().query(`
     INSERT INTO transactions 
     (category_id, description, amount, transaction_date, user_id) 
     VALUES ($1, $2, $3, $4, $5)
     RETURNING *`, 
-    [dto.category_id, dto.description, dto.amount, dto.transaction_date, dto.user_id]);
+    [dto.category_id, dto.description, dto.amount, dto.transaction_date, user_id]);
 
   return result.rows[0];
 };
@@ -77,7 +77,7 @@ export const getUserCategories = async (user_id: string) => {
   return result.rows;
 };
 
-export const updateUserTransactions = async (dto: UpdateUserTransactionsDto) => {
+export const updateUserTransactions = async (user_id: string, dto: UpdateUserTransactionsDto) => {
   const fields: string[] = [];
   const params: (string | number)[] = [];
 
@@ -105,7 +105,7 @@ export const updateUserTransactions = async (dto: UpdateUserTransactionsDto) => 
     return undefined;
   }
 
-  params.push(dto.id, dto.user_id);
+  params.push(dto.id, user_id);
 
   const result = await getPool().query(`
     UPDATE transactions

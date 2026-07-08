@@ -1,19 +1,32 @@
+import type { ChangeEvent, FormEvent } from "react";
 import type { GetUserCategories } from "@project/shared-types";
-import type { AddTransactionForm } from "../hooks/useAddTransactionForm";
+
+interface AddTransactionFormValues {
+  category_id: number | "";
+  description: string;
+  amount: string;
+  transaction_date: string;
+}
 
 interface Props {
   categories: GetUserCategories[];
-  form: AddTransactionForm;
-  onLoadCategories: () => void;
+  values: AddTransactionFormValues;
+  isSaving: boolean;
+  error: string;
+  onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+  handleGetCategories: () => void;
 }
 
 export default function TransactionForm({
   categories,
-  form,
-  onLoadCategories,
+  values,
+  isSaving,
+  error,
+  onChange,
+  onSubmit,
+  handleGetCategories,
 }: Props) {
-  const { values, error, isSaving, onChange, onSubmit } = form;
-
   return (
     <form className="row g-2 align-items-end" onSubmit={onSubmit}>
       <div className="col-md-3">
@@ -23,9 +36,9 @@ export default function TransactionForm({
           name="category_id"
           value={values.category_id}
           onChange={onChange}
-          onFocus={onLoadCategories}
+          onFocus={handleGetCategories}
         >
-          <option value="">Select…</option>
+          <option value="">Select...</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.category_name}
@@ -72,7 +85,7 @@ export default function TransactionForm({
 
       <div className="col-md-2">
         <button type="submit" className="btn btn-primary w-100" disabled={isSaving}>
-          {isSaving ? "Saving…" : "Add"}
+          {isSaving ? "Saving..." : "Add"}
         </button>
       </div>
 
