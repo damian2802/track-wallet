@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth";
-import { admin } from "better-auth/plugins";
+import { admin, bearer } from "better-auth/plugins";
 import { Pool } from "pg";
 import { passwordValidation } from "./lib/password-validation-plugin.js";
 import { google } from "better-auth/social-providers";
@@ -45,5 +45,6 @@ export const auth = betterAuth({
   plugins: [
     admin(),
     passwordValidation(),
+    bearer(),
   ],
 });
