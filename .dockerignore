@@ -1,0 +1,20 @@
+# Never copy host build artifacts into images — each stage installs/builds
+# inside the container. Host node_modules may contain OS-specific or absolute
+# symlinks (e.g. the @project/shared-types file: link) that break in Linux.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+
+# VCS / tooling
+.git
+**/.git
+.github
+.claude
+.husky
+
+# Secrets — provided at runtime via env_file, never baked into images.
+**/.env*
+!**/.env*.example
+
+# Flutter app is not part of the web/backend images.
+frontend_mobile

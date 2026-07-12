@@ -1,4 +1,4 @@
-﻿#!/bin/sh
+#!/bin/sh
 set -e
 echo "Running bootstrap..."
 npm run bootstrap

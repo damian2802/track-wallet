@@ -5,6 +5,13 @@ import { passwordValidation } from "./lib/password-validation-plugin.js";
 import { google } from "better-auth/social-providers";
 import { createInitialCategories } from "./api/transactions/repositories/transactionRepos.js";
 
+// Origins allowed for auth (CSRF/Origin checks). Comma-separated env override,
+// falling back to local dev hosts. e.g. TRUSTED_ORIGINS=http://track-wallet.tailnet.ts.net
+export const trustedOrigins = (process.env.TRUSTED_ORIGINS
+  ?.split(",")
+  .map((o) => o.trim())
+  .filter(Boolean)) ?? ["http://localhost", "http://localhost:5173"];
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
@@ -38,10 +45,7 @@ export const auth = betterAuth({
       },
     },
   },
-  trustedOrigins: [
-    "http://localhost",
-    "http://localhost:5173",
-  ],
+  trustedOrigins,
   plugins: [
     admin(),
     passwordValidation(),
