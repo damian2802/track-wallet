@@ -10,6 +10,7 @@ const DEFAULT_CATEGORIES = [
   { name: "Food & Drinks", type: "EXPENSE" },
   { name: "Travel & Transport", type: "EXPENSE" },
   { name: "Car Maintainance", type: "EXPENSE" },
+  { name: "Personal Care", type: "EXPENSE"},
 ];
 
 export const createInitialCategories = async (user_id: string) => {
