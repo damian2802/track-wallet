@@ -1,0 +1,50 @@
+name: Deploy to home server
+
+# Only deploy on pushes to main. Never run on pull_request: a self-hosted
+# runner must not execute untrusted code from forks.
+on:
+  push:
+    branches: [main]
+
+# Cancel an in-progress deploy if a newer commit lands.
+concurrency:
+  group: deploy-home-server
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, home-server]
+    env:
+      # Fixed compose project name so containers/volumes are stable regardless
+      # of the runner's checkout directory.
+      COMPOSE_PROJECT_NAME: track-wallet
+      COMPOSE_FILE: docker-compose.prod.yml
+      # Real secrets live outside the repo checkout on the server.
+      SECRETS_DIR: /opt/track-wallet/secrets
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Provide production env file
+        run: cp "$SECRETS_DIR/.env.prod.backend" ./.env.prod.backend
+
+      - name: Build and deploy
+        run: docker compose up -d --build --remove-orphans
+
+      - name: Prune old images
+        run: docker image prune -f
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost/api/health; then
+              echo "\nBackend healthy."
+              exit 0
+            fi
+            echo "Waiting for backend to become healthy ($i/30)..."
+            sleep 3
+          done
+          echo "Backend did not become healthy in time. Recent logs:"
+          docker compose logs --tail=50 backend-prod
+          exit 1
