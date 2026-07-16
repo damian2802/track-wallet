@@ -8,8 +8,11 @@ exposed to the internet and no SSH/Tailscale keys are stored in GitHub.
 The pieces:
 
 - `.github/workflows/deploy.yml` — runs on the self-hosted runner on push to `main`.
-- `docker-compose.prod.yml` — `frontend-prod` (nginx: SPA + `/api` proxy, port 80),
-  `backend-prod` (node, internal 5000), `db-prod` (Postgres, internal, named volume).
+- `docker-compose.yml` — one file for both environments, split by profile. The `prod`
+  profile has `frontend-prod` (nginx: SPA + `/api` proxy, port 80), `backend-prod`
+  (node, internal 5000), `db-prod` (Postgres, internal, named volume); the `dev`
+  profile has the local-development equivalents. A profile is always required —
+  bare `docker compose up` starts nothing.
 - Real secrets live on the server at `/opt/track-wallet/secrets/.env.prod.backend`
   (never committed).
 
@@ -138,14 +141,14 @@ server from a checkout:
 ```bash
 cd /path/to/repo
 cp /opt/track-wallet/secrets/.env.prod.backend ./.env.prod.backend
-COMPOSE_PROJECT_NAME=track-wallet docker compose -f docker-compose.prod.yml up -d --build
+COMPOSE_PROJECT_NAME=track-wallet docker compose --profile prod up -d --build
 curl -f http://localhost/api/health
 ```
 
 ## Troubleshooting
 
 - **Runner offline:** `sudo ~/actions-runner/svc.sh status`.
-- **Backend unhealthy:** `docker compose -p track-wallet -f docker-compose.prod.yml logs backend-prod`.
+- **Backend unhealthy:** `docker compose -p track-wallet --profile prod logs backend-prod`.
   Most likely a bad `DATABASE_URL` or missing `BETTER_AUTH_SECRET`.
 - **Web login fails from the Tailscale host:** confirm `TRUSTED_ORIGINS` includes the
   exact `http://<name>.ts.net` origin you're browsing from.

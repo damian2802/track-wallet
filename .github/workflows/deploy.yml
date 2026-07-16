@@ -18,7 +18,8 @@ jobs:
       # Fixed compose project name so containers/volumes are stable regardless
       # of the runner's checkout directory.
       COMPOSE_PROJECT_NAME: track-wallet
-      COMPOSE_FILE: docker-compose.prod.yml
+      # Single compose file; the prod profile selects the prod-only services.
+      COMPOSE_PROFILES: prod
       # Real secrets live outside the repo checkout on the server.
       SECRETS_DIR: /opt/track-wallet/secrets
 
