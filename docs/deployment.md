@@ -27,31 +27,62 @@ sudo usermod -aG docker "$USER"   # log out/in afterwards so docker works withou
 docker compose version            # verify the compose plugin is present
 ```
 
-### 2. Find your Tailscale hostname
+### 2. Find your Tailscale MagicDNS name
 
 ```bash
-tailscale status        # note this machine's name
-tailscale cert --help   # (optional) MagicDNS name looks like: track-wallet.<tailnet>.ts.net
+# Full FQDN of this machine (ignore the trailing dot), e.g. homeserver.<tailnet>.ts.net
+tailscale status --json | grep -m1 DNSName
 ```
 
 Use that `http://<name>.ts.net` value for `BETTER_AUTH_URL` and `TRUSTED_ORIGINS` below.
+(MagicDNS must be enabled in the Tailscale admin console for this hostname to resolve.)
 
 ### 3. Create the production secrets file
 
+Write it directly on the server (no repo checkout needed). Replace `<name>.ts.net`
+with your MagicDNS name from step 2:
+
 ```bash
 sudo mkdir -p /opt/track-wallet/secrets
-sudo cp /path/to/repo/.env.prod.backend.example /opt/track-wallet/secrets/.env.prod.backend
-sudo nano /opt/track-wallet/secrets/.env.prod.backend
+
+sudo tee /opt/track-wallet/secrets/.env.prod.backend > /dev/null <<'EOF'
+NODE_ENV=production
+PORT=5000
+POSTGRES_USER=appuser
+POSTGRES_PASSWORD=CHANGE_ME_strong_password
+POSTGRES_DB=expense_tracker
+DATABASE_URL=postgresql://appuser:CHANGE_ME_strong_password@db-prod:5432/expense_tracker
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+BETTER_AUTH_SECRET=CHANGE_ME_secret
+BETTER_AUTH_URL=http://<name>.ts.net/api/auth
+TRUSTED_ORIGINS=http://<name>.ts.net
+EOF
+
+sudo chmod 600 /opt/track-wallet/secrets/.env.prod.backend
 ```
 
-Fill in real values:
-- `POSTGRES_PASSWORD` and the matching password inside `DATABASE_URL`.
+Then fill in the real values (`sudo nano /opt/track-wallet/secrets/.env.prod.backend`):
+- `POSTGRES_PASSWORD` **and the matching password inside `DATABASE_URL`** (same value, two places).
+  Use a **URL-safe** password (letters/digits only, e.g. `openssl rand -hex 24`) —
+  characters like `@ : / + = #` break the `DATABASE_URL` and cause
+  `password authentication failed`.
 - `BETTER_AUTH_SECRET` — generate with `openssl rand -base64 32`.
-- `BETTER_AUTH_URL=http://<name>.ts.net/api/auth`
-- `TRUSTED_ORIGINS=http://<name>.ts.net`
-- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` if using Google login (optional).
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` only if using Google login (optional).
 
-Lock it down: `sudo chmod 600 /opt/track-wallet/secrets/.env.prod.backend`.
+> If you change `POSTGRES_PASSWORD` after the DB volume already exists, Postgres
+> keeps the **old** password (it only initializes once). Wipe and recreate:
+> `docker volume rm track-wallet_db_prod_data` (after stopping the containers),
+> then redeploy.
+
+The file must be **readable by the user the runner runs as** (the account that ran
+`svc.sh install`, e.g. `user`). Since it was created with `sudo`, hand ownership
+to that user — mode `600` then means "owner-only", and the runner is the owner:
+
+```bash
+sudo chown user:user /opt/track-wallet/secrets/.env.prod.backend
+sudo chmod 600 /opt/track-wallet/secrets/.env.prod.backend
+```
 
 ### 4. Install the self-hosted GitHub Actions runner
 
@@ -60,10 +91,17 @@ Follow the shown commands, then when configuring add the label `home-server`:
 
 ```bash
 mkdir -p ~/actions-runner && cd ~/actions-runner
-# ...curl download command from the GitHub page...
-./config.sh --url https://github.com/damian2802/track-wallet \
-            --token <TOKEN_FROM_GITHUB> \
-            --labels home-server
+
+# Download + extract the runner. Use the exact version/URL shown on the
+# "New self-hosted runner" page (Linux x64); this is only an example version:
+curl -o actions-runner-linux-x64.tar.gz -L \
+  https://github.com/actions/runner/releases/download/v2.328.0/actions-runner-linux-x64-2.328.0.tar.gz
+tar xzf ./actions-runner-linux-x64.tar.gz
+
+# Configure. The --token here is the short-lived RUNNER REGISTRATION TOKEN shown
+# on that same GitHub page (starts with "A..."). It is NOT a personal access
+# token (github_pat_...) — a PAT will not work here.
+
 
 # Install as a service so it survives reboots:
 sudo ./svc.sh install

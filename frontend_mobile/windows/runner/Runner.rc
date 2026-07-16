@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "frontend_mobile" "\0"
+            VALUE "FileDescription", "Track Wallet" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "frontend_mobile" "\0"
+            VALUE "InternalName", "track_wallet_mobile" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "frontend_mobile.exe" "\0"
-            VALUE "ProductName", "frontend_mobile" "\0"
+            VALUE "OriginalFilename", "track_wallet_mobile.exe" "\0"
+            VALUE "ProductName", "Track Wallet" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
