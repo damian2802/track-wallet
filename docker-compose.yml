@@ -75,7 +75,60 @@ services:
       retries: 10
       start_period: 10s
 
+  frontend-prod:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      target: prod
+      args:
+        # Same-origin relative paths — the SPA's own nginx proxies /api to the backend.
+        VITE_AUTH_URL: /api/auth
+        VITE_API_URL: /api
+    container_name: frontend-prod
+    ports:
+      - "80:80"
+    depends_on:
+      - backend-prod
+    profiles:
+      - prod
+    restart: unless-stopped
+
+  backend-prod:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      target: prod
+    container_name: backend-prod
+    expose:
+      - "5000"
+    env_file:
+      - .env.prod.backend
+    depends_on:
+      db-prod:
+        condition: service_healthy
+    profiles:
+      - prod
+    restart: unless-stopped
+
+  db-prod:
+    image: postgres:16
+    container_name: db-prod
+    env_file:
+      - .env.prod.backend
+    volumes:
+      - db_prod_data:/var/lib/postgresql/data
+    profiles:
+      - prod
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
 volumes:
   db_dev_data:
   backend_dev_node_modules:
   frontend_dev_node_modules:
+  db_prod_data:
