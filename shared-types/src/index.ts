@@ -48,3 +48,9 @@ export interface GetUserTransactionsResponse {
   rows: Transaction[];
   nextCursor: TransactionCursor | null;
 }
+
+export interface GetDashboardDataResponse {
+  total_income: number;
+  total_expense: number;
+  total_balance: number;
+}

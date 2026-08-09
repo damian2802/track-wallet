@@ -1,3 +1,4 @@
+// backend\src\api\transactions\controllers\transactionControllers.ts
 import { Request, Response } from "express";
 import * as service from "../services/transactionServices.js";
 import { AddUserTransactionsDto, GetUserTransactionsDto, UpdateUserTransactionsDto } from "@project/shared-types";
@@ -30,6 +31,10 @@ export const getUserTransactions = async (req: Request, res: Response) => {
 
 export const getUserCategories = async (req: Request, res: Response) => {
   const user_id = (req as any).user.id;
+
+  if (!user_id) {
+    return res.status(400).json({ message: "Invalid User ID" });
+  }
   
   try {
     const result = await service.getUserCategories(user_id);
@@ -38,7 +43,7 @@ export const getUserCategories = async (req: Request, res: Response) => {
     console.error(err);
     res.status(500).json({ message: "Failed to get categories" });
   }
-}
+};
 
 
 export const addUserTransactions = async (req: Request, res: Response) => {
@@ -95,6 +100,14 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
 export const deleteUserTransactions = async (req: Request, res: Response) => {
   const user_id = (req as any).user.id;
   const id = parseInt(req.params.id as string);
+
+  if (!user_id) {
+    return res.status(400).json({ message: "User ID is missing" });
+  }
+
+  if (!id) {
+    return res.status(400).json({ message: "Transaction ID is missing" });
+  }
   
   try {
     const result = await service.deleteUserTransactions(user_id, id);
@@ -104,4 +117,21 @@ export const deleteUserTransactions = async (req: Request, res: Response) => {
     res.status(500).json({ message: "Failed to delete user transaction data" });
   }
 };
+
+export const getDashboardData = async (req: Request, res: Response) => {
+  const user_id = (req as any).user.id;
+  const month = req.query.month as string | undefined;
+
+  if (!user_id) {
+    return res.status(400).json({ message: "User ID is missing" });
+  }
+
+  try {
+    const result = await service.getDashboardData(user_id, month);
+    res.status(200).json(result);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to get dashboard data" });
+  }
+}
 
