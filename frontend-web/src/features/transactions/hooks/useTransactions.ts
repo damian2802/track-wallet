@@ -47,10 +47,6 @@ export function useTransactions() {
     []
   );
 
-  // Initial load.
-  useEffect(() => {
-    handleGetTransaction(null, true);
-  }, [handleGetTransaction]);
 
   const loadMore = useCallback(() => {
     if (!isLoading && hasMore) handleGetTransaction(cursor, false);
