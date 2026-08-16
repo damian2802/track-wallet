@@ -52,8 +52,9 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
     LIMIT 20`, params);
 
   const rows = result.rows;
+  const hasMore = rows.length === dto.limit;          // full page => probably more
   const lastRow = rows[rows.length - 1];
-  const nextCursor = lastRow
+  const nextCursor = hasMore && lastRow
     ? { last_id: lastRow.transaction_id, last_transaction_date: lastRow.transaction_date }
     : null;
 
