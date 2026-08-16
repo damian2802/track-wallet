@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:track_wallet_mobile/features/dashboard/provider/dashboard_provider.dart';
 
 import 'features/authentication/provider/auth_provider.dart';
 import 'features/authentication/screen/login_screen.dart';
@@ -20,6 +21,7 @@ class TrackWalletApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => TransactionProvider()),
+        ChangeNotifierProvider(create: (_) => DashboardProvider()),
       ],
       child: MaterialApp(
         title: 'TrackWallet',

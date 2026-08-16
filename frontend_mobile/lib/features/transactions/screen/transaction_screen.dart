@@ -1,3 +1,4 @@
+// transaction_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -13,19 +14,42 @@ class TransactionScreen extends StatefulWidget {
 }
 
 class _TransactionScreenState extends State<TransactionScreen> {
+  late final ScrollController _scrollController;
+
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController()..addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<TransactionProvider>().load();
     });
   }
 
-  void _showAddTransactionModal() {
-    final categories = context.read<TransactionProvider>().categories;
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      context.read<TransactionProvider>().loadMore();
+    }
+  }
+
+  Future<void> _showTransactionModal({Transaction? existing}) async {
+    final provider = context.read<TransactionProvider>();
+
+    await provider.loadCategories();
+    if (!mounted) return;
+
+    final categories = provider.categories;
     if (categories.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Categories are still loading.')),
+        SnackBar(
+          content: Text(provider.errorMessage ?? 'Unable to load categories.'),
+        ),
       );
       return;
     }
@@ -34,8 +58,11 @@ class _TransactionScreenState extends State<TransactionScreen> {
       context: context,
       isScrollControlled: true,
       builder: (_) => ChangeNotifierProvider.value(
-        value: context.read<TransactionProvider>(),
-        child: AddTransactionDialog(categories: categories),
+        value: provider,
+        child: AddTransactionDialog(
+          categories: categories,
+          transaction: existing,
+        ),
       ),
     );
   }
@@ -68,14 +95,11 @@ class _TransactionScreenState extends State<TransactionScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Transactions')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: provider.isLoading ? null : _showAddTransactionModal,
+        onPressed: provider.isLoading ? null : () => _showTransactionModal(),
         icon: const Icon(Icons.add),
         label: const Text('Add'),
       ),
-      body: RefreshIndicator(
-        onRefresh: provider.load,
-        child: _body(provider),
-      ),
+      body: RefreshIndicator(onRefresh: provider.load, child: _body(provider)),
     );
   }
 
@@ -110,10 +134,18 @@ class _TransactionScreenState extends State<TransactionScreen> {
     }
 
     return ListView.separated(
+      controller: _scrollController,
       padding: const EdgeInsets.all(16),
-      itemCount: provider.transactions.length,
+      itemCount: provider.transactions.length + (provider.hasMore ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
+        if (index >= provider.transactions.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+
         final transaction = provider.transactions[index];
         final amountPrefix = transaction.isIncome ? '+' : '-';
         final amountColor = transaction.isIncome ? Colors.green : Colors.red;
@@ -122,7 +154,8 @@ class _TransactionScreenState extends State<TransactionScreen> {
           key: ValueKey(transaction.id),
           direction: DismissDirection.endToStart,
           confirmDismiss: (_) => _confirmDelete(transaction),
-          onDismissed: (_) => context.read<TransactionProvider>().delete(transaction.id),
+          onDismissed: (_) =>
+              context.read<TransactionProvider>().delete(transaction.id),
           background: Container(
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: 20),
@@ -131,8 +164,13 @@ class _TransactionScreenState extends State<TransactionScreen> {
           ),
           child: Card(
             child: ListTile(
+              onTap: () => _showTransactionModal(existing: transaction),
               leading: CircleAvatar(
-                child: Icon(transaction.isIncome ? Icons.arrow_downward : Icons.arrow_upward),
+                child: Icon(
+                  transaction.isIncome
+                      ? Icons.arrow_downward
+                      : Icons.arrow_upward,
+                ),
               ),
               title: Text(transaction.description),
               subtitle: Text(
@@ -142,7 +180,10 @@ class _TransactionScreenState extends State<TransactionScreen> {
               ),
               trailing: Text(
                 '$amountPrefix RM ${transaction.amount.toStringAsFixed(2)}',
-                style: TextStyle(fontWeight: FontWeight.bold, color: amountColor),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: amountColor,
+                ),
               ),
             ),
           ),

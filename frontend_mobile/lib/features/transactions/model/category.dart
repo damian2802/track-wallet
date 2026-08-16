@@ -1,3 +1,4 @@
+// frontend_mobile\lib\features\transactions\model\category.dart
 class Category {
   const Category({
     required this.id,

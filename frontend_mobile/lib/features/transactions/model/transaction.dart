@@ -1,3 +1,4 @@
+// frontend_mobile\lib\features\transactions\model\transaction.dart
 class Transaction {
   const Transaction({
     required this.id,
@@ -30,4 +31,21 @@ class Transaction {
       categoryType: json['category_type'] as String?,
     );
   }
+}
+
+class TransactionCursor {
+  const TransactionCursor({required this.lastId, required this.lastTransactionDate});
+  final int lastId;
+  final String lastTransactionDate;
+
+  factory TransactionCursor.fromJson(Map<String, dynamic> json) => TransactionCursor(
+        lastId: int.parse(json['last_id']),
+        lastTransactionDate: json['last_transaction_date'] as String,
+      );
+}
+
+class TransactionPage {
+  const TransactionPage({required this.transactions, required this.nextCursor});
+  final List<Transaction> transactions;
+  final TransactionCursor? nextCursor;
 }

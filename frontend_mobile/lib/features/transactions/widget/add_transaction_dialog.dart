@@ -1,13 +1,20 @@
+// frontend_mobile\lib\features\transactions\widget\add_transaction_dialog.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../model/category.dart';
+import '../model/transaction.dart';
 import '../provider/transaction_provider.dart';
 
 class AddTransactionDialog extends StatefulWidget {
-  const AddTransactionDialog({super.key, required this.categories});
+  const AddTransactionDialog({
+    super.key,
+    required this.categories,
+    this.transaction,
+  });
 
   final List<Category> categories;
+  final Transaction? transaction;
 
   @override
   State<AddTransactionDialog> createState() => _AddTransactionDialogState();
@@ -20,12 +27,28 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   late DateTime _date;
   int? _categoryId;
 
+  bool get _isEditing => widget.transaction != null;
+
   @override
   void initState() {
     super.initState();
-    _date = DateTime.now();
-    if (widget.categories.isNotEmpty) {
-      _categoryId = widget.categories.first.id;
+    final existing = widget.transaction;
+
+    if (existing != null) {
+      _descriptionController.text = existing.description;
+      _amountController.text = existing.amount.toStringAsFixed(2);
+      _date = existing.date;
+      // Only keep the prefilled category if it's still in the list.
+      final hasCategory =
+          widget.categories.any((c) => c.id == existing.categoryId);
+      _categoryId = hasCategory
+          ? existing.categoryId
+          : (widget.categories.isNotEmpty ? widget.categories.first.id : null);
+    } else {
+      _date = DateTime.now();
+      if (widget.categories.isNotEmpty) {
+        _categoryId = widget.categories.first.id;
+      }
     }
   }
 
@@ -49,12 +72,24 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate() || _categoryId == null) return;
 
-    final success = await context.read<TransactionProvider>().add(
-          categoryId: _categoryId!,
-          description: _descriptionController.text.trim(),
-          amount: double.parse(_amountController.text.trim()),
-          date: _date,
-        );
+    final provider = context.read<TransactionProvider>();
+    final description = _descriptionController.text.trim();
+    final amount = double.parse(_amountController.text.trim());
+
+    final success = _isEditing
+        ? await provider.update(
+            id: widget.transaction!.id,
+            categoryId: _categoryId!,
+            description: description,
+            amount: amount,
+            date: _date,
+          )
+        : await provider.add(
+            categoryId: _categoryId!,
+            description: description,
+            amount: amount,
+            date: _date,
+          );
 
     if (!mounted) return;
     if (success) {
@@ -65,8 +100,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          context.read<TransactionProvider>().errorMessage ??
-              'Unable to add transaction.',
+          provider.errorMessage ??
+              (_isEditing
+                  ? 'Unable to update transaction.'
+                  : 'Unable to add transaction.'),
         ),
       ),
     );
@@ -92,7 +129,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Add transaction', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                _isEditing ? 'Edit transaction' : 'Add transaction',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 20),
               DropdownButtonFormField<int>(
                 value: _categoryId,
@@ -108,7 +148,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                       ),
                     )
                     .toList(),
-                onChanged: isSubmitting ? null : (value) => setState(() => _categoryId = value),
+                onChanged: isSubmitting
+                    ? null
+                    : (value) => setState(() => _categoryId = value),
                 validator: (value) => value == null ? 'Choose a category' : null,
               ),
               const SizedBox(height: 16),
@@ -127,7 +169,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
               TextFormField(
                 controller: _amountController,
                 enabled: !isSubmitting,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(
                   labelText: 'Amount',
                   prefixText: 'RM ',
@@ -135,7 +178,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                 ),
                 validator: (value) {
                   final amount = double.tryParse(value ?? '');
-                  return amount == null || amount <= 0 ? 'Enter an amount above 0' : null;
+                  return amount == null || amount <= 0
+                      ? 'Enter an amount above 0'
+                      : null;
                 },
               ),
               const SizedBox(height: 12),
@@ -155,7 +200,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                           width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Save transaction'),
+                      : Text(_isEditing
+                          ? 'Save changes'
+                          : 'Save transaction'),
                 ),
               ),
             ],
