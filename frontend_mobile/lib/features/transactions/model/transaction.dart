@@ -1,3 +1,4 @@
+// frontend_mobile\lib\features\transactions\model\transaction.dart
 class Transaction {
   const Transaction({
     required this.id,
