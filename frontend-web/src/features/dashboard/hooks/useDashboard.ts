@@ -2,23 +2,20 @@
 import { useEffect, useState } from "react";
 import { getDashboardData } from "../api/dashboardApi";
 import { GetDashboardDataResponse } from "@project/shared-types";
+import { formatAmount } from "../../../shared/utils/format";
 
 export function useDashboard() {
   const [data, setData] = useState<GetDashboardDataResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchDashboard = async () => {
-      
       try {
         setLoading(true);
-
-        const result = await getDashboardData();
-
-        setData(result);
-      } catch (err) {
-        setError(err as Error);
+        setData(await getDashboardData());
+      } catch (err: any) {
+        setError(err?.response?.data?.message ?? "Failed to load dashboard");
       } finally {
         setLoading(false);
       }
@@ -28,7 +25,10 @@ export function useDashboard() {
   }, []);
 
   return {
-    data,
+    incomeLabel: data ? formatAmount(data.total_income) : "",
+    expenseLabel: data ? formatAmount(data.total_expense) : "",
+    balanceLabel: data ? formatAmount(data.total_balance) : "",
+    hasData: data !== null,
     loading,
     error,
   };

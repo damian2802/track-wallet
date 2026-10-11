@@ -1,23 +1,41 @@
-import type { GetUserCategories, Transaction } from "@project/shared-types";
-import type { TransactionEditor } from "../hooks/useTransactionEditor";
+import type { ChangeEvent } from "react";
+import type { GetUserCategories } from "@project/shared-types";
+import type { TransactionFormValues } from "../utils/transactionForm";
+import type { TransactionView } from "../utils/transactionView";
 import TransactionRow from "./TransactionRow";
 
 interface Props {
-  transactions: Transaction[];
+  rows: TransactionView[];
   categories: GetUserCategories[];
-  editor: TransactionEditor;
+  editingId: number | null;
+  editForm: TransactionFormValues;
+  isSaving: boolean;
+  onStartEdit: (transaction: TransactionView) => void;
+  onEditFormChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  onSaveEdit: () => void;
+  onCancelEdit: () => void;
+  onDelete: (transactionId: number) => void;
 }
 
-export default function TransactionTable({ transactions, categories, editor }: Props) {
-  const rows = transactions ?? [];
-
+export default function TransactionTable({
+  rows,
+  categories,
+  editingId,
+  editForm,
+  isSaving,
+  onStartEdit,
+  onEditFormChange,
+  onSaveEdit,
+  onCancelEdit,
+  onDelete,
+}: Props) {
   if (rows.length === 0) {
     return <p className="text-muted p-3 mb-0">No transactions yet.</p>;
   }
 
   return (
     <table className="table table-hover align-middle mb-0">
-      <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 1 }}>
+      <thead className="table-light sticky-top">
         <tr>
           <th>Date</th>
           <th>Category</th>
@@ -32,14 +50,14 @@ export default function TransactionTable({ transactions, categories, editor }: P
             key={t.transaction_id}
             transaction={t}
             categories={categories}
-            isEditing={editor.editingId === t.transaction_id}
-            values={editor.values}
-            isSaving={editor.isSaving}
-            onStartEdit={() => editor.startEdit(t)}
-            onChange={editor.onChange}
-            onSave={editor.save}
-            onCancel={editor.cancel}
-            onDelete={() => editor.remove(t.transaction_id)}
+            isEditing={editingId === t.transaction_id}
+            values={editForm}
+            isSaving={isSaving}
+            onStartEdit={() => onStartEdit(t)}
+            onChange={onEditFormChange}
+            onSave={onSaveEdit}
+            onCancel={onCancelEdit}
+            onDelete={() => onDelete(t.transaction_id)}
           />
         ))}
       </tbody>

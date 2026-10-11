@@ -1,34 +1,31 @@
 import { Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./ProtectedRoute";
+import Spinner from "../shared/components/Spinner";
 import AuthLayout from "../shared/layouts/AuthLayout";
 import MainLayout from "../shared/layouts/MainLayout";
-import LoginPage from "../features/authentication/pages/LoginPage";
-import RegisterPage from "../features/authentication/pages/RegisterPage";
-import DashboardPage from "../features/dashboard/pages/DashboardPage";
-import TransactionsPage from "../features/transactions/pages/TransactionsPage";
+import LoginLayout from "../features/authentication/layouts/LoginLayout";
+import RegisterLayout from "../features/authentication/layouts/RegisterLayout";
+import DashboardLayout from "../features/dashboard/layouts/DashboardLayout";
+import TransactionsLayout from "../features/transactions/layouts/TransactionsLayout";
 
 export default function AppRoutes() {
   return (
     <Suspense
-      fallback={
-        <div className="d-flex justify-content-center align-items-center vh-100">
-          <div className="spinner-border text-primary" />
-        </div>
-      }
+      fallback={<Spinner className="d-flex justify-content-center align-items-center vh-100" />}
     >
       <Routes>
         {/* Public */}
         <Route element={<AuthLayout />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<LoginLayout />} />
+          <Route path="/register" element={<RegisterLayout />} />
         </Route>
 
         {/* Protected */}
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/transactions" element={<TransactionsPage />} />
+            <Route path="/dashboard" element={<DashboardLayout />} />
+            <Route path="/transactions" element={<TransactionsLayout />} />
           </Route>
         </Route>
 

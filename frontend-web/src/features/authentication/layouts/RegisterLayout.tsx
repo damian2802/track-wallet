@@ -1,19 +1,14 @@
 import { useSession } from "../../../lib/auth-client";
 import { Navigate } from "react-router-dom";
+import Spinner from "../../../shared/components/Spinner";
 import { useRegister } from "../hooks/useRegister";
 import { RegisterForm } from "../components/RegisterForm";
 
-export default function RegisterPage() {
+export default function RegisterLayout() {
   const { data: session, isPending } = useSession();
   const register = useRegister();
 
-  if (isPending) {
-    return (
-      <div className="d-flex justify-content-center py-4">
-        <div className="spinner-border text-primary" />
-      </div>
-    );
-  }
+  if (isPending) return <Spinner className="d-flex justify-content-center py-4" />;
 
   if (session?.user) return <Navigate to="/dashboard" replace />;
 

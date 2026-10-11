@@ -1,17 +1,12 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useSession } from "../lib/auth-client";
+import Spinner from "../shared/components/Spinner";
 
 export default function ProtectedRoute() {
   const { data: session, isPending } = useSession();
 
   if (isPending) {
-    return (
-      <div className="d-flex justify-content-center align-items-center vh-100">
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-      </div>
-    );
+    return <Spinner className="d-flex justify-content-center align-items-center vh-100" />;
   }
 
   if (!session?.user) {

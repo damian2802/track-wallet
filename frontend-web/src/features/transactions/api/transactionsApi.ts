@@ -1,12 +1,13 @@
 import type {
   AddUserTransactionsDto,
+  DeleteUserTransactionsResponse,
   GetUserCategories,
   GetUserTransactionsResponse,
   Transaction,
   TransactionCursor,
   UpdateUserTransactionsDto,
 } from "@project/shared-types";
-import axios from "axios";
+import api from "../../../lib/api";
 
 const transactionUrl = '/api/transactions';
 
@@ -15,35 +16,28 @@ export const getTransactions = async (cursor?: TransactionCursor | null): Promis
     ? { last_id: cursor.last_id, last_transaction_date: cursor.last_transaction_date }
     : {};
 
-  const res = await axios.get(
-    `${transactionUrl}/data`,
-    { params, withCredentials: true }
-  );
+  const res = await api.get(`${transactionUrl}/data`, { params });
   return res.data;
 };
 
 export const getUserCategories = async (): Promise<GetUserCategories[]> => {
-  const res = await axios.get(
-    `${transactionUrl}/categories`, { withCredentials: true }
-  );
+  const res = await api.get(`${transactionUrl}/categories`);
   return res.data;
 };
 
 export const addUserTransactions = async (
   dto: AddUserTransactionsDto
 ): Promise<Transaction> => {
-  const res = await axios.post(`${transactionUrl}/data`, dto, { withCredentials: true });
+  const res = await api.post(`${transactionUrl}/data`, dto);
   return res.data;
 };
 
 export const updateUserTransactions = async (dto: UpdateUserTransactionsDto): Promise<Transaction> => {
-  const res = await axios.put(
-    `${transactionUrl}/data/${dto.id}`,
-    dto, { withCredentials: true  }
-  );
+  const res = await api.put(`${transactionUrl}/data/${dto.id}`, dto);
   return res.data;
 };
 
-export const deleteUserTransactions = async (id: number): Promise<void> => {
-  await axios.delete(`${transactionUrl}/data/${id}`, {withCredentials: true});
+export const deleteUserTransactions = async (id: number): Promise<DeleteUserTransactionsResponse> => {
+  const res = await api.delete(`${transactionUrl}/data/${id}`);
+  return res.data;
 };
