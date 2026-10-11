@@ -1,3 +1,8 @@
+// ---- transactions ----
+
+export const CATEGORY_TYPES = ["INCOME", "EXPENSE"] as const;
+export type CategoryType = typeof CATEGORY_TYPES[number];
+
 export interface GetUserTransactionsDto {
   last_id?: number;
   last_transaction_date?: string;
@@ -18,7 +23,7 @@ export interface GetUserCategories {
 }
 
 export interface UpdateUserTransactionsDto {
-   id: string;
+   id: number;
    category_id?: number;
    description?: string;
    amount?: number;
@@ -26,8 +31,8 @@ export interface UpdateUserTransactionsDto {
 }
 
 // Row returned by GET /api/transactions/data (transactions joined with
-// categories). The transaction id is exposed as `transaction_id` because the
-// joined category id overwrites `id` in the result row.
+// categories), and by create/update. The transaction id is exposed as
+// `transaction_id` so it can't be confused with the category id.
 export interface Transaction {
   transaction_id: number;
   category_id: number;
@@ -35,7 +40,7 @@ export interface Transaction {
   amount: string;
   transaction_date: string;
   category_name: string | null;
-  category_type: string | null;
+  category_type: CategoryType | null;
 }
 
 export interface TransactionCursor {
@@ -47,6 +52,11 @@ export interface TransactionCursor {
 export interface GetUserTransactionsResponse {
   rows: Transaction[];
   nextCursor: TransactionCursor | null;
+}
+
+// Response for DELETE /api/transactions/data/:id.
+export interface DeleteUserTransactionsResponse {
+  transaction_id: number;
 }
 
 export interface GetDashboardDataResponse {
