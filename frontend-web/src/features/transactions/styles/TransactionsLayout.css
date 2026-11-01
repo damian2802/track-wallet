@@ -1,0 +1,9 @@
+/* Fills the viewport below main's p-4 padding (3rem top + bottom). */
+.transactions-layout {
+  height: calc(100vh - 3rem);
+}
+
+/* Lets the flex child shrink so its overflow can scroll. */
+.transactions-layout__scroll {
+  min-height: 0;
+}

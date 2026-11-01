@@ -27,9 +27,20 @@ export function useLogin() {
     }
   };
 
+  // On success the browser is redirected to Google, so loading only ends on failure.
   const handleGoogleSignIn = async () => {
+    setError("");
     setIsLoading(true);
-    await loginWithGoogle();
+    try {
+      const result = await loginWithGoogle();
+      if (result.error) {
+        setError(result.error.message ?? "Google sign-in failed");
+        setIsLoading(false);
+      }
+    } catch {
+      setError("An unexpected error occurred");
+      setIsLoading(false);
+    }
   };
 
   return {

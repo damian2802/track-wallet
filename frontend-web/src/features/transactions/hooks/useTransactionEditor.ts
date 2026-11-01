@@ -1,14 +1,79 @@
-import type { ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 import type { Transaction } from "@project/shared-types";
-import type { TransactionFormValues } from "../transactionForm";
+import { deleteUserTransactions, updateUserTransactions } from "../api/transactionsApi";
+import {
+  emptyTransactionForm,
+  toTransactionPayload,
+  validateTransactionForm,
+  valuesFromTransaction,
+} from "../utils/transactionForm";
 
-export interface TransactionEditor {
-  editingId: number | null;
-  values: TransactionFormValues;
-  isSaving: boolean;
-  startEdit: (transaction: Transaction) => void;
-  onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
-  save: () => void;
-  cancel: () => void;
-  remove: (transactionId: number) => void;
+export function useTransactionEditor(
+  placeTransaction: (saved: Transaction) => void,
+  removeTransaction: (transactionId: number) => void,
+  loadCategories: () => void
+) {
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState(emptyTransactionForm);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleStartEdit = (transaction: Transaction) => {
+    setEditingId(transaction.transaction_id);
+    setEditForm(valuesFromTransaction(transaction));
+    setError("");
+    loadCategories();
+  };
+
+  const handleEditFormChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setEditForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSaveEdit = async () => {
+    if (editingId === null) return;
+
+    const validationError = validateTransactionForm(editForm);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setIsSaving(true);
+    setError("");
+    try {
+      const updated = await updateUserTransactions({ id: editingId, ...toTransactionPayload(editForm) });
+      placeTransaction(updated);
+      setEditingId(null);
+    } catch (err: any) {
+      setError(err?.response?.data?.message ?? "Failed to update transaction");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteTransaction = async (transactionId: number) => {
+    setIsSaving(true);
+    setError("");
+    try {
+      const deleted = await deleteUserTransactions(transactionId);
+      removeTransaction(deleted.transaction_id);
+    } catch (err: any) {
+      setError(err?.response?.data?.message ?? "Failed to delete transaction");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return {
+    editingId,
+    setEditingId,
+    editForm,
+    isSaving,
+    error,
+    handleStartEdit,
+    handleEditFormChange,
+    handleSaveEdit,
+    handleDeleteTransaction,
+  };
 }

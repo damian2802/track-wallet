@@ -1,9 +1,11 @@
 import type { ChangeEvent } from "react";
-import type { GetUserCategories, Transaction } from "@project/shared-types";
-import type { TransactionFormValues } from "../transactionForm";
+import type { GetUserCategories } from "@project/shared-types";
+import type { TransactionFormValues } from "../utils/transactionForm";
+import type { TransactionView } from "../utils/transactionView";
+import "../styles/TransactionRow.css";
 
 interface Props {
-  transaction: Transaction;
+  transaction: TransactionView;
   categories: GetUserCategories[];
   isEditing: boolean;
   values: TransactionFormValues;
@@ -14,9 +16,6 @@ interface Props {
   onCancel: () => void;
   onDelete: () => void;
 }
-
-const formatAmount = (amount: string) => `RM ${Number(amount).toFixed(2)}`;
-const formatDate = (date: string) => date.slice(0, 10);
 
 export default function TransactionRow({
   transaction: t,
@@ -34,24 +33,19 @@ export default function TransactionRow({
     // Clicking any data cell switches the row into edit mode.
     const clickable = {
       onClick: onStartEdit,
-      style: { cursor: "pointer" } as const,
+      className: "transaction-row__cell--clickable",
       title: "Click to edit",
     };
     return (
       <tr>
-        <td {...clickable}>{formatDate(t.transaction_date)}</td>
+        <td {...clickable}>{t.dateLabel}</td>
         <td {...clickable}>{t.category_name ?? "—"}</td>
         <td {...clickable}>{t.description || "—"}</td>
-        <td
-          {...clickable}
-          className={`text-end ${
-            t.category_type === "INCOME" ? "text-success" : "text-danger"
-          }`}
-        >
-          {formatAmount(t.amount)}
+        <td {...clickable} className={`${clickable.className} text-end ${t.amountClass}`}>
+          {t.amountLabel}
         </td>
         <td className="text-end">
-          <button className="btn btn-sm btn-outline-danger" onClick={onDelete}>
+          <button className="btn btn-sm btn-outline-danger" onClick={onDelete} disabled={isSaving}>
             Delete
           </button>
         </td>

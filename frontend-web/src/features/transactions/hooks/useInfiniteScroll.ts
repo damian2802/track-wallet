@@ -1,14 +1,13 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef } from "react";
 
-// Calls `onLoadMore` whenever the returned sentinel element scrolls into view.
-// Attach the ref to an empty element placed at the bottom of the list.
-// Pass `rootRef` when the list scrolls inside a fixed-height container rather
-// than the viewport.
+// Calls `onLoadMore` whenever the sentinel element scrolls into view.
+// Attach `sentinelRef` to an empty element at the bottom of the list, and
+// `scrollRef` to the container that scrolls (leave it unattached to use the viewport).
 export function useInfiniteScroll<T extends HTMLElement = HTMLDivElement>(
   onLoadMore: () => void,
-  enabled: boolean,
-  rootRef?: RefObject<HTMLElement | null>
+  enabled: boolean
 ) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<T | null>(null);
   // Keep the latest callback without re-creating the observer each render.
   const callbackRef = useRef(onLoadMore);
@@ -22,12 +21,12 @@ export function useInfiniteScroll<T extends HTMLElement = HTMLDivElement>(
       (entries) => {
         if (entries[0].isIntersecting) callbackRef.current();
       },
-      { root: rootRef?.current ?? null, rootMargin: "200px" }
+      { root: scrollRef.current, rootMargin: "200px" }
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [enabled, rootRef]);
+  }, [enabled]);
 
-  return sentinelRef;
+  return { scrollRef, sentinelRef };
 }

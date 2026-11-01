@@ -1,17 +1,13 @@
 import { NavLink } from "react-router-dom";
-import { signOut } from "../../lib/auth-client";
+import "../styles/Sidebar.css";
 
-export default function Sidebar() {
-  const handleSignOut = async () => {
-    await signOut();
-    window.location.href = "/login";
-  };
+interface SidebarProps {
+  onSignOut: () => void;
+}
 
+export default function Sidebar({ onSignOut }: SidebarProps) {
   return (
-    <nav
-      className="d-flex flex-column p-3 bg-dark text-white"
-      style={{ width: "240px", minHeight: "100vh" }}
-    >
+    <nav className="sidebar d-flex flex-column p-3 bg-dark text-white">
       <h5 className="mb-4 fw-bold text-center">TrackWallet</h5>
 
       <ul className="nav nav-pills flex-column mb-auto gap-1">
@@ -41,7 +37,7 @@ export default function Sidebar() {
       <hr className="text-secondary" />
       <button
         className="btn btn-outline-light btn-sm w-100"
-        onClick={handleSignOut}
+        onClick={onSignOut}
       >
         Sign Out
       </button>
