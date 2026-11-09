@@ -37,7 +37,7 @@ export const updateUserTransactions = async (dto: UpdateUserTransactionsDto): Pr
   return res.data;
 };
 
-export const deleteUserTransactions = async (id: number): Promise<DeleteUserTransactionsResponse> => {
+export const deleteUserTransactions = async (id: string): Promise<DeleteUserTransactionsResponse> => {
   const res = await api.delete(`${transactionUrl}/data/${id}`);
   return res.data;
 };

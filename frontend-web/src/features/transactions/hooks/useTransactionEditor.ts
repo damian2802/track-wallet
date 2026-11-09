@@ -10,10 +10,10 @@ import {
 
 export function useTransactionEditor(
   placeTransaction: (saved: Transaction) => void,
-  removeTransaction: (transactionId: number) => void,
+  removeTransaction: (transactionId: string) => void,
   loadCategories: () => void
 ) {
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState(emptyTransactionForm);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -43,7 +43,7 @@ export function useTransactionEditor(
     setIsSaving(true);
     setError("");
     try {
-      const updated = await updateUserTransactions({ id: editingId, ...toTransactionPayload(editForm) });
+      const updated = await updateUserTransactions({ id: Number(editingId), ...toTransactionPayload(editForm) });
       placeTransaction(updated);
       setEditingId(null);
     } catch (err: any) {
@@ -53,7 +53,7 @@ export function useTransactionEditor(
     }
   };
 
-  const handleDeleteTransaction = async (transactionId: number) => {
+  const handleDeleteTransaction = async (transactionId: string) => {
     setIsDeleting(true);
     setError("");
     try {

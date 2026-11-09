@@ -2,7 +2,7 @@ import type { AddUserTransactionsDto, Transaction } from "@project/shared-types"
 
 // UI-only shape for the add/edit forms (string-based, as the inputs produce).
 export interface TransactionFormValues {
-  category_id: number | "";
+  category_id: string; // "" until a category is picked
   description: string;
   amount: string;
   transaction_date: string;

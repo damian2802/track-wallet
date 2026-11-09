@@ -6,10 +6,10 @@ type SharedRowProps = Omit<TransactionRowProps, "transaction" | "isEditing" | "o
 
 interface TransactionTableProps {
   rows: TransactionView[];
-  editingId: number | null;
+  editingId: string | null;
   rowProps: SharedRowProps;
   onStartEdit: (transaction: TransactionView) => void;
-  onDelete: (transactionId: number) => void;
+  onDelete: (transactionId: string) => void;
 }
 
 export default function TransactionTable({

@@ -32,7 +32,7 @@ export function useTransactions() {
   const placeTransaction = (saved: Transaction) =>
     setTransactions((prev) => placeInList(prev, saved, hasMore));
 
-  const removeTransaction = (transactionId: number) =>
+  const removeTransaction = (transactionId: string) =>
     setTransactions((prev) => prev.filter((t) => t.transaction_id !== transactionId));
 
   return {
