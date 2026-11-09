@@ -1,5 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import FormInput from "../../../shared/components/FormInput";
+import SubmitButton from "../../../shared/components/SubmitButton";
 
 interface LoginFormProps {
   email: string;
@@ -29,45 +31,32 @@ export function LoginForm({
 
       <form onSubmit={onSubmit}>
         <div className="mb-3">
-          <label htmlFor="email" className="form-label">Email address</label>
-          <input
+          <FormInput
             id="email"
+            label="Email address"
             type="email"
-            className="form-control"
             placeholder="you@example.com"
             value={email}
-            onChange={(e) => onEmailChange(e.target.value)}
-            required
+            onChange={onEmailChange}
             disabled={isLoading}
             autoComplete="email"
           />
         </div>
 
         <div className="mb-3">
-          <label htmlFor="password" className="form-label">Password</label>
-          <input
+          <FormInput
             id="password"
+            label="Password"
             type="password"
-            className="form-control"
             placeholder="Enter your password"
             value={password}
-            onChange={(e) => onPasswordChange(e.target.value)}
-            required
+            onChange={onPasswordChange}
             disabled={isLoading}
             autoComplete="current-password"
           />
         </div>
 
-        <button type="submit" className="btn btn-primary w-100" disabled={isLoading}>
-          {isLoading ? (
-            <>
-              <span className="spinner-border spinner-border-sm me-2" />
-              Signing in...
-            </>
-          ) : (
-            "Sign In"
-          )}
-        </button>
+        <SubmitButton label="Sign In" loadingLabel="Signing in..." isLoading={isLoading} className="w-100" />
       </form>
 
       <div className="d-flex align-items-center my-3">
