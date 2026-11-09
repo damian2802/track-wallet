@@ -1,9 +1,8 @@
 // frontend_mobile\lib\features\transactions\provider\transaction_provider.dart
-import 'package:flutter/foundation.dart' hide Category;
+import 'package:flutter/foundation.dart';
 
 import '../../../core/network/api_error.dart';
 import '../api/transaction_api.dart';
-import '../model/category.dart';
 import '../model/transaction.dart';
 
 class TransactionProvider extends ChangeNotifier {
@@ -14,24 +13,18 @@ class TransactionProvider extends ChangeNotifier {
 
   // Private State
   bool _isLoading = false;
-  bool _isSubmitting = false;
   String? _errorMessage;
   List<Transaction> _transactions = [];
-  List<Category> _categories = [];
   static const _pageSize = 20;
   TransactionCursor? _cursor;
   bool _isLoadingMore = false;
-  bool _isLoadingCategories = false;
 
   // Getters (Used Outside of this class)
   bool get isLoading => _isLoading;
-  bool get isSubmitting => _isSubmitting;
   String? get errorMessage => _errorMessage;
   List<Transaction> get transactions => List.unmodifiable(_transactions);
-  List<Category> get categories => List.unmodifiable(_categories);
   bool get hasMore => _cursor != null;
   bool get isLoadingMore => _isLoadingMore;
-  bool get isLoadingCategories => _isLoadingCategories;
 
   Future<void> load() async {
     _isLoading = true;
@@ -70,78 +63,27 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> loadCategories() async {
-    _isLoadingCategories = true;
+  /// Adds a newly created transaction at its sorted position.
+  void insertTransaction(Transaction created) => _place(created);
+
+  /// Swaps in an edited transaction, re-placing it if its date changed.
+  void replaceTransaction(Transaction updated) => _place(updated);
+
+  // Same order as the backend: transaction_date DESC, id DESC. If the row
+  // sorts after the last loaded one while more pages exist, it's left out:
+  // paging will load it later.
+  void _place(Transaction saved) {
+    final rest = _transactions.where((t) => t.id != saved.id).toList();
+    final index = rest.indexWhere((t) => _comesBefore(saved, t));
+    _transactions = index == -1
+        ? (hasMore ? rest : [...rest, saved])
+        : [...rest.sublist(0, index), saved, ...rest.sublist(index)];
     notifyListeners();
-    try {
-      _categories = await _transactionApi.getCategories();
-    } catch (error) {
-      _errorMessage = messageFromError(error, fallback: 'Unable to load categories.');
-    } finally {
-      _isLoadingCategories = false;
-      notifyListeners();
-    }
   }
 
-  Future<bool> add({
-    required int categoryId,
-    required String description,
-    required double amount,
-    required DateTime date,
-  }) async {
-    _isSubmitting = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      await _transactionApi.addTransaction(
-        TransactionPayload(
-          categoryId: categoryId,
-          description: description,
-          amount: amount,
-          date: date,
-        ),
-      );
-      await load();
-      return true;
-    } catch (error) {
-      _errorMessage = messageFromError(error, fallback: 'Unable to add the transaction.');
-      return false;
-    } finally {
-      _isSubmitting = false;
-      notifyListeners();
-    }
-  }
-
-  Future<bool> update({
-    required int id,
-    required int categoryId,
-    required String description,
-    required double amount,
-    required DateTime date,
-  }) async {
-    _isSubmitting = true;
-    _errorMessage = null;
-    notifyListeners();
-    try {
-      await _transactionApi.updateTransaction(
-        id,
-        TransactionPayload(
-          categoryId: categoryId,
-          description: description,
-          amount: amount,
-          date: date,
-        ),
-      );
-      await load();
-      return true;
-    } catch (error) {
-      _errorMessage = messageFromError(error, fallback: 'Unable to update the transaction.');
-      return false;
-    } finally {
-      _isSubmitting = false;
-      notifyListeners();
-    }
+  bool _comesBefore(Transaction a, Transaction b) {
+    final byDate = a.date.compareTo(b.date);
+    return byDate != 0 ? byDate > 0 : a.id > b.id;
   }
 
   /// Deletes on the server only. The row is removed with [removeTransaction]

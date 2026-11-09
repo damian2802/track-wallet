@@ -4,8 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../../shared/widget/confirm_dialog.dart';
 import '../model/transaction.dart';
+import '../provider/transaction_form_provider.dart';
 import '../provider/transaction_provider.dart';
-import '../widget/add_transaction_dialog.dart';
+import 'transaction_form_sheet.dart';
 
 class TransactionScreen extends StatefulWidget {
   const TransactionScreen({super.key});
@@ -36,31 +37,20 @@ class _TransactionScreenState extends State<TransactionScreen> {
     }
   }
 
-  Future<void> _showTransactionModal({Transaction? existing}) async {
-    final provider = context.read<TransactionProvider>();
-
-    await provider.loadCategories();
-    if (!mounted) return;
-
-    final categories = provider.categories;
-    if (categories.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(provider.errorMessage ?? 'Unable to load categories.'),
-        ),
-      );
-      return;
-    }
-
+  // Opens the add/edit sheet with its own scoped form provider. A save hands
+  // the returned row to the list provider, so the list never refetches.
+  void _openForm({Transaction? existing}) {
+    final list = context.read<TransactionProvider>();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => ChangeNotifierProvider.value(
-        value: provider,
-        child: AddTransactionDialog(
-          categories: categories,
-          transaction: existing,
-        ),
+      builder: (_) => ChangeNotifierProvider(
+        create: (_) => TransactionFormProvider(
+          existing: existing,
+          onCreated: list.insertTransaction,
+          onUpdated: list.replaceTransaction,
+        )..loadCategories(),
+        child: const TransactionFormSheet(),
       ),
     );
   }
@@ -98,7 +88,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Transactions')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: provider.isLoading ? null : () => _showTransactionModal(),
+        onPressed: provider.isLoading ? null : () => _openForm(),
         icon: const Icon(Icons.add),
         label: const Text('Add'),
       ),
@@ -167,7 +157,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
           ),
           child: Card(
             child: ListTile(
-              onTap: () => _showTransactionModal(existing: transaction),
+              onTap: () => _openForm(existing: transaction),
               leading: CircleAvatar(
                 child: Icon(
                   transaction.isIncome
