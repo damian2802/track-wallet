@@ -17,6 +17,24 @@ jobs:
   checks:
     # GitHub-hosted runner: safe to run PR code here, never on the home server.
     runs-on: ubuntu-latest
+
+    # Throwaway Postgres for the backend integration tests. Same settings as the
+    # db-test service in docker-compose.yml; it lives only for this job.
+    services:
+      db-test:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: track_wallet_test
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d track_wallet_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -50,6 +68,13 @@ jobs:
       - name: Build backend
         working-directory: backend
         run: npm run build
+
+      # A failing test fails this job, so the deploy job (needs: checks) never runs.
+      - name: Test backend
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgres://test:test@localhost:5434/track_wallet_test
+        run: npm test
 
       - name: Install frontend-web
         working-directory: frontend-web
