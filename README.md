@@ -72,20 +72,9 @@ docker exec -it db-dev sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'   # SQ
 
 ### Backup
 
-Backups are **data-only** SQL files: every table's rows plus each id sequence's current value, but no schema. The schema always comes from the migrations, so a dump restores cleanly into any database the migrations have set up.
+Dev commands are **PowerShell** (local Windows machine); prod commands are **bash** (the Linux server). Dumps go in `backend/src/db/`, which is gitignored because dumps contain real user data.
 
-- Dumps go in `backend/src/db/` and are gitignored (`backend/src/db/*.sql`): they contain real user data.
-- The migration history is left out (`public.pgmigrations` and its id sequence), so the target keeps its own record of which migrations ran.
-- The `bash` blocks are for **Git Bash, Linux or macOS**. On Windows **PowerShell**, use the `powershell` blocks instead: PowerShell has no `<`, its `>` writes UTF-16 (which `psql` can't read), and PowerShell 5.1 strips `"` inside arguments passed to `docker`. The PowerShell versions avoid all three by writing and reading the file inside the container and copying it with `docker cp`.
-
-**Dev:**
-
-```bash
-docker exec db-dev sh -c 'pg_dump --data-only -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-  --exclude-table-data=public.pgmigrations \
-  --exclude-table-data=public.pgmigrations_id_seq' \
-  > backend/src/db/dump-data-dev-$(date +%d%m%Y).sql
-```
+**Dev** (PowerShell). The dump is written inside the container and copied out, because PowerShell's `>` would save it as UTF-16, which `psql` can't read:
 
 ```powershell
 $f = "dump-data-dev-$(Get-Date -Format ddMMyyyy).sql"
@@ -94,7 +83,7 @@ docker cp db-dev:/tmp/dump.sql "backend/src/db/$f"
 docker exec db-dev sh -c 'rm /tmp/dump.sql'
 ```
 
-**Prod** (on the server, from the checkout directory, see [Production](#production)):
+**Prod** (bash, on the server, from the checkout directory, see [Production](#production)):
 
 ```bash
 docker exec db-prod sh -c 'pg_dump --data-only -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
@@ -112,53 +101,22 @@ Copy prod backups **off the server** too, since a backup on the same disk doesn'
 > No `--sequence-data` flag: that option only exists in newer `pg_dump` versions than this project's Postgres 16. On 16, `--data-only` already includes the sequence values (`SELECT pg_catalog.setval(...)`).
 
 ### Restore
-
-A data-only dump loads into **empty tables**: the migrations must have run, but no rows can exist yet (an existing row with the same id stops the restore). It runs as one transaction, so on any error **nothing** is changed.
-
-`session_replication_role = replica` switches off foreign-key checks during the load, so table order doesn't matter (e.g. `transactions` before `categories`).
-
-**Restore into dev** (e.g. a prod dump, to debug with real data):
-
-```bash
-# 1. Start from an empty dev database. The backend's migrations recreate the tables on start.
-docker compose --profile dev down
-docker volume rm track-wallet_db_dev_data
-docker compose --profile dev up -d
-docker compose --profile dev logs -f backend-dev    # wait for "Server running", then Ctrl+C
-
-# 2. Load the data with the backend stopped, so nothing writes in between.
-docker compose --profile dev stop backend-dev
-docker exec -i db-dev sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 --single-transaction \
-  -c "SET session_replication_role = replica;" -f -' \
-  < backend/src/db/dump-data-dev-09112026.sql
-docker compose --profile dev start backend-dev
-```
-
-Step 2 in PowerShell (step 1's commands are the same in both shells). `PGOPTIONS` does the same job as the `SET` above, without needing quotes:
+**Restore into dev** (PowerShell; e.g. a prod dump, to debug with real data):
 
 ```powershell
-docker compose --profile dev stop backend-dev
-docker cp backend/src/db/dump-data-dev-09112026.sql db-dev:/tmp/restore.sql
+# 1. Start from an empty dev database. The backend's migrations recreate the tables on start.
+docker compose --profile dev down -v
+docker compose --profile dev up --build -d
+docker compose --profile dev logs -f backend-dev    # wait for "Server running", then Ctrl+C
+
+# 2. Load the data (don't use the app while this runs).
+$f = "dump-data-dev-09112026.sql"
+docker cp "backend/src/db/$f" db-dev:/tmp/restore.sql
 docker exec -e PGOPTIONS=-csession_replication_role=replica db-dev sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 --single-transaction -q -f /tmp/restore.sql'
 docker exec db-dev sh -c 'rm /tmp/restore.sql'
-docker compose --profile dev start backend-dev
 ```
 
-**Restore into prod:** the same two steps with `db-prod`, `backend-prod`, the `track-wallet_db_prod_data` volume and the prod compose settings. Step 1 **deletes all production data**. Take a fresh backup first, and check that you're restoring the right file.
-
-### Reset the dev database
-
-Deletes **all** dev data. Migrations recreate the empty tables when the backend starts.
-
-```bash
-docker compose --profile dev down
-docker volume rm track-wallet_db_dev_data
-docker compose --profile dev up -d
-```
-
-> Avoid `docker compose down -v` unless you mean it: `-v` deletes **every** volume of the profile, including the database and the cached `node_modules`.
-
----
+The load runs as one transaction, so if anything fails, nothing is changed. `PGOPTIONS=-csession_replication_role=replica` switches off foreign-key checks during the load, so table order doesn't matter.
 
 ## Tests
 
