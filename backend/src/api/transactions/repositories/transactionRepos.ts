@@ -1,28 +1,6 @@
 // backend\src\api\transactions\repositories\transactionRepos.ts
 import { getPool } from "../../../db/connection.js";
-import { AddUserTransactionsDto, CategoryType, GetUserTransactionsDto, UpdateUserTransactionsDto } from "@project/shared-types";
-
-export const insertCategories = async (
-  user_id: string,
-  categories: { name: string; type: CategoryType }[]
-) => {
-  const values: string[] = [];
-  const params: string[] = [];
-
-  categories.forEach((c, i) => {
-    values.push(`($${i * 3 + 1}, $${i * 3 + 2}, $${i * 3 + 3}, TRUE)`);
-    params.push(c.name, c.type, user_id);
-  });
-
-  const result = await getPool().query(
-    `INSERT INTO categories (category_name, category_type, user_id, default_value)
-     VALUES ${values.join(", ")}
-     RETURNING *`,
-    params
-  );
-
-  return result.rows;
-};
+import { AddUserTransactionsDto, GetUserTransactionsDto, UpdateUserTransactionsDto } from "@project/shared-types";
 
 export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto) => {
   const params: (string | number)[] = [user_id];
@@ -81,14 +59,6 @@ export const getUserTransactionById = async (user_id: string, id: number) => {
   return result.rows[0];
 };
 
-export const userCategoryExists = async (user_id: string, category_id: number) => {
-  const result = await getPool().query(`
-    SELECT 1 FROM categories WHERE id = $1 AND user_id = $2`,
-  [category_id, user_id]);
-
-  return result.rows.length > 0;
-};
-
 export const addUserTransactions = async (user_id: string, dto: AddUserTransactionsDto) => {
   const result = await getPool().query(`
       INSERT INTO transactions
@@ -98,17 +68,6 @@ export const addUserTransactions = async (user_id: string, dto: AddUserTransacti
     [dto.category_id, dto.description, dto.amount, dto.transaction_date, user_id]);
 
   return result.rows[0];
-};
-
-export const getUserCategories = async (user_id: string) => {
-  const result = await getPool().query(`
-    SELECT id, category_name, category_type, default_value
-    FROM categories
-    WHERE user_id = $1
-    ORDER BY category_name, id`,
-  [user_id]);
-
-  return result.rows;
 };
 
 export const updateUserTransactions = async (user_id: string, dto: UpdateUserTransactionsDto) => {

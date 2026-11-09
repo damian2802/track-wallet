@@ -1,9 +1,9 @@
 // backend\src\api\transactions\services\transactionServices.ts
 import * as repo from "../repositories/transactionRepos.js";
+import * as categoryService from "../../categories/services/categoryServices.js";
 import { HttpError } from "../../../utils/httpError.js";
 import {
   AddUserTransactionsDto,
-  CategoryType,
   DeleteUserTransactionsResponse,
   GetUserCategories,
   GetUserTransactionsDto,
@@ -12,26 +12,7 @@ import {
   UpdateUserTransactionsDto,
 } from "@project/shared-types";
 
-const DEFAULT_CATEGORIES: { name: string; type: CategoryType }[] = [
-  { name: "Salary", type: "INCOME" },
-  { name: "Subscription", type: "EXPENSE" },
-  { name: "Dept", type: "EXPENSE" },
-  { name: "Saving", type: "EXPENSE" },
-  { name: "Investment", type: "EXPENSE" },
-  { name: "Food & Drinks", type: "EXPENSE" },
-  { name: "Travel & Transport", type: "EXPENSE" },
-  { name: "Car Maintainance", type: "EXPENSE" },
-  { name: "Personal Care", type: "EXPENSE"},
-];
-
-const assertUserCategory = async (user_id: string, category_id: number) => {
-  if (!(await repo.userCategoryExists(user_id, category_id))) {
-    throw new HttpError(404, "Category not found");
-  }
-};
-
-export const createInitialCategories = async (user_id: string) =>
-  repo.insertCategories(user_id, DEFAULT_CATEGORIES);
+const assertUserCategory = categoryService.assertUserCategory;
 
 export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto): Promise<GetUserTransactionsResponse> =>
   repo.getUserTransactions(user_id, dto);
@@ -50,8 +31,9 @@ export const addUserTransactions = async (user_id: string, dto: AddUserTransacti
   return getUserTransactionById(user_id, saved.id);
 };
 
+// Kept for GET /api/transactions/categories until web and mobile use /api/categories.
 export const getUserCategories = async (user_id: string): Promise<GetUserCategories[]> =>
-  repo.getUserCategories(user_id);
+  categoryService.getUserCategoryList(user_id);
 
 export const updateUserTransactions = async (user_id: string, dto: UpdateUserTransactionsDto): Promise<Transaction> => {
   if (dto.category_id !== undefined) {

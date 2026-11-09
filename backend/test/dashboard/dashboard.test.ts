@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import { addTransaction, app, authHeader, createUser, type TestUser } from "../helpers.js";
+import { addCategory, addTransaction, app, authHeader, createUser, type TestUser } from "../helpers.js";
 
 const getDashboard = (user: TestUser, query: Record<string, string> = {}) =>
   request(app).get("/api/dashboard").set(authHeader(user)).query(query);
@@ -18,7 +18,7 @@ describe("GET /api/dashboard", () => {
     const res = await getDashboard(user);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ total_income: 0, total_expense: 0, total_balance: 0 });
+    expect(res.body).toEqual({ total_income: 0, total_expense: 0, total_saving: 0, total_balance: 0 });
   });
 
   it("totals income and expenses across all time", async () => {
@@ -29,31 +29,62 @@ describe("GET /api/dashboard", () => {
 
     const res = await getDashboard(user);
 
-    expect(res.body).toEqual({ total_income: 1000, total_expense: 250, total_balance: 750 });
+    expect(res.body).toEqual({ total_income: 1000, total_expense: 250, total_saving: 0, total_balance: 750 });
+  });
+
+  it("counts savings separately from expenses and takes them out of the balance", async () => {
+    const user = await createUser();
+    const investment = user.categories.find((c) => c.category_name === "Investment");
+    await addTransaction(user, { category_id: user.incomeCategoryId, amount: 3000 });
+    await addTransaction(user, { amount: 800 });
+    await addTransaction(user, { category_id: user.savingCategoryId, amount: 500 });
+    await addTransaction(user, { category_id: investment?.id, amount: 250.25 });
+
+    const res = await getDashboard(user);
+
+    expect(res.body).toEqual({
+      total_income: 3000,
+      total_expense: 800,
+      total_saving: 750.25,
+      total_balance: 1449.75,
+    });
+  });
+
+  it("counts a user-created SAVING category as savings", async () => {
+    const user = await createUser();
+    const emergency = await addCategory(user, { category_name: "Emergency fund", category_type: "SAVING" });
+    await addTransaction(user, { category_id: emergency.id, amount: 100 });
+
+    const res = await getDashboard(user);
+
+    expect(res.body).toEqual({ total_income: 0, total_expense: 0, total_saving: 100, total_balance: -100 });
   });
 
   it("only counts the requested month when ?month is sent", async () => {
     const user = await createUser();
     await addTransaction(user, { category_id: user.incomeCategoryId, amount: 1000, transaction_date: "2026-10-01" });
     await addTransaction(user, { amount: 200.5, transaction_date: "2026-10-31" });
+    await addTransaction(user, { category_id: user.savingCategoryId, amount: 300, transaction_date: "2026-10-20" });
     await addTransaction(user, { amount: 49.5, transaction_date: "2026-11-01" });
+    await addTransaction(user, { category_id: user.savingCategoryId, amount: 100, transaction_date: "2026-11-05" });
 
     const october = await getDashboard(user, { month: "2026-10-01" });
     const november = await getDashboard(user, { month: "2026-11-01" });
 
-    expect(october.body).toEqual({ total_income: 1000, total_expense: 200.5, total_balance: 799.5 });
-    expect(november.body).toEqual({ total_income: 0, total_expense: 49.5, total_balance: -49.5 });
+    expect(october.body).toEqual({ total_income: 1000, total_expense: 200.5, total_saving: 300, total_balance: 499.5 });
+    expect(november.body).toEqual({ total_income: 0, total_expense: 49.5, total_saving: 100, total_balance: -149.5 });
   });
 
   it("does not count other users' transactions", async () => {
     const userA = await createUser("A");
     const userB = await createUser("B");
     await addTransaction(userA, { category_id: userA.incomeCategoryId, amount: 5000 });
+    await addTransaction(userA, { category_id: userA.savingCategoryId, amount: 700 });
     await addTransaction(userB, { amount: 10 });
 
     const res = await getDashboard(userB);
 
-    expect(res.body).toEqual({ total_income: 0, total_expense: 10, total_balance: -10 });
+    expect(res.body).toEqual({ total_income: 0, total_expense: 10, total_saving: 0, total_balance: -10 });
   });
 
   it("returns 400 for an invalid month", async () => {

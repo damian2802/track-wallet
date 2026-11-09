@@ -26,7 +26,9 @@ app.get("/api/health", (_req, res) => {
 
 import transactionsModule from "./api/transactions/index.js";
 import dashboardModule from "./api/dashboard/index.js";
+import categoriesModule from "./api/categories/index.js";
 transactionsModule(app);
 dashboardModule(app);
+categoriesModule(app);
 
 export default app;

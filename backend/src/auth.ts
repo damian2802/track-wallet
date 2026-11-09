@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { admin, bearer } from "better-auth/plugins";
 import { getPool } from "./db/connection.js";
 import { passwordValidation } from "./lib/password-validation-plugin.js";
-import { createInitialCategories } from "./api/transactions/services/transactionServices.js";
+import { createInitialCategories } from "./api/categories/services/categoryServices.js";
 
 // Origins allowed for auth (CSRF/Origin checks). Comma-separated env override,
 // falling back to local dev hosts. e.g. TRUSTED_ORIGINS=http://track-wallet.tailnet.ts.net

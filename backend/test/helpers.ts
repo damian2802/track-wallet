@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import type { GetUserCategories, Transaction } from "@project/shared-types";
+import type { Category, CategoryType, GetUserCategories, Transaction } from "@project/shared-types";
 import app from "../src/app.js";
 
 export { app };
@@ -16,6 +16,8 @@ export interface TestUser {
   incomeCategoryId: string;
   /** The default "Food & Drinks" category. */
   expenseCategoryId: string;
+  /** The default "Saving" category. */
+  savingCategoryId: string;
 }
 
 export const authHeader = (user: { token: string }) => ({ Authorization: `Bearer ${user.token}` });
@@ -43,9 +45,35 @@ export async function createUser(name = "Test User"): Promise<TestUser> {
 
   const income = categories.find((c) => c.category_name === "Salary");
   const expense = categories.find((c) => c.category_name === "Food & Drinks");
-  if (!income || !expense) throw new Error("default categories were not created");
+  const saving = categories.find((c) => c.category_name === "Saving");
+  if (!income || !expense || !saving) throw new Error("default categories were not created");
 
-  return { token, email, categories, incomeCategoryId: income.id, expenseCategoryId: expense.id };
+  return {
+    token,
+    email,
+    categories,
+    incomeCategoryId: income.id,
+    expenseCategoryId: expense.id,
+    savingCategoryId: saving.id,
+  };
+}
+
+export interface CategoryInput {
+  category_name?: string;
+  category_type?: CategoryType;
+}
+
+/** Adds a category for the user through the API; defaults to an expense named "Groceries". */
+export async function addCategory(user: TestUser, input: CategoryInput = {}): Promise<Category> {
+  const res = await request(app)
+    .post("/api/categories")
+    .set(authHeader(user))
+    .send({ category_name: "Groceries", category_type: "EXPENSE", ...input });
+
+  if (res.status !== 200) {
+    throw new Error(`addCategory failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body as Category;
 }
 
 export interface TransactionInput {
