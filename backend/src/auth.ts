@@ -2,7 +2,6 @@ import { betterAuth } from "better-auth";
 import { admin, bearer } from "better-auth/plugins";
 import { getPool } from "./db/connection.js";
 import { passwordValidation } from "./lib/password-validation-plugin.js";
-import { google } from "better-auth/social-providers";
 import { createInitialCategories } from "./api/transactions/services/transactionServices.js";
 
 // Origins allowed for auth (CSRF/Origin checks). Comma-separated env override,

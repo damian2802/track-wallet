@@ -11,7 +11,9 @@ export function useInfiniteScroll<T extends HTMLElement = HTMLDivElement>(
   const sentinelRef = useRef<T | null>(null);
   // Keep the latest callback without re-creating the observer each render.
   const callbackRef = useRef(onLoadMore);
-  callbackRef.current = onLoadMore;
+  useEffect(() => {
+    callbackRef.current = onLoadMore;
+  }, [onLoadMore]);
 
   useEffect(() => {
     const node = sentinelRef.current;

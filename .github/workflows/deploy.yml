@@ -1,18 +1,73 @@
-name: Deploy to home server
+name: CI / Deploy
 
-# Only deploy on pushes to main. Never run on pull_request: a self-hosted
-# runner must not execute untrusted code from forks.
+# Checks run on PRs and on pushes to main. Deploy runs only on pushes to main,
+# and only after checks pass.
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
-# Cancel an in-progress deploy if a newer commit lands.
+# Cancel an in-progress run for the same ref if a newer commit lands.
 concurrency:
-  group: deploy-home-server
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  checks:
+    # GitHub-hosted runner: safe to run PR code here, never on the home server.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            shared-types/package-lock.json
+            backend/package-lock.json
+            frontend-web/package-lock.json
+
+      - name: Install shared-types
+        working-directory: shared-types
+        run: npm ci
+
+      - name: Type check shared-types
+        working-directory: shared-types
+        run: npx tsc --noEmit
+
+      - name: Install backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Lint backend
+        working-directory: backend
+        run: npm run lint
+
+      - name: Build backend
+        working-directory: backend
+        run: npm run build
+
+      - name: Install frontend-web
+        working-directory: frontend-web
+        run: npm ci
+
+      - name: Lint frontend-web
+        working-directory: frontend-web
+        run: npm run lint
+
+      - name: Build frontend-web
+        working-directory: frontend-web
+        run: npm run build
+
   deploy:
+    needs: checks
+    # Never run on pull_request: a self-hosted runner must not execute
+    # untrusted code from forks.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, home-server]
     env:
       # Fixed compose project name so containers/volumes are stable regardless
@@ -40,7 +95,8 @@ jobs:
         run: |
           for i in $(seq 1 30); do
             if curl -fsS http://localhost/api/health; then
-              echo "\nBackend healthy."
+              echo
+              echo "Backend healthy."
               exit 0
             fi
             echo "Waiting for backend to become healthy ($i/30)..."

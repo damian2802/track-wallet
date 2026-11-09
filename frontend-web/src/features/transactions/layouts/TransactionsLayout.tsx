@@ -14,7 +14,7 @@ export default function TransactionsLayout() {
   const categories = useCategories();
   const addTx = useAddTransaction(list.placeTransaction);
   const editor = useTransactionEditor(list.placeTransaction, list.removeTransaction, categories.loadCategories);
-  const scroll = useInfiniteScroll(list.loadMore, list.canLoadMore);
+  const { scrollRef, sentinelRef } = useInfiniteScroll(list.loadMore, list.canLoadMore);
 
   return (
     // Full-height column so the table flexes to fill space and the
@@ -28,7 +28,7 @@ export default function TransactionsLayout() {
 
       {/* Scroll container fills remaining height; the table scrolls internally
           and the sentinel below triggers infinite loading. */}
-      <div ref={scroll.scrollRef} className="transactions-layout__scroll border rounded flex-grow-1 overflow-y-auto">
+      <div ref={scrollRef} className="transactions-layout__scroll border rounded flex-grow-1 overflow-y-auto">
         <TransactionTable
           rows={list.rows}
           editingId={editor.editingId}
@@ -46,7 +46,7 @@ export default function TransactionsLayout() {
         />
 
         {/* Infinite-scroll sentinel + loading indicator */}
-        <div ref={scroll.sentinelRef} className="text-center py-3">
+        <div ref={sentinelRef} className="text-center py-3">
           {list.isLoading && <Spinner />}
           {list.showEndOfList && <span className="text-muted small">No more transactions</span>}
         </div>
