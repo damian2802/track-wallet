@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { admin, bearer } from "better-auth/plugins";
-import { Pool } from "pg";
+import { getPool } from "./db/connection.js";
 import { passwordValidation } from "./lib/password-validation-plugin.js";
 import { google } from "better-auth/social-providers";
 import { createInitialCategories } from "./api/transactions/services/transactionServices.js";
@@ -12,16 +12,10 @@ export const trustedOrigins = (process.env.TRUSTED_ORIGINS
   .map((o) => o.trim())
   .filter(Boolean)) ?? ["http://localhost", "http://localhost:5173"];
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-});
-
-pool.on("connect", (client) => {
-  client.query("SET search_path TO public");
-});
-
 export const auth = betterAuth({
-  database: pool,
+  // The app's single pool. server.ts calls initializePool() before importing
+  // app.js (and so this file), so the pool exists by the time this runs.
+  database: getPool(),
   emailAndPassword: {
     enabled: true,
   },
