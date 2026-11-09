@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../../../core/network/api_error.dart';
 import '../api/transaction_api.dart';
 import '../model/transaction.dart';
+import '../utils/transaction_view.dart';
 
 class TransactionProvider extends ChangeNotifier {
   TransactionProvider({TransactionApi? transactionApi})
@@ -23,6 +24,7 @@ class TransactionProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   List<Transaction> get transactions => List.unmodifiable(_transactions);
+  List<TransactionView> get rows => [for (final t in _transactions) toTransactionView(t)];
   bool get hasMore => _cursor != null;
   bool get isLoadingMore => _isLoadingMore;
 

@@ -6,6 +6,7 @@ import '../../../shared/widget/confirm_dialog.dart';
 import '../model/transaction.dart';
 import '../provider/transaction_form_provider.dart';
 import '../provider/transaction_provider.dart';
+import '../widget/transaction_tile.dart';
 import 'transaction_form_sheet.dart';
 
 class TransactionScreen extends StatelessWidget {
@@ -107,59 +108,31 @@ class TransactionScreen extends StatelessWidget {
       );
     }
 
+    final rows = provider.rows;
     return ListView.separated(
       padding: const EdgeInsets.all(16),
-      itemCount: provider.transactions.length + (provider.hasMore ? 1 : 0),
+      itemCount: rows.length + (provider.hasMore ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
-        if (index >= provider.transactions.length) {
+        if (index >= rows.length) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Center(child: CircularProgressIndicator()),
           );
         }
 
-        final transaction = provider.transactions[index];
-        final amountPrefix = transaction.isIncome ? '+' : '-';
-        final amountColor = transaction.isIncome ? Colors.green : Colors.red;
+        final row = rows[index];
+        final transaction = row.transaction;
 
-        return Dismissible(
-          key: ValueKey(transaction.id),
-          direction: DismissDirection.endToStart,
-          confirmDismiss: (_) => _confirmDelete(context, transaction),
-          onDismissed: (_) =>
-              context.read<TransactionProvider>().removeTransaction(transaction.id),
-          background: Container(
-            alignment: Alignment.centerRight,
-            padding: const EdgeInsets.only(right: 20),
-            color: Colors.red,
-            child: const Icon(Icons.delete, color: Colors.white),
-          ),
-          child: Card(
-            child: ListTile(
-              onTap: () => _openForm(context, existing: transaction),
-              leading: CircleAvatar(
-                child: Icon(
-                  transaction.isIncome
-                      ? Icons.arrow_downward
-                      : Icons.arrow_upward,
-                ),
-              ),
-              title: Text(transaction.description),
-              subtitle: Text(
-                '${transaction.categoryName ?? 'Uncategorised'} • '
-                '${transaction.date.day.toString().padLeft(2, '0')}/'
-                '${transaction.date.month.toString().padLeft(2, '0')}/${transaction.date.year}',
-              ),
-              trailing: Text(
-                '$amountPrefix RM ${transaction.amount.toStringAsFixed(2)}',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: amountColor,
-                ),
-              ),
-            ),
-          ),
+        return TransactionTile(
+          id: transaction.id,
+          title: row.title,
+          subtitle: row.subtitle,
+          amountLabel: row.amountLabel,
+          isIncome: row.isIncome,
+          onTap: () => _openForm(context, existing: transaction),
+          onConfirmDelete: () => _confirmDelete(context, transaction),
+          onDismissed: () => provider.removeTransaction(transaction.id),
         );
       },
     );
