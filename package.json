@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "scripts": {
     "prepare": "husky",
-    "lint": "npm run lint --prefix backend && npm run lint --prefix frontend-web"
+    "lint": "npm run lint --prefix backend && npm run lint --prefix frontend-web",
+    "audit": "npm audit --audit-level=high && npm audit --audit-level=high --prefix shared-types && npm audit --audit-level=high --prefix backend && npm audit --audit-level=high --prefix frontend-web"
   },
   "devDependencies": {
     "husky": "^9.1.7"

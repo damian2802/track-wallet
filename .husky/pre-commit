@@ -1,1 +1,6 @@
 npm run lint
+
+# Block the commit on any high or critical npm vulnerability (root, shared-types,
+# backend, frontend-web). Needs network access. Moderate/low are reported but
+# don't block.
+npm run audit
