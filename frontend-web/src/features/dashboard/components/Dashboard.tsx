@@ -16,7 +16,8 @@ interface DashboardProps {
 export default function Dashboard({
   incomeLabel, expenseLabel, savingLabel, balanceLabel, hasData, loading, error,
 }: DashboardProps) {
-  if (loading) return <Spinner className="d-flex justify-content-center py-4" />;
+  // Keep the last totals on screen while another month loads, so the cards don't flicker.
+  if (loading && !hasData) return <Spinner className="d-flex justify-content-center py-4" />;
   if (error) return <ErrorAlert message={error} />;
   if (!hasData) return null;
 

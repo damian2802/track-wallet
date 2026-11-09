@@ -1,6 +1,7 @@
 // frontend-web\src\features\dashboard\layouts\DashboardLayout.tsx
 import { useSession } from "../../../lib/auth-client";
 import Dashboard from "../components/Dashboard";
+import MonthFilter from "../components/MonthFilter";
 import { useDashboard } from "../hooks/useDashboard";
 
 export default function DashboardLayout() {
@@ -9,7 +10,19 @@ export default function DashboardLayout() {
 
   return (
     <div>
-      <h4 className="mb-4">Dashboard</h4>
+      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+        <h4 className="mb-0">Dashboard</h4>
+        <MonthFilter
+          monthLabel={dashboard.monthLabel}
+          toggleLabel={dashboard.toggleLabel}
+          canGoToPrevious={dashboard.canGoToPreviousMonth}
+          canGoToNext={dashboard.canGoToNextMonth}
+          disabled={dashboard.loading}
+          onPrevious={dashboard.handlePreviousMonth}
+          onNext={dashboard.handleNextMonth}
+          onToggle={dashboard.handleToggleAllTime}
+        />
+      </div>
       <Dashboard
         incomeLabel={dashboard.incomeLabel}
         expenseLabel={dashboard.expenseLabel}
