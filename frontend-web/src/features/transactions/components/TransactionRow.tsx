@@ -10,6 +10,7 @@ interface Props {
   isEditing: boolean;
   values: TransactionFormValues;
   isSaving: boolean;
+  isDeleting: boolean;
   onStartEdit: () => void;
   onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
   onSave: () => void;
@@ -23,6 +24,7 @@ export default function TransactionRow({
   isEditing,
   values,
   isSaving,
+  isDeleting,
   onStartEdit,
   onChange,
   onSave,
@@ -45,7 +47,7 @@ export default function TransactionRow({
           {t.amountLabel}
         </td>
         <td className="text-end">
-          <button className="btn btn-sm btn-outline-danger" onClick={onDelete} disabled={isSaving}>
+          <button className="btn btn-sm btn-outline-danger" onClick={onDelete} disabled={isDeleting}>
             Delete
           </button>
         </td>

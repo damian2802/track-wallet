@@ -16,6 +16,7 @@ export function useTransactionEditor(
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState(emptyTransactionForm);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState("");
 
   const handleStartEdit = (transaction: Transaction) => {
@@ -53,7 +54,7 @@ export function useTransactionEditor(
   };
 
   const handleDeleteTransaction = async (transactionId: number) => {
-    setIsSaving(true);
+    setIsDeleting(true);
     setError("");
     try {
       const deleted = await deleteUserTransactions(transactionId);
@@ -61,7 +62,7 @@ export function useTransactionEditor(
     } catch (err: any) {
       setError(err?.response?.data?.message ?? "Failed to delete transaction");
     } finally {
-      setIsSaving(false);
+      setIsDeleting(false);
     }
   };
 
@@ -70,6 +71,7 @@ export function useTransactionEditor(
     setEditingId,
     editForm,
     isSaving,
+    isDeleting,
     error,
     handleStartEdit,
     handleEditFormChange,

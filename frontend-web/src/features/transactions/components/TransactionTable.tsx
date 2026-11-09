@@ -10,6 +10,7 @@ interface Props {
   editingId: number | null;
   editForm: TransactionFormValues;
   isSaving: boolean;
+  isDeleting: boolean;
   onStartEdit: (transaction: TransactionView) => void;
   onEditFormChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
   onSaveEdit: () => void;
@@ -23,6 +24,7 @@ export default function TransactionTable({
   editingId,
   editForm,
   isSaving,
+  isDeleting,
   onStartEdit,
   onEditFormChange,
   onSaveEdit,
@@ -53,6 +55,7 @@ export default function TransactionTable({
             isEditing={editingId === t.transaction_id}
             values={editForm}
             isSaving={isSaving}
+            isDeleting={isDeleting}
             onStartEdit={() => onStartEdit(t)}
             onChange={onEditFormChange}
             onSave={onSaveEdit}

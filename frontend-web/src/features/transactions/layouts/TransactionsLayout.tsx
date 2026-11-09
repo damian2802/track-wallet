@@ -34,6 +34,7 @@ export default function TransactionsLayout() {
           editingId={editor.editingId}
           editForm={editor.editForm}
           isSaving={editor.isSaving}
+          isDeleting={editor.isDeleting}
           onStartEdit={editor.handleStartEdit}
           onEditFormChange={editor.handleEditFormChange}
           onSaveEdit={editor.handleSaveEdit}
