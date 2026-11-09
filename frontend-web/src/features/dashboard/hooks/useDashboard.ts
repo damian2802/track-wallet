@@ -10,18 +10,25 @@ export function useDashboard() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // Ignore a response that arrives after the screen has unmounted.
+    let ignore = false;
+
     const fetchDashboard = async () => {
       try {
         setLoading(true);
-        setData(await getDashboardData());
+        const result = await getDashboardData();
+        if (!ignore) setData(result);
       } catch (err: any) {
-        setError(err?.response?.data?.message ?? "Failed to load dashboard");
+        if (!ignore) setError(err?.response?.data?.message ?? "Failed to load dashboard");
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     };
 
     fetchDashboard();
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   return {
