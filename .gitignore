@@ -3,5 +3,8 @@ node_modules/
 !.env*.example
 dist/
 *.tsbuildinfo
+# Database dumps contain real user data (see README "Backup").
+backups/
+*.dump
 .claude/
 docs/
