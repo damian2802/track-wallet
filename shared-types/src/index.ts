@@ -63,6 +63,9 @@ export interface DeleteUserTransactionsResponse {
   transaction_id: string;
 }
 
+// ---- dashboard ----
+
+// Response for GET /api/dashboard (optional ?month=YYYY-MM-DD).
 export interface GetDashboardDataResponse {
   total_income: number;
   total_expense: number;

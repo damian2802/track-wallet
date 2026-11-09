@@ -4,7 +4,6 @@ import {
   AddUserTransactionsDto,
   CategoryType,
   DeleteUserTransactionsResponse,
-  GetDashboardDataResponse,
   GetUserCategories,
   GetUserTransactionsDto,
   GetUserTransactionsResponse,
@@ -69,21 +68,4 @@ export const deleteUserTransactions = async (user_id: string, id: number): Promi
   if (!result) throw Object.assign(new Error("Transaction not found"), { statusCode: 404 });
 
   return result;
-};
-
-export const getDashboardData = async (user_id: string, month?: string): Promise<GetDashboardDataResponse> => {
-  const [incomeStr, expenseStr] = await Promise.all([
-    repo.getTotalAmount(user_id, 'INCOME', month),
-    repo.getTotalAmount(user_id, 'EXPENSE', month),
-  ]);
-
-  const total_income = parseFloat(incomeStr);
-  const total_expense = parseFloat(expenseStr);
-  const total_balance = Math.round((total_income - total_expense) * 100) / 100;
-
-  return {
-    total_income,
-    total_expense,
-    total_balance,
-  };
 };

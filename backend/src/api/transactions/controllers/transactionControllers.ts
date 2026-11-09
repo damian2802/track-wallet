@@ -176,22 +176,3 @@ export const deleteUserTransactions = async (req: Request, res: Response) => {
     return sendError(res, err, "deleteUserTransactions", "Failed to delete transaction");
   }
 };
-
-export const getDashboardData = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
-  const month = req.query.month;
-
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
-  if (month !== undefined && !isValidDate(month)) {
-    return res.status(400).json({ message: "Invalid month" });
-  }
-
-  try {
-    const result = await service.getDashboardData(user_id, month as string | undefined);
-    res.status(200).json(result);
-  } catch (err: any) {
-    return sendError(res, err, "getDashboardData", "Failed to get dashboard data");
-  }
-}
