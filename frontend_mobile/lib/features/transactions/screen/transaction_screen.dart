@@ -20,9 +20,6 @@ class _TransactionScreenState extends State<TransactionScreen> {
   void initState() {
     super.initState();
     _scrollController = ScrollController()..addListener(_onScroll);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TransactionProvider>().load();
-    });
   }
 
   @override
