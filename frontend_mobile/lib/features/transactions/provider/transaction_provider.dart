@@ -12,6 +12,7 @@ class TransactionProvider extends ChangeNotifier {
 
   final TransactionApi _transactionApi;
 
+  // Private State
   bool _isLoading = false;
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -20,15 +21,16 @@ class TransactionProvider extends ChangeNotifier {
   static const _pageSize = 20;
   TransactionCursor? _cursor;
   bool _isLoadingMore = false;
+  bool _isLoadingCategories = false;
 
+  // Getters (Used Outside of this class)
   bool get isLoading => _isLoading;
   bool get isSubmitting => _isSubmitting;
   String? get errorMessage => _errorMessage;
   List<Transaction> get transactions => List.unmodifiable(_transactions);
   List<Category> get categories => List.unmodifiable(_categories);
-  bool get isLoadingMore => _isLoadingMore;
   bool get hasMore => _cursor != null;
-  bool _isLoadingCategories = false;
+  bool get isLoadingMore => _isLoadingMore;
   bool get isLoadingCategories => _isLoadingCategories;
 
   Future<void> load() async {
