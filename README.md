@@ -47,6 +47,7 @@ docker compose --profile dev up -d --build    # rebuild images first (after Dock
 docker compose --profile dev ps               # what's running
 docker compose --profile dev stop             # stop, keep containers
 docker compose --profile dev down             # stop and remove containers (database data is KEPT)
+docker compose --profile dev down -v          # down container and remove volume (Run this if all database are backed up)
 docker compose --profile dev restart backend-dev   # restart one service
 ```
 
@@ -75,7 +76,7 @@ Backups are **data-only** SQL files: every table's rows plus each id sequence's 
 
 - Dumps go in `backend/src/db/` and are gitignored (`backend/src/db/*.sql`): they contain real user data.
 - The migration history is left out (`public.pgmigrations` and its id sequence), so the target keeps its own record of which migrations ran.
-- Run these in **Git Bash, Linux or macOS**. Windows PowerShell's `>` writes UTF-16, which `psql` can't read back.
+- The `bash` blocks are for **Git Bash, Linux or macOS**. On Windows **PowerShell**, use the `powershell` blocks instead: PowerShell has no `<`, its `>` writes UTF-16 (which `psql` can't read), and PowerShell 5.1 strips `"` inside arguments passed to `docker`. The PowerShell versions avoid all three by writing and reading the file inside the container and copying it with `docker cp`.
 
 **Dev:**
 
@@ -84,6 +85,13 @@ docker exec db-dev sh -c 'pg_dump --data-only -U "$POSTGRES_USER" -d "$POSTGRES_
   --exclude-table-data=public.pgmigrations \
   --exclude-table-data=public.pgmigrations_id_seq' \
   > backend/src/db/dump-data-dev-$(date +%d%m%Y).sql
+```
+
+```powershell
+$f = "dump-data-dev-$(Get-Date -Format ddMMyyyy).sql"
+docker exec db-dev sh -c 'pg_dump --data-only -U $POSTGRES_USER -d $POSTGRES_DB --exclude-table-data=public.pgmigrations --exclude-table-data=public.pgmigrations_id_seq -f /tmp/dump.sql'
+docker cp db-dev:/tmp/dump.sql "backend/src/db/$f"
+docker exec db-dev sh -c 'rm /tmp/dump.sql'
 ```
 
 **Prod** (on the server, from the checkout directory, see [Production](#production)):
@@ -122,7 +130,17 @@ docker compose --profile dev logs -f backend-dev    # wait for "Server running",
 docker compose --profile dev stop backend-dev
 docker exec -i db-dev sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 --single-transaction \
   -c "SET session_replication_role = replica;" -f -' \
-  < backend/src/db/dump-data-prod-10082026.sql
+  < backend/src/db/dump-data-dev-09112026.sql
+docker compose --profile dev start backend-dev
+```
+
+Step 2 in PowerShell (step 1's commands are the same in both shells). `PGOPTIONS` does the same job as the `SET` above, without needing quotes:
+
+```powershell
+docker compose --profile dev stop backend-dev
+docker cp backend/src/db/dump-data-dev-09112026.sql db-dev:/tmp/restore.sql
+docker exec -e PGOPTIONS=-csession_replication_role=replica db-dev sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 --single-transaction -q -f /tmp/restore.sql'
+docker exec db-dev sh -c 'rm /tmp/restore.sql'
 docker compose --profile dev start backend-dev
 ```
 
