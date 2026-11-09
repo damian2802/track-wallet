@@ -39,8 +39,8 @@ export default function TransactionRow({
     return (
       <tr>
         <td {...clickable}>{t.dateLabel}</td>
-        <td {...clickable}>{t.category_name ?? "—"}</td>
-        <td {...clickable}>{t.description || "—"}</td>
+        <td {...clickable}>{t.categoryLabel}</td>
+        <td {...clickable}>{t.descriptionLabel}</td>
         <td {...clickable} className={`${clickable.className} text-end ${t.amountClass}`}>
           {t.amountLabel}
         </td>
