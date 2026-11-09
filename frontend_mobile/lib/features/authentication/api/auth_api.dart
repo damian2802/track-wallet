@@ -1,18 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/network/api_client.dart';
-
-class LoginResult {
-  const LoginResult({
-    required this.token,
-    required this.name,
-    required this.email,
-  });
-
-  final String token;
-  final String name;
-  final String email;
-}
+import '../model/login_result.dart';
 
 class AuthApi {
   AuthApi({Dio? dio}) : _dio = dio ?? ApiClient.dio;
