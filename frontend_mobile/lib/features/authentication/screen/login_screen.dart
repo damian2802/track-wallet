@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/widget/submit_button.dart';
 import '../provider/login_form_provider.dart';
 
 class LoginScreen extends StatelessWidget {
@@ -83,19 +84,10 @@ class LoginScreen extends StatelessWidget {
                       validator: form.validatePassword,
                     ),
                     const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: form.isSubmitting ? null : () => _submit(context, form),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: form.isSubmitting
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Text('Sign In'),
-                      ),
+                    SubmitButton(
+                      label: 'Sign In',
+                      isSubmitting: form.isSubmitting,
+                      onPressed: () => _submit(context, form),
                     ),
                   ],
                 ),

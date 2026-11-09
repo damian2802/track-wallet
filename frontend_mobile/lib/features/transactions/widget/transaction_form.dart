@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widget/submit_button.dart';
+
 /// Pure add/edit transaction form. All state and validators come in as params.
 class TransactionForm extends StatelessWidget {
   const TransactionForm({
@@ -90,18 +92,10 @@ class TransactionForm extends StatelessWidget {
               label: Text('Date: $dateLabel'),
             ),
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: isSubmitting ? null : onSubmit,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: isSubmitting
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(submitLabel),
-              ),
+            SubmitButton(
+              label: submitLabel,
+              isSubmitting: isSubmitting,
+              onPressed: onSubmit,
             ),
           ],
         ),
