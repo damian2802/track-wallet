@@ -1,36 +1,24 @@
-import type { ChangeEvent } from "react";
-import type { GetUserCategories } from "@project/shared-types";
-import type { TransactionFormValues } from "../utils/transactionForm";
 import type { TransactionView } from "../utils/transactionView";
-import TransactionRow from "./TransactionRow";
+import TransactionRow, { type TransactionRowProps } from "./TransactionRow";
 
-interface Props {
+// Row props that are the same for every row; the table fills in the per-row ones.
+type SharedRowProps = Omit<TransactionRowProps, "transaction" | "isEditing" | "onStartEdit" | "onDelete">;
+
+interface TransactionTableProps {
   rows: TransactionView[];
-  categories: GetUserCategories[];
   editingId: number | null;
-  editForm: TransactionFormValues;
-  isSaving: boolean;
-  isDeleting: boolean;
+  rowProps: SharedRowProps;
   onStartEdit: (transaction: TransactionView) => void;
-  onEditFormChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
-  onSaveEdit: () => void;
-  onCancelEdit: () => void;
   onDelete: (transactionId: number) => void;
 }
 
 export default function TransactionTable({
   rows,
-  categories,
   editingId,
-  editForm,
-  isSaving,
-  isDeleting,
+  rowProps,
   onStartEdit,
-  onEditFormChange,
-  onSaveEdit,
-  onCancelEdit,
   onDelete,
-}: Props) {
+}: TransactionTableProps) {
   if (rows.length === 0) {
     return <p className="text-muted p-3 mb-0">No transactions yet.</p>;
   }
@@ -50,16 +38,10 @@ export default function TransactionTable({
         {rows.map((t) => (
           <TransactionRow
             key={t.transaction_id}
+            {...rowProps}
             transaction={t}
-            categories={categories}
             isEditing={editingId === t.transaction_id}
-            values={editForm}
-            isSaving={isSaving}
-            isDeleting={isDeleting}
             onStartEdit={() => onStartEdit(t)}
-            onChange={onEditFormChange}
-            onSave={onSaveEdit}
-            onCancel={onCancelEdit}
             onDelete={() => onDelete(t.transaction_id)}
           />
         ))}

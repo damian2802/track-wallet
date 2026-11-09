@@ -4,7 +4,7 @@ import type { TransactionFormValues } from "../utils/transactionForm";
 import type { TransactionView } from "../utils/transactionView";
 import "../styles/TransactionRow.css";
 
-interface Props {
+export interface TransactionRowProps {
   transaction: TransactionView;
   categories: GetUserCategories[];
   isEditing: boolean;
@@ -30,7 +30,7 @@ export default function TransactionRow({
   onSave,
   onCancel,
   onDelete,
-}: Props) {
+}: TransactionRowProps) {
   if (!isEditing) {
     // Clicking any data cell switches the row into edit mode.
     const clickable = {

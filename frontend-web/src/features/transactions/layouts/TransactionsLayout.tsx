@@ -30,15 +30,17 @@ export default function TransactionsLayout() {
       <div ref={scroll.scrollRef} className="transactions-layout__scroll border rounded flex-grow-1 overflow-y-auto">
         <TransactionTable
           rows={list.rows}
-          categories={categories.categories}
           editingId={editor.editingId}
-          editForm={editor.editForm}
-          isSaving={editor.isSaving}
-          isDeleting={editor.isDeleting}
+          rowProps={{
+            categories: categories.categories,
+            values: editor.editForm,
+            isSaving: editor.isSaving,
+            isDeleting: editor.isDeleting,
+            onChange: editor.handleEditFormChange,
+            onSave: editor.handleSaveEdit,
+            onCancel: () => editor.setEditingId(null),
+          }}
           onStartEdit={editor.handleStartEdit}
-          onEditFormChange={editor.handleEditFormChange}
-          onSaveEdit={editor.handleSaveEdit}
-          onCancelEdit={() => editor.setEditingId(null)}
           onDelete={editor.handleDeleteTransaction}
         />
 
