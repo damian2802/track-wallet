@@ -2,5 +2,8 @@ node_modules/
 .env*
 !.env*.example
 dist/
+*.tsbuildinfo
+# Database dumps contain real user data (see README "Backup").
+backend/src/db/*.sql
 .claude/
 docs/

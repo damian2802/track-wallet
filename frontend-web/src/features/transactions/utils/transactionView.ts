@@ -4,6 +4,8 @@ import { formatAmount } from "../../../shared/utils/format";
 // A transaction with its display values ready to render.
 export interface TransactionView extends Transaction {
   dateLabel: string;
+  categoryLabel: string;
+  descriptionLabel: string;
   amountLabel: string;
   amountClass: string;
 }
@@ -11,6 +13,8 @@ export interface TransactionView extends Transaction {
 export const toTransactionView = (t: Transaction): TransactionView => ({
   ...t,
   dateLabel: t.transaction_date.slice(0, 10),
+  categoryLabel: t.category_name ?? "—",
+  descriptionLabel: t.description || "—",
   amountLabel: formatAmount(t.amount),
   amountClass: t.category_type === "INCOME" ? "text-success" : "text-danger",
 });

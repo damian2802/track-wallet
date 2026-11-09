@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Transaction, TransactionCursor } from "@project/shared-types";
 import { getTransactions } from "../api/transactionsApi";
 import { placeInList, toTransactionView } from "../utils/transactionView";
+import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 // The paginated transaction list. Other hooks change it through
 // placeTransaction / removeTransaction, passed in by the layout.
@@ -22,8 +23,8 @@ export function useTransactions() {
       setTransactions((prev) => [...prev, ...rows]);
       setCursor(nextCursor);
       setHasMore(nextCursor !== null);
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? "Failed to load transactions");
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to load transactions"));
     } finally {
       setIsLoading(false);
     }
@@ -32,7 +33,7 @@ export function useTransactions() {
   const placeTransaction = (saved: Transaction) =>
     setTransactions((prev) => placeInList(prev, saved, hasMore));
 
-  const removeTransaction = (transactionId: number) =>
+  const removeTransaction = (transactionId: string) =>
     setTransactions((prev) => prev.filter((t) => t.transaction_id !== transactionId));
 
   return {

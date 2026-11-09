@@ -16,5 +16,8 @@
 **/.env*
 !**/.env*.example
 
+# Database dumps contain real user data and must never end up in an image.
+backend/src/db/*.sql
+
 # Flutter app is not part of the web/backend images.
 frontend_mobile

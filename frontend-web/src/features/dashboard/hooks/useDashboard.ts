@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getDashboardData } from "../api/dashboardApi";
 import { GetDashboardDataResponse } from "@project/shared-types";
 import { formatAmount } from "../../../shared/utils/format";
+import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 export function useDashboard() {
   const [data, setData] = useState<GetDashboardDataResponse | null>(null);
@@ -10,18 +11,25 @@ export function useDashboard() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // Ignore a response that arrives after the screen has unmounted.
+    let ignore = false;
+
     const fetchDashboard = async () => {
       try {
         setLoading(true);
-        setData(await getDashboardData());
-      } catch (err: any) {
-        setError(err?.response?.data?.message ?? "Failed to load dashboard");
+        const result = await getDashboardData();
+        if (!ignore) setData(result);
+      } catch (err) {
+        if (!ignore) setError(getErrorMessage(err, "Failed to load dashboard"));
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     };
 
     fetchDashboard();
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   return {

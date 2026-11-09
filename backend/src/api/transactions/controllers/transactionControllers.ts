@@ -1,26 +1,32 @@
 // backend\src\api\transactions\controllers\transactionControllers.ts
 import { Request, Response } from "express";
 import * as service from "../services/transactionServices.js";
+import { HttpError, errorMessage } from "../../../utils/httpError.js";
 import { AddUserTransactionsDto, GetUserTransactionsDto, UpdateUserTransactionsDto } from "@project/shared-types";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
+// transactions.amount is NUMERIC(12,2): at most 10 digits before the decimal point.
+const MAX_AMOUNT = 9_999_999_999.99;
+
 const isPositiveInt = (n: number) => Number.isInteger(n) && n > 0;
 const isPositiveNumber = (n: number) => Number.isFinite(n) && n > 0;
+const isValidAmount = (n: number) => isPositiveNumber(n) && n <= MAX_AMOUNT;
+const AMOUNT_MESSAGE = "Amount must be a positive number up to 9,999,999,999.99";
 const isValidDate = (s: unknown) => typeof s === "string" && !Number.isNaN(Date.parse(s));
 
-const sendError = (res: Response, err: any, fn: string, message: string) => {
-  if (typeof err.statusCode === "number") {
+const sendError = (res: Response, err: unknown, fn: string, message: string) => {
+  if (err instanceof HttpError) {
     return res.status(err.statusCode).json({ message: err.message });
   }
 
-  console.error(`${fn}: ${err.message}`);
+  console.error(`${fn}: ${errorMessage(err)}`);
   return res.status(500).json({ message });
 };
 
 export const getUserTransactions = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
+  const user_id = req.user?.id;
   const { limit: rawLimit, last_id: rawLastId, last_transaction_date } = req.query;
 
   if (!user_id) {
@@ -53,14 +59,14 @@ export const getUserTransactions = async (req: Request, res: Response) => {
   try {
     const result = await service.getUserTransactions(user_id, dto);
     res.status(200).json(result);
-  } catch (err: any) {
+  } catch (err) {
     return sendError(res, err, "getUserTransactions", "Failed to get transactions");
   }
 };
 
 
 export const getUserCategories = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
+  const user_id = req.user?.id;
 
   if (!user_id) {
     return res.status(400).json({ message: "Session error, retry again" });
@@ -69,14 +75,14 @@ export const getUserCategories = async (req: Request, res: Response) => {
   try {
     const result = await service.getUserCategories(user_id);
     res.status(200).json(result);
-  } catch (err: any) {
+  } catch (err) {
     return sendError(res, err, "getUserCategories", "Failed to get categories");
   }
 };
 
 
 export const addUserTransactions = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
+  const user_id = req.user?.id;
   const { category_id, description, amount, transaction_date } = req.body ?? {};
 
   if (!user_id) {
@@ -88,8 +94,8 @@ export const addUserTransactions = async (req: Request, res: Response) => {
   if (typeof description !== "string") {
     return res.status(400).json({ message: "Invalid description" });
   }
-  if (!isPositiveNumber(Number(amount))) {
-    return res.status(400).json({ message: "Amount must be a positive number" });
+  if (!isValidAmount(Number(amount))) {
+    return res.status(400).json({ message: AMOUNT_MESSAGE });
   }
   if (!isValidDate(transaction_date)) {
     return res.status(400).json({ message: "Invalid transaction date" });
@@ -105,13 +111,13 @@ export const addUserTransactions = async (req: Request, res: Response) => {
   try {
     const result = await service.addUserTransactions(user_id, dto);
     res.status(200).json(result);
-  } catch (err: any) {
+  } catch (err) {
     return sendError(res, err, "addUserTransactions", "Failed to add transaction");
   }
 };
 
 export const updateUserTransactions = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
+  const user_id = req.user?.id;
   const id = Number(req.params.id);
   const { category_id, description, amount, transaction_date } = req.body ?? {};
 
@@ -127,8 +133,8 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
   if (description !== undefined && typeof description !== "string") {
     return res.status(400).json({ message: "Invalid description" });
   }
-  if (amount !== undefined && !isPositiveNumber(Number(amount))) {
-    return res.status(400).json({ message: "Amount must be a positive number" });
+  if (amount !== undefined && !isValidAmount(Number(amount))) {
+    return res.status(400).json({ message: AMOUNT_MESSAGE });
   }
   if (transaction_date !== undefined && !isValidDate(transaction_date)) {
     return res.status(400).json({ message: "Invalid transaction date" });
@@ -148,13 +154,13 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
   try {
     const result = await service.updateUserTransactions(user_id, dto);
     res.status(200).json(result);
-  } catch (err: any) {
+  } catch (err) {
     return sendError(res, err, "updateUserTransactions", "Failed to update transaction");
   }
 };
 
 export const deleteUserTransactions = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
+  const user_id = req.user?.id;
   const id = Number(req.params.id);
 
   if (!user_id) {
@@ -167,26 +173,7 @@ export const deleteUserTransactions = async (req: Request, res: Response) => {
   try {
     const result = await service.deleteUserTransactions(user_id, id);
     res.status(200).json(result);
-  } catch (err: any) {
+  } catch (err) {
     return sendError(res, err, "deleteUserTransactions", "Failed to delete transaction");
   }
 };
-
-export const getDashboardData = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
-  const month = req.query.month;
-
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
-  if (month !== undefined && !isValidDate(month)) {
-    return res.status(400).json({ message: "Invalid month" });
-  }
-
-  try {
-    const result = await service.getDashboardData(user_id, month as string | undefined);
-    res.status(200).json(result);
-  } catch (err: any) {
-    return sendError(res, err, "getDashboardData", "Failed to get dashboard data");
-  }
-}

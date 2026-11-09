@@ -4,12 +4,13 @@ import type { TransactionFormValues } from "../utils/transactionForm";
 import type { TransactionView } from "../utils/transactionView";
 import "../styles/TransactionRow.css";
 
-interface Props {
+export interface TransactionRowProps {
   transaction: TransactionView;
   categories: GetUserCategories[];
   isEditing: boolean;
   values: TransactionFormValues;
   isSaving: boolean;
+  isDeleting: boolean;
   onStartEdit: () => void;
   onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
   onSave: () => void;
@@ -23,12 +24,13 @@ export default function TransactionRow({
   isEditing,
   values,
   isSaving,
+  isDeleting,
   onStartEdit,
   onChange,
   onSave,
   onCancel,
   onDelete,
-}: Props) {
+}: TransactionRowProps) {
   if (!isEditing) {
     // Clicking any data cell switches the row into edit mode.
     const clickable = {
@@ -39,13 +41,13 @@ export default function TransactionRow({
     return (
       <tr>
         <td {...clickable}>{t.dateLabel}</td>
-        <td {...clickable}>{t.category_name ?? "—"}</td>
-        <td {...clickable}>{t.description || "—"}</td>
+        <td {...clickable}>{t.categoryLabel}</td>
+        <td {...clickable}>{t.descriptionLabel}</td>
         <td {...clickable} className={`${clickable.className} text-end ${t.amountClass}`}>
           {t.amountLabel}
         </td>
         <td className="text-end">
-          <button className="btn btn-sm btn-outline-danger" onClick={onDelete} disabled={isSaving}>
+          <button className="btn btn-sm btn-outline-danger" onClick={onDelete} disabled={isDeleting}>
             Delete
           </button>
         </td>

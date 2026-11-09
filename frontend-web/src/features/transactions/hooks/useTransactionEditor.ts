@@ -7,15 +7,17 @@ import {
   validateTransactionForm,
   valuesFromTransaction,
 } from "../utils/transactionForm";
+import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 export function useTransactionEditor(
   placeTransaction: (saved: Transaction) => void,
-  removeTransaction: (transactionId: number) => void,
+  removeTransaction: (transactionId: string) => void,
   loadCategories: () => void
 ) {
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState(emptyTransactionForm);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState("");
 
   const handleStartEdit = (transaction: Transaction) => {
@@ -42,26 +44,26 @@ export function useTransactionEditor(
     setIsSaving(true);
     setError("");
     try {
-      const updated = await updateUserTransactions({ id: editingId, ...toTransactionPayload(editForm) });
+      const updated = await updateUserTransactions({ id: Number(editingId), ...toTransactionPayload(editForm) });
       placeTransaction(updated);
       setEditingId(null);
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? "Failed to update transaction");
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to update transaction"));
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleDeleteTransaction = async (transactionId: number) => {
-    setIsSaving(true);
+  const handleDeleteTransaction = async (transactionId: string) => {
+    setIsDeleting(true);
     setError("");
     try {
       const deleted = await deleteUserTransactions(transactionId);
       removeTransaction(deleted.transaction_id);
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? "Failed to delete transaction");
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to delete transaction"));
     } finally {
-      setIsSaving(false);
+      setIsDeleting(false);
     }
   };
 
@@ -70,6 +72,7 @@ export function useTransactionEditor(
     setEditingId,
     editForm,
     isSaving,
+    isDeleting,
     error,
     handleStartEdit,
     handleEditFormChange,

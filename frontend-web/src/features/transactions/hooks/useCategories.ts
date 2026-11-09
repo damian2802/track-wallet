@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { GetUserCategories } from "@project/shared-types";
 import { getUserCategories } from "../api/transactionsApi";
+import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 export function useCategories() {
   const [categories, setCategories] = useState<GetUserCategories[]>([]);
@@ -10,8 +11,8 @@ export function useCategories() {
     setError("");
     try {
       setCategories(await getUserCategories());
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? "Failed to fetch categories");
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to fetch categories"));
     }
   };
 

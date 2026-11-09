@@ -16,9 +16,11 @@ export interface AddUserTransactionsDto {
   transaction_date: string;
 }
 
+// Row returned by GET /api/transactions/categories.
 export interface GetUserCategories {
-  id: number;
+  id: string;
   category_name: string;
+  category_type: CategoryType;
   default_value: boolean;
 }
 
@@ -33,9 +35,10 @@ export interface UpdateUserTransactionsDto {
 // Row returned by GET /api/transactions/data (transactions joined with
 // categories), and by create/update. The transaction id is exposed as
 // `transaction_id` so it can't be confused with the category id.
+// Ids are BIGINT columns, which pg returns as strings (like NUMERIC `amount`).
 export interface Transaction {
-  transaction_id: number;
-  category_id: number;
+  transaction_id: string;
+  category_id: string;
   description: string;
   amount: string;
   transaction_date: string;
@@ -43,8 +46,9 @@ export interface Transaction {
   category_type: CategoryType | null;
 }
 
+// nextCursor in the response. last_id is the BIGINT id, sent back as a string.
 export interface TransactionCursor {
-  last_id: number;
+  last_id: string;
   last_transaction_date: string;
 }
 
@@ -56,9 +60,12 @@ export interface GetUserTransactionsResponse {
 
 // Response for DELETE /api/transactions/data/:id.
 export interface DeleteUserTransactionsResponse {
-  transaction_id: number;
+  transaction_id: string;
 }
 
+// ---- dashboard ----
+
+// Response for GET /api/dashboard (optional ?month=YYYY-MM-DD).
 export interface GetDashboardDataResponse {
   total_income: number;
   total_expense: number;

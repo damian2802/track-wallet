@@ -12,7 +12,5 @@ router.delete("/data/:id", requireAuth, controller.deleteUserTransactions);
 
 router.get("/categories", requireAuth, controller.getUserCategories);
 
-router.get("/dashboard", requireAuth, controller.getDashboardData);
-
 
 export default router;

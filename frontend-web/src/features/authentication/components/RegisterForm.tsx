@@ -1,5 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import FormInput from "../../../shared/components/FormInput";
+import SubmitButton from "../../../shared/components/SubmitButton";
+import ErrorAlert from "../../../shared/components/ErrorAlert";
 
 interface RegisterFormProps {
   name: string;
@@ -22,68 +25,49 @@ export function RegisterForm({
       <h4 className="text-center mb-1 fw-bold">Create Account</h4>
       <p className="text-center text-muted small mb-4">Start tracking your wallet</p>
 
-      {error && (
-        <div className="alert alert-danger py-2 small" role="alert">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="py-2 small" />
 
       <form onSubmit={onSubmit}>
         <div className="mb-3">
-          <label htmlFor="name" className="form-label">Full name</label>
-          <input
+          <FormInput
             id="name"
+            label="Full name"
             type="text"
-            className="form-control"
             placeholder="John Doe"
             value={name}
-            onChange={(e) => onNameChange(e.target.value)}
-            required
+            onChange={onNameChange}
             disabled={isLoading}
             autoComplete="name"
           />
         </div>
 
         <div className="mb-3">
-          <label htmlFor="email" className="form-label">Email address</label>
-          <input
+          <FormInput
             id="email"
+            label="Email address"
             type="email"
-            className="form-control"
             placeholder="you@example.com"
             value={email}
-            onChange={(e) => onEmailChange(e.target.value)}
-            required
+            onChange={onEmailChange}
             disabled={isLoading}
             autoComplete="email"
           />
         </div>
 
         <div className="mb-3">
-          <label htmlFor="password" className="form-label">Password</label>
-          <input
+          <FormInput
             id="password"
+            label="Password"
             type="password"
-            className="form-control"
             placeholder="Create a password"
             value={password}
-            onChange={(e) => onPasswordChange(e.target.value)}
-            required
+            onChange={onPasswordChange}
             disabled={isLoading}
             autoComplete="new-password"
           />
         </div>
 
-        <button type="submit" className="btn btn-primary w-100" disabled={isLoading}>
-          {isLoading ? (
-            <>
-              <span className="spinner-border spinner-border-sm me-2" />
-              Creating account...
-            </>
-          ) : (
-            "Create Account"
-          )}
-        </button>
+        <SubmitButton label="Create Account" loadingLabel="Creating account..." isLoading={isLoading} className="w-100" />
       </form>
 
       <p className="text-center text-muted small mt-3 mb-0">

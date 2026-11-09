@@ -2,10 +2,10 @@
 import { GetDashboardDataResponse } from "@project/shared-types";
 import api from "../../../lib/api";
 
-const transactionUrl = '/api/transactions';
+const dashboardUrl = '/api/dashboard';
 
 export const getDashboardData = async (month?: string): Promise<GetDashboardDataResponse> => {
-  const res = await api.get(`${transactionUrl}/dashboard`, {
+  const res = await api.get(dashboardUrl, {
     params: month ? { month } : undefined,
   });
 

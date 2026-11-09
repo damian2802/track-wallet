@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { Transaction } from "@project/shared-types";
 import { addUserTransactions } from "../api/transactionsApi";
 import { emptyTransactionForm, toTransactionPayload, validateTransactionForm } from "../utils/transactionForm";
+import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 export function useAddTransaction(placeTransaction: (saved: Transaction) => void) {
   const [addForm, setAddForm] = useState(emptyTransactionForm);
@@ -28,8 +29,8 @@ export function useAddTransaction(placeTransaction: (saved: Transaction) => void
       const created = await addUserTransactions(toTransactionPayload(addForm));
       placeTransaction(created);
       setAddForm(emptyTransactionForm());
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? "Failed to add transaction");
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to add transaction"));
     } finally {
       setIsSaving(false);
     }

@@ -1,52 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../provider/auth_provider.dart';
+import '../../../shared/widget/submit_button.dart';
+import '../provider/login_form_provider.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
+  Future<void> _submit(BuildContext context, LoginFormProvider form) async {
+    final success = await form.handleSubmit();
+    if (!context.mounted) return;
 
-class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-
-  @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    final auth = context.read<AuthProvider>();
-
-    final success = await auth.login(
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
-
-    if (!mounted) return;
-
-  if (success) {
-    Navigator.pushReplacementNamed(context, '/dashboard');
-    return;
-  }
+    if (success) {
+      Navigator.pushReplacementNamed(context, '/dashboard');
+      return;
+    }
+    if (form.errorMessage == null) return; // validation failed; fields show why
 
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Login failed'),
-        content: Text(auth.errorMessage ?? 'Please try again.'),
+        content: Text(form.errorMessage!),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('OK'),
           ),
         ],
@@ -56,7 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
+    final form = context.watch<LoginFormProvider>();
 
     return Scaffold(
       body: SafeArea(
@@ -66,12 +44,12 @@ class _LoginScreenState extends State<LoginScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Form(
-                key: _formKey,
+                key: form.formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.account_balance_wallet,
-                        size: 64, color: Colors.indigo),
+                    Icon(Icons.account_balance_wallet,
+                        size: 64, color: Theme.of(context).colorScheme.primary),
                     const SizedBox(height: 24),
                     Text(
                       'Welcome Back',
@@ -85,50 +63,29 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 32),
                     TextFormField(
-                      controller: _emailController,
+                      controller: form.emailController,
                       keyboardType: TextInputType.emailAddress,
-                      enabled: !auth.isLoading,
+                      enabled: !form.isSubmitting,
                       decoration: const InputDecoration(
                         labelText: 'Email address',
-                        border: OutlineInputBorder(),
                       ),
-                      validator: (value) {
-                        if (value == null || !value.contains('@')) {
-                          return 'Enter a valid email address';
-                        }
-                        return null;
-                      },
+                      validator: form.validateEmail,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
-                      controller: _passwordController,
+                      controller: form.passwordController,
                       obscureText: true,
-                      enabled: !auth.isLoading,
+                      enabled: !form.isSubmitting,
                       decoration: const InputDecoration(
                         labelText: 'Password',
-                        border: OutlineInputBorder(),
                       ),
-                      validator: (value) {
-                        if (value == null || value.length < 1) {
-                          return 'Enter your password';
-                        }
-                        return null;
-                      },
+                      validator: form.validatePassword,
                     ),
                     const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: auth.isLoading ? null : _submit,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: auth.isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Text('Sign In'),
-                      ),
+                    SubmitButton(
+                      label: 'Sign In',
+                      isSubmitting: form.isSubmitting,
+                      onPressed: () => _submit(context, form),
                     ),
                   ],
                 ),
