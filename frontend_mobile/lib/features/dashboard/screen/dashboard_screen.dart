@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../authentication/provider/auth_provider.dart';
 import '../provider/dashboard_provider.dart';
+import '../widget/dashboard_summary.dart';
+import '../widget/month_filter.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -33,7 +34,7 @@ class DashboardScreen extends StatelessWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => context.read<DashboardProvider>().loadDashboardData(),
+        onRefresh: dashboard.loadDashboardData,
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
@@ -47,9 +48,15 @@ class DashboardScreen extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 24),
-            _MonthFilter(selectedMonth: dashboard.selectedMonth),
+            MonthFilter(
+              monthLabel: dashboard.monthLabel,
+              toggleLabel: dashboard.toggleLabel,
+              onPrevious: dashboard.canGoToPreviousMonth ? dashboard.handlePreviousMonth : null,
+              onNext: dashboard.canGoToNextMonth ? dashboard.handleNextMonth : null,
+              onToggle: dashboard.handleToggleAllTime,
+            ),
             const SizedBox(height: 16),
-            _SummarySection(dashboard: dashboard),
+            _summary(context, dashboard),
             const SizedBox(height: 32),
             Card(
               child: ListTile(
@@ -65,56 +72,8 @@ class DashboardScreen extends StatelessWidget {
       ),
     );
   }
-}
 
-class _MonthFilter extends StatelessWidget {
-  const _MonthFilter({required this.selectedMonth});
-
-  final DateTime? selectedMonth;
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.read<DashboardProvider>();
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Row(
-          children: [
-            IconButton(
-              icon: const Icon(Icons.chevron_left),
-              onPressed: provider.canGoToPreviousMonth ? provider.handlePreviousMonth : null,
-            ),
-            Expanded(
-              child: Center(
-                child: Text(
-                  provider.monthLabel,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.chevron_right),
-              onPressed: provider.canGoToNextMonth ? provider.handleNextMonth : null,
-            ),
-            TextButton(
-              onPressed: provider.handleToggleAllTime,
-              child: Text(provider.toggleLabel),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SummarySection extends StatelessWidget {
-  const _SummarySection({required this.dashboard});
-
-  final DashboardProvider dashboard;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _summary(BuildContext context, DashboardProvider dashboard) {
     if (dashboard.isLoading && dashboard.data == null) {
       return const Center(
         child: Padding(
@@ -137,8 +96,7 @@ class _SummarySection extends StatelessWidget {
                 child: Text(dashboard.errorMessage ?? 'Failed to load data'),
               ),
               TextButton(
-                onPressed: () =>
-                    context.read<DashboardProvider>().loadDashboardData(),
+                onPressed: dashboard.loadDashboardData,
                 child: const Text('Retry'),
               ),
             ],
@@ -147,76 +105,10 @@ class _SummarySection extends StatelessWidget {
       );
     }
 
-    final colors = Theme.of(context).extension<AppColors>()!;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            _SummaryRow(
-              label: 'Income',
-              amountLabel: dashboard.incomeLabel,
-              icon: Icons.arrow_downward,
-              color: colors.income,
-            ),
-            const SizedBox(height: 16),
-            _SummaryRow(
-              label: 'Expense',
-              amountLabel: dashboard.expenseLabel,
-              icon: Icons.arrow_upward,
-              color: colors.expense,
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Divider(height: 1),
-            ),
-            _SummaryRow(
-              label: 'Balance',
-              amountLabel: dashboard.balanceLabel,
-              icon: Icons.account_balance_wallet,
-              color: Theme.of(context).colorScheme.primary,
-              emphasize: true,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({
-    required this.label,
-    required this.amountLabel,
-    required this.icon,
-    required this.color,
-    this.emphasize = false,
-  });
-
-  final String label;
-  final String amountLabel;
-  final IconData icon;
-  final Color color;
-  final bool emphasize;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final labelStyle = emphasize
-        ? textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)
-        : textTheme.bodyLarge;
-    final amountStyle = emphasize
-        ? textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)
-        : textTheme.titleMedium;
-
-    return Row(
-      children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(width: 12),
-        Expanded(child: Text(label, style: labelStyle)),
-        Text(amountLabel, style: amountStyle),
-      ],
+    return DashboardSummary(
+      incomeLabel: dashboard.incomeLabel,
+      expenseLabel: dashboard.expenseLabel,
+      balanceLabel: dashboard.balanceLabel,
     );
   }
 }
