@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/widget/error_retry.dart';
+import '../../../shared/widget/loading_indicator.dart';
 import '../../authentication/provider/auth_provider.dart';
 import '../provider/dashboard_provider.dart';
 import '../widget/dashboard_summary.dart';
@@ -75,11 +77,9 @@ class DashboardScreen extends StatelessWidget {
 
   Widget _summary(BuildContext context, DashboardProvider dashboard) {
     if (dashboard.isLoading && dashboard.data == null) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 32),
-          child: CircularProgressIndicator(),
-        ),
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: LoadingIndicator(),
       );
     }
 
@@ -88,18 +88,10 @@ class DashboardScreen extends StatelessWidget {
         color: Theme.of(context).colorScheme.errorContainer,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              const Icon(Icons.error_outline),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(dashboard.errorMessage ?? 'Failed to load data'),
-              ),
-              TextButton(
-                onPressed: dashboard.loadDashboardData,
-                child: const Text('Retry'),
-              ),
-            ],
+          child: ErrorRetry(
+            message: dashboard.errorMessage ?? 'Failed to load data',
+            onRetry: dashboard.loadDashboardData,
+            retryLabel: 'Retry',
           ),
         ),
       );

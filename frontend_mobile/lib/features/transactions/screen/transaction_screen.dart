@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/widget/confirm_dialog.dart';
+import '../../../shared/widget/empty_state.dart';
+import '../../../shared/widget/error_retry.dart';
+import '../../../shared/widget/loading_indicator.dart';
 import '../model/transaction.dart';
 import '../provider/transaction_form_provider.dart';
 import '../provider/transaction_provider.dart';
@@ -80,21 +83,15 @@ class TransactionScreen extends StatelessWidget {
 
   Widget _body(BuildContext context, TransactionProvider provider) {
     if (provider.isLoading && provider.transactions.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingIndicator();
     }
 
+    // ListViews below keep pull-to-refresh working on the error/empty states.
     if (provider.errorMessage != null && provider.transactions.isEmpty) {
       return ListView(
         children: [
           const SizedBox(height: 160),
-          Center(child: Text(provider.errorMessage!)),
-          const SizedBox(height: 12),
-          Center(
-            child: OutlinedButton(
-              onPressed: provider.load,
-              child: const Text('Try again'),
-            ),
-          ),
+          ErrorRetry(message: provider.errorMessage!, onRetry: provider.load),
         ],
       );
     }
@@ -103,7 +100,7 @@ class TransactionScreen extends StatelessWidget {
       return ListView(
         children: const [
           SizedBox(height: 160),
-          Center(child: Text('No transactions yet. Add your first one.')),
+          EmptyState(message: 'No transactions yet. Add your first one.'),
         ],
       );
     }
@@ -117,7 +114,7 @@ class TransactionScreen extends StatelessWidget {
         if (index >= rows.length) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
-            child: Center(child: CircularProgressIndicator()),
+            child: LoadingIndicator(),
           );
         }
 
