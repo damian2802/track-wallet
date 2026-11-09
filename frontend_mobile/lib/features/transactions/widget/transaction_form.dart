@@ -25,7 +25,8 @@ class TransactionForm extends StatelessWidget {
 
   final GlobalKey<FormState> formKey;
   final String title;
-  final List<({int id, String label})> categoryOptions;
+  /// Entries with a null id are group headings.
+  final List<({int? id, String label})> categoryOptions;
   final int? categoryId;
   final ValueChanged<int?> onCategoryChanged;
   final FormFieldValidator<int> categoryValidator;
@@ -57,7 +58,27 @@ class TransactionForm extends StatelessWidget {
               ),
               items: [
                 for (final option in categoryOptions)
-                  DropdownMenuItem(value: option.id, child: Text(option.label)),
+                  option.id == null
+                      ? DropdownMenuItem<int>(
+                          enabled: false,
+                          child: Text(
+                            option.label,
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                        )
+                      : DropdownMenuItem<int>(
+                          value: option.id,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: Text(option.label),
+                          ),
+                        ),
+              ],
+              // Show the picked category without the heading indent.
+              selectedItemBuilder: (context) => [
+                for (final option in categoryOptions) Text(option.label),
               ],
               onChanged: isSubmitting ? null : onCategoryChanged,
               validator: categoryValidator,

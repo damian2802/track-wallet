@@ -1,5 +1,6 @@
 // frontend_mobile\lib\features\transactions\model\transaction.dart
 import '../../../shared/utils/format.dart';
+import '../../categories/model/category.dart';
 
 class Transaction {
   const Transaction({
@@ -21,6 +22,7 @@ class Transaction {
   final String? categoryType;
 
   bool get isIncome => categoryType == 'INCOME';
+  CategoryKind get kind => categoryKindOf(categoryType);
 
   factory Transaction.fromJson(Map<String, dynamic> json) {
     return Transaction(

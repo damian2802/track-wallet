@@ -69,6 +69,15 @@ class DashboardScreen extends StatelessWidget {
                 onTap: () => Navigator.pushNamed(context, '/transactions'),
               ),
             ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.category),
+                title: const Text('Categories'),
+                subtitle: const Text('Add, rename and delete your categories'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pushNamed(context, '/categories'),
+              ),
+            ),
           ],
         ),
       ),
@@ -100,6 +109,7 @@ class DashboardScreen extends StatelessWidget {
     return DashboardSummary(
       incomeLabel: dashboard.incomeLabel,
       expenseLabel: dashboard.expenseLabel,
+      savingLabel: dashboard.savingLabel,
       balanceLabel: dashboard.balanceLabel,
     );
   }

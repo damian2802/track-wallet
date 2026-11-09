@@ -3,7 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../../../core/network/api_error.dart';
 import '../../../shared/utils/format.dart';
 import '../api/transaction_api.dart';
-import '../model/category.dart';
+import '../../categories/model/category.dart';
+import '../../categories/utils/category_view.dart';
 import '../model/transaction.dart';
 
 /// State for the add/edit transaction sheet. Created when the sheet opens and
@@ -50,9 +51,15 @@ class TransactionFormProvider extends ChangeNotifier {
   String get submitLabel => isEditing ? 'Save changes' : 'Save transaction';
   String get dateLabel => formatDate(_date);
 
-  /// Dropdown entries, e.g. `Food (EXPENSE)`.
-  List<({int id, String label})> get categoryOptions => [
-        for (final c in _categories) (id: c.id, label: '${c.name} (${c.type})'),
+  /// Dropdown entries grouped by type. An entry with a null id is a group
+  /// heading (Income / Expense / Saving), shown but not selectable.
+  List<({int? id, String label})> get categoryOptions => [
+        for (final type in categoryTypes)
+          if (_categories.any((c) => c.type == type)) ...[
+            (id: null, label: categoryTypeLabel(type)),
+            for (final c in _categories)
+              if (c.type == type) (id: c.id, label: c.name),
+          ],
       ];
 
   Future<void> loadCategories() async {

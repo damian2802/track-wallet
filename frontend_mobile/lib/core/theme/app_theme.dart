@@ -3,15 +3,17 @@ import 'package:flutter/material.dart';
 /// Semantic app colours that Material's ColorScheme doesn't have.
 /// Read in a widget with `Theme.of(context).extension<AppColors>()!`.
 class AppColors extends ThemeExtension<AppColors> {
-  const AppColors({required this.income, required this.expense});
+  const AppColors({required this.income, required this.expense, required this.saving});
 
   final Color income;
   final Color expense;
+  final Color saving;
 
   @override
-  AppColors copyWith({Color? income, Color? expense}) => AppColors(
+  AppColors copyWith({Color? income, Color? expense, Color? saving}) => AppColors(
         income: income ?? this.income,
         expense: expense ?? this.expense,
+        saving: saving ?? this.saving,
       );
 
   @override
@@ -20,6 +22,7 @@ class AppColors extends ThemeExtension<AppColors> {
     return AppColors(
       income: Color.lerp(income, other.income, t)!,
       expense: Color.lerp(expense, other.expense, t)!,
+      saving: Color.lerp(saving, other.saving, t)!,
     );
   }
 }
@@ -35,7 +38,7 @@ class AppTheme {
       border: OutlineInputBorder(),
     ),
     extensions: const [
-      AppColors(income: Colors.green, expense: Colors.red),
+      AppColors(income: Colors.green, expense: Colors.red, saving: Colors.blue),
     ],
   );
 }
