@@ -13,6 +13,7 @@ export default function DashboardLayout() {
       <Dashboard
         incomeLabel={dashboard.incomeLabel}
         expenseLabel={dashboard.expenseLabel}
+        savingLabel={dashboard.savingLabel}
         balanceLabel={dashboard.balanceLabel}
         hasData={dashboard.hasData}
         loading={dashboard.loading}

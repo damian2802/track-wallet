@@ -35,6 +35,7 @@ export function useDashboard() {
   return {
     incomeLabel: data ? formatAmount(data.total_income) : "",
     expenseLabel: data ? formatAmount(data.total_expense) : "",
+    savingLabel: data ? formatAmount(data.total_saving) : "",
     balanceLabel: data ? formatAmount(data.total_balance) : "",
     hasData: data !== null,
     loading,

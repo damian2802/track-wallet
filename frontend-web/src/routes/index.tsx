@@ -8,6 +8,7 @@ import LoginLayout from "../features/authentication/layouts/LoginLayout";
 import RegisterLayout from "../features/authentication/layouts/RegisterLayout";
 import DashboardLayout from "../features/dashboard/layouts/DashboardLayout";
 import TransactionsLayout from "../features/transactions/layouts/TransactionsLayout";
+import CategoriesLayout from "../features/categories/layouts/CategoriesLayout";
 
 export default function AppRoutes() {
   return (
@@ -26,6 +27,7 @@ export default function AppRoutes() {
           <Route element={<MainLayout />}>
             <Route path="/dashboard" element={<DashboardLayout />} />
             <Route path="/transactions" element={<TransactionsLayout />} />
+            <Route path="/categories" element={<CategoriesLayout />} />
           </Route>
         </Route>
 

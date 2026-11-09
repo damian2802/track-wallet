@@ -1,10 +1,11 @@
 import { useState } from "react";
-import type { GetUserCategories } from "@project/shared-types";
+import type { Category } from "@project/shared-types";
 import { getUserCategories } from "../api/transactionsApi";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
+import { groupByType } from "../../../shared/utils/categoryTypes";
 
 export function useCategories() {
-  const [categories, setCategories] = useState<GetUserCategories[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState("");
 
   const loadCategories = async () => {
@@ -16,5 +17,10 @@ export function useCategories() {
     }
   };
 
-  return { categories, error, loadCategories };
+  return {
+    // Grouped by type for the <optgroup>s in the category pickers.
+    categoryGroups: groupByType(categories),
+    error,
+    loadCategories,
+  };
 }

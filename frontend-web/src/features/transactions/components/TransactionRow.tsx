@@ -1,12 +1,14 @@
 import type { ChangeEvent } from "react";
-import type { GetUserCategories } from "@project/shared-types";
+import type { Category } from "@project/shared-types";
 import type { TransactionFormValues } from "../utils/transactionForm";
 import type { TransactionView } from "../utils/transactionView";
+import type { CategoryGroup } from "../../../shared/utils/categoryTypes";
+import CategoryOptions from "./CategoryOptions";
 import "../styles/TransactionRow.css";
 
 export interface TransactionRowProps {
   transaction: TransactionView;
-  categories: GetUserCategories[];
+  categoryGroups: CategoryGroup<Category>[];
   isEditing: boolean;
   values: TransactionFormValues;
   isSaving: boolean;
@@ -20,7 +22,7 @@ export interface TransactionRowProps {
 
 export default function TransactionRow({
   transaction: t,
-  categories,
+  categoryGroups,
   isEditing,
   values,
   isSaving,
@@ -73,11 +75,7 @@ export default function TransactionRow({
           value={values.category_id}
           onChange={onChange}
         >
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.category_name}
-            </option>
-          ))}
+          <CategoryOptions groups={categoryGroups} />
         </select>
       </td>
       <td>

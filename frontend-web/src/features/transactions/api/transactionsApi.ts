@@ -1,7 +1,7 @@
 import type {
   AddUserTransactionsDto,
+  Category,
   DeleteUserTransactionsResponse,
-  GetUserCategories,
   GetUserTransactionsResponse,
   Transaction,
   TransactionCursor,
@@ -20,8 +20,9 @@ export const getTransactions = async (cursor?: TransactionCursor | null): Promis
   return res.data;
 };
 
-export const getUserCategories = async (): Promise<GetUserCategories[]> => {
-  const res = await api.get(`${transactionUrl}/categories`);
+// Categories for the pickers, from the categories module.
+export const getUserCategories = async (): Promise<Category[]> => {
+  const res = await api.get("/api/categories");
   return res.data;
 };
 

@@ -1,5 +1,6 @@
 import type { Transaction } from "@project/shared-types";
 import { formatAmount } from "../../../shared/utils/format";
+import { CATEGORY_TYPE_TEXT_CLASS } from "../../../shared/utils/categoryTypes";
 
 // A transaction with its display values ready to render.
 export interface TransactionView extends Transaction {
@@ -16,7 +17,7 @@ export const toTransactionView = (t: Transaction): TransactionView => ({
   categoryLabel: t.category_name ?? "—",
   descriptionLabel: t.description || "—",
   amountLabel: formatAmount(t.amount),
-  amountClass: t.category_type === "INCOME" ? "text-success" : "text-danger",
+  amountClass: t.category_type ? CATEGORY_TYPE_TEXT_CLASS[t.category_type] : "",
 });
 
 // Same order as the backend: transaction_date DESC, id DESC.
