@@ -23,8 +23,9 @@ class AuthApi {
     final user = response.data?['user'] as Map<String, dynamic>? ?? {};
     final token = response.headers.value('set-auth-token');
 
+    // Not a user message: the provider turns any failure into one.
     if (token == null || token.isEmpty) {
-      throw Exception('The server did not return an authentication token.');
+      throw StateError('sign-in response had no set-auth-token header');
     }
 
     return LoginResult(
