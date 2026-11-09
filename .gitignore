@@ -4,7 +4,6 @@ node_modules/
 dist/
 *.tsbuildinfo
 # Database dumps contain real user data (see README "Backup").
-backups/
-*.dump
+backend/src/db/*.sql
 .claude/
 docs/
