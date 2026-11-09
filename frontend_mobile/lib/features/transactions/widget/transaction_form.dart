@@ -54,7 +54,6 @@ class TransactionForm extends StatelessWidget {
               initialValue: categoryId,
               decoration: const InputDecoration(
                 labelText: 'Category',
-                border: OutlineInputBorder(),
               ),
               items: [
                 for (final option in categoryOptions)
@@ -69,7 +68,6 @@ class TransactionForm extends StatelessWidget {
               enabled: !isSubmitting,
               decoration: const InputDecoration(
                 labelText: 'Description',
-                border: OutlineInputBorder(),
               ),
               validator: descriptionValidator,
             ),
@@ -81,7 +79,6 @@ class TransactionForm extends StatelessWidget {
               decoration: const InputDecoration(
                 labelText: 'Amount',
                 prefixText: 'RM ',
-                border: OutlineInputBorder(),
               ),
               validator: amountValidator,
             ),

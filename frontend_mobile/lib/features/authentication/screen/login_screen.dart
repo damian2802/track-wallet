@@ -68,7 +68,6 @@ class LoginScreen extends StatelessWidget {
                       enabled: !form.isSubmitting,
                       decoration: const InputDecoration(
                         labelText: 'Email address',
-                        border: OutlineInputBorder(),
                       ),
                       validator: form.validateEmail,
                     ),
@@ -79,7 +78,6 @@ class LoginScreen extends StatelessWidget {
                       enabled: !form.isSubmitting,
                       decoration: const InputDecoration(
                         labelText: 'Password',
-                        border: OutlineInputBorder(),
                       ),
                       validator: form.validatePassword,
                     ),

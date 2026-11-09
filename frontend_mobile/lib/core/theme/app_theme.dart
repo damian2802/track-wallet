@@ -32,6 +32,7 @@ class AppTheme {
     useMaterial3: true,
     inputDecorationTheme: const InputDecorationTheme(
       filled: true,
+      border: OutlineInputBorder(),
     ),
     extensions: const [
       AppColors(income: Colors.green, expense: Colors.red),
