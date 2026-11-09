@@ -49,7 +49,30 @@ class DashboardProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> selectMonth(DateTime? month) async {
+  // Month filter state for the screen.
+  bool get isAllTime => _selectedMonth == null;
+  bool get canGoToPreviousMonth => !isAllTime;
+  bool get canGoToNextMonth {
+    if (isAllTime) return false;
+    final now = DateTime.now();
+    return !(_selectedMonth!.year == now.year && _selectedMonth!.month == now.month);
+  }
+
+  String get toggleLabel => isAllTime ? 'This month' : 'All time';
+
+  Future<void> handlePreviousMonth() =>
+      _selectMonth(DateTime(_selectedMonth!.year, _selectedMonth!.month - 1));
+
+  Future<void> handleNextMonth() =>
+      _selectMonth(DateTime(_selectedMonth!.year, _selectedMonth!.month + 1));
+
+  /// Switches between "All time" and the current month.
+  Future<void> handleToggleAllTime() {
+    final now = DateTime.now();
+    return _selectMonth(isAllTime ? DateTime(now.year, now.month) : null);
+  }
+
+  Future<void> _selectMonth(DateTime? month) async {
     _selectedMonth = month;
     await loadDashboardData();
   }

@@ -75,10 +75,6 @@ class _MonthFilter extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.read<DashboardProvider>();
     final isAllTime = selectedMonth == null;
-    final now = DateTime.now();
-    final atCurrentMonth = !isAllTime &&
-        selectedMonth!.year == now.year &&
-        selectedMonth!.month == now.month;
 
     return Card(
       child: Padding(
@@ -87,11 +83,7 @@ class _MonthFilter extends StatelessWidget {
           children: [
             IconButton(
               icon: const Icon(Icons.chevron_left),
-              onPressed: isAllTime
-                  ? null
-                  : () => provider.selectMonth(
-                        DateTime(selectedMonth!.year, selectedMonth!.month - 1),
-                      ),
+              onPressed: provider.canGoToPreviousMonth ? provider.handlePreviousMonth : null,
             ),
             Expanded(
               child: Center(
@@ -103,17 +95,11 @@ class _MonthFilter extends StatelessWidget {
             ),
             IconButton(
               icon: const Icon(Icons.chevron_right),
-              onPressed: (isAllTime || atCurrentMonth)
-                  ? null
-                  : () => provider.selectMonth(
-                        DateTime(selectedMonth!.year, selectedMonth!.month + 1),
-                      ),
+              onPressed: provider.canGoToNextMonth ? provider.handleNextMonth : null,
             ),
             TextButton(
-              onPressed: () => provider.selectMonth(
-                isAllTime ? DateTime(now.year, now.month) : null,
-              ),
-              child: Text(isAllTime ? 'This month' : 'All time'),
+              onPressed: provider.handleToggleAllTime,
+              child: Text(provider.toggleLabel),
             ),
           ],
         ),
