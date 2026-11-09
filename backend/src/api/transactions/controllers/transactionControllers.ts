@@ -6,8 +6,13 @@ import { AddUserTransactionsDto, GetUserTransactionsDto, UpdateUserTransactionsD
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
+// transactions.amount is NUMERIC(12,2): at most 10 digits before the decimal point.
+const MAX_AMOUNT = 9_999_999_999.99;
+
 const isPositiveInt = (n: number) => Number.isInteger(n) && n > 0;
 const isPositiveNumber = (n: number) => Number.isFinite(n) && n > 0;
+const isValidAmount = (n: number) => isPositiveNumber(n) && n <= MAX_AMOUNT;
+const AMOUNT_MESSAGE = "Amount must be a positive number up to 9,999,999,999.99";
 const isValidDate = (s: unknown) => typeof s === "string" && !Number.isNaN(Date.parse(s));
 
 const sendError = (res: Response, err: any, fn: string, message: string) => {
@@ -88,8 +93,8 @@ export const addUserTransactions = async (req: Request, res: Response) => {
   if (typeof description !== "string") {
     return res.status(400).json({ message: "Invalid description" });
   }
-  if (!isPositiveNumber(Number(amount))) {
-    return res.status(400).json({ message: "Amount must be a positive number" });
+  if (!isValidAmount(Number(amount))) {
+    return res.status(400).json({ message: AMOUNT_MESSAGE });
   }
   if (!isValidDate(transaction_date)) {
     return res.status(400).json({ message: "Invalid transaction date" });
@@ -127,8 +132,8 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
   if (description !== undefined && typeof description !== "string") {
     return res.status(400).json({ message: "Invalid description" });
   }
-  if (amount !== undefined && !isPositiveNumber(Number(amount))) {
-    return res.status(400).json({ message: "Amount must be a positive number" });
+  if (amount !== undefined && !isValidAmount(Number(amount))) {
+    return res.status(400).json({ message: AMOUNT_MESSAGE });
   }
   if (transaction_date !== undefined && !isValidDate(transaction_date)) {
     return res.status(400).json({ message: "Invalid transaction date" });
