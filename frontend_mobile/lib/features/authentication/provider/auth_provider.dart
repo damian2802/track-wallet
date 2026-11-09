@@ -1,7 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../core/network/api_error.dart';
 import '../api/auth_api.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -47,18 +47,8 @@ class AuthProvider extends ChangeNotifier {
       await _storage.write(key: 'user_email', value: result.email);
 
       return true;
-    } on DioException catch (error) {
-      final data = error.response?.data;
-
-      _errorMessage = data is Map<String, dynamic>
-          ? (data['message'] as String? ??
-              data['error'] as String? ??
-              'Invalid email or password.')
-          : 'Unable to reach the server. Please try again.';
-
-      return false;
-    } catch (_) {
-      _errorMessage = 'Something went wrong. Please try again.';
+    } catch (error) {
+      _errorMessage = messageFromError(error, fallback: 'Login failed. Please try again.');
       return false;
     } finally {
       _isLoading = false;

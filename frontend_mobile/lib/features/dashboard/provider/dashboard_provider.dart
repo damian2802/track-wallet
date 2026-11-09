@@ -1,5 +1,6 @@
 // frontend_mobile\lib\features\dashboard\provider\dashboard_provider.dart
 import 'package:flutter/foundation.dart';
+import '../../../core/network/api_error.dart';
 import '../api/dashboard_api.dart';
 import '../model/dashboard_data.dart';
 
@@ -40,8 +41,8 @@ class DashboardProvider extends ChangeNotifier {
               '${_selectedMonth!.month.toString().padLeft(2, '0')}-01';
       _data = await _api.getDashboardData(month: monthParam);
       _status = DashboardStatus.loaded;
-    } catch (e) {
-      _errorMessage = e.toString();
+    } catch (error) {
+      _errorMessage = messageFromError(error, fallback: 'Unable to load the dashboard.');
       _status = DashboardStatus.error;
     }
 

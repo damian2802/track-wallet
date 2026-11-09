@@ -2,6 +2,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' hide Category;
 
+import '../../../core/network/api_error.dart';
 import '../api/transaction_api.dart';
 import '../model/category.dart';
 import '../model/transaction.dart';
@@ -46,7 +47,7 @@ class TransactionProvider extends ChangeNotifier {
       print('[TransactionProvider] load() ok: ${page.transactions.length} rows, '
           'hasMore=${page.nextCursor != null}');
     } on DioException catch (error) {
-      _errorMessage = _messageFromError(error);
+      _errorMessage = messageFromError(error, fallback: 'Unable to load transactions.');
       print('[TransactionProvider] load() DioException: '
           '${error.response?.statusCode} ${error.requestOptions.uri}');
     } catch (error) {
@@ -77,7 +78,7 @@ class TransactionProvider extends ChangeNotifier {
       print('[TransactionProvider] loadMore() ok: +${page.transactions.length} rows '
           '(total=${_transactions.length}), hasMore=${page.nextCursor != null}');
     } on DioException catch (error) {
-      _errorMessage = _messageFromError(error);
+      _errorMessage = messageFromError(error, fallback: 'Unable to load more transactions.');
       print('[TransactionProvider] loadMore() DioException: '
           '${error.response?.statusCode} ${error.requestOptions.uri}');
     } catch (error) {
@@ -94,10 +95,8 @@ class TransactionProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _categories = await _transactionApi.getCategories();
-    } on DioException catch (error) {
-      _errorMessage = _messageFromError(error);
-    } catch (_) {
-      _errorMessage = 'Unable to load categories.';
+    } catch (error) {
+      _errorMessage = messageFromError(error, fallback: 'Unable to load categories.');
     } finally {
       _isLoadingCategories = false;
       notifyListeners();
@@ -123,11 +122,8 @@ class TransactionProvider extends ChangeNotifier {
       );
       await load();
       return true;
-    } on DioException catch (error) {
-      _errorMessage = _messageFromError(error);
-      return false;
-    } catch (_) {
-      _errorMessage = 'Unable to add the transaction.';
+    } catch (error) {
+      _errorMessage = messageFromError(error, fallback: 'Unable to add the transaction.');
       return false;
     } finally {
       _isSubmitting = false;
@@ -155,11 +151,8 @@ class TransactionProvider extends ChangeNotifier {
       );
       await load();
       return true;
-    } on DioException catch (error) {
-      _errorMessage = _messageFromError(error);
-      return false;
-    } catch (_) {
-      _errorMessage = 'Unable to update the transaction.';
+    } catch (error) {
+      _errorMessage = messageFromError(error, fallback: 'Unable to update the transaction.');
       return false;
     } finally {
       _isSubmitting = false;
@@ -173,20 +166,10 @@ class TransactionProvider extends ChangeNotifier {
       _transactions = _transactions
           .where((transaction) => transaction.id != id)
           .toList();
-    } on DioException catch (error) {
-      _errorMessage = _messageFromError(error);
+    } catch (error) {
+      _errorMessage = messageFromError(error, fallback: 'Unable to delete the transaction.');
     } finally {
       notifyListeners();
     }
-  }
-
-  String _messageFromError(DioException error) {
-    final data = error.response?.data;
-    if (data is Map<String, dynamic>) {
-      return data['message'] as String? ??
-          data['error'] as String? ??
-          'Request failed.';
-    }
-    return 'Unable to reach the server.';
   }
 }
