@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../authentication/provider/auth_provider.dart';
 import '../provider/dashboard_provider.dart';
 
@@ -146,6 +147,8 @@ class _SummarySection extends StatelessWidget {
       );
     }
 
+    final colors = Theme.of(context).extension<AppColors>()!;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -155,14 +158,14 @@ class _SummarySection extends StatelessWidget {
               label: 'Income',
               amountLabel: dashboard.incomeLabel,
               icon: Icons.arrow_downward,
-              color: Colors.green,
+              color: colors.income,
             ),
             const SizedBox(height: 16),
             _SummaryRow(
               label: 'Expense',
               amountLabel: dashboard.expenseLabel,
               icon: Icons.arrow_upward,
-              color: Colors.red,
+              color: colors.expense,
             ),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
