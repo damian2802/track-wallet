@@ -1,5 +1,5 @@
 // frontend_mobile\lib\features\transactions\provider\transaction_provider.dart
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../../core/network/api_error.dart';
 import '../api/transaction_api.dart';
@@ -61,6 +61,12 @@ class TransactionProvider extends ChangeNotifier {
       _isLoadingMore = false;
       notifyListeners();
     }
+  }
+
+  /// Wired to the screen's NotificationListener: loads the next page near the bottom.
+  bool handleScroll(ScrollNotification notification) {
+    if (notification.metrics.extentAfter < 200) loadMore();
+    return false;
   }
 
   /// Adds a newly created transaction at its sorted position.

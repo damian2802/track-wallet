@@ -8,38 +8,12 @@ import '../provider/transaction_form_provider.dart';
 import '../provider/transaction_provider.dart';
 import 'transaction_form_sheet.dart';
 
-class TransactionScreen extends StatefulWidget {
+class TransactionScreen extends StatelessWidget {
   const TransactionScreen({super.key});
-
-  @override
-  State<TransactionScreen> createState() => _TransactionScreenState();
-}
-
-class _TransactionScreenState extends State<TransactionScreen> {
-  late final ScrollController _scrollController;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController = ScrollController()..addListener(_onScroll);
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 200) {
-      context.read<TransactionProvider>().loadMore();
-    }
-  }
 
   // Opens the add/edit sheet with its own scoped form provider. A save hands
   // the returned row to the list provider, so the list never refetches.
-  void _openForm({Transaction? existing}) {
+  void _openForm(BuildContext context, {Transaction? existing}) {
     final list = context.read<TransactionProvider>();
     showModalBottomSheet<void>(
       context: context,
@@ -57,7 +31,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
 
   // Asks, then deletes on the server. Returning true lets the Dismissible
   // finish, and onDismissed removes the row locally.
-  Future<bool> _confirmDelete(Transaction transaction) async {
+  Future<bool> _confirmDelete(BuildContext context, Transaction transaction) async {
     final list = context.read<TransactionProvider>();
     final confirmed = await showDialog<bool>(
           context: context,
@@ -73,7 +47,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
     if (!confirmed) return false;
 
     final deleted = await list.handleDelete(transaction.id);
-    if (!deleted && mounted) {
+    if (!deleted && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(list.errorMessage!)),
       );
@@ -88,15 +62,22 @@ class _TransactionScreenState extends State<TransactionScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Transactions')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: provider.isLoading ? null : () => _openForm(),
+        onPressed: provider.isLoading ? null : () => _openForm(context),
         icon: const Icon(Icons.add),
         label: const Text('Add'),
       ),
-      body: RefreshIndicator(onRefresh: provider.load, child: _body(provider)),
+      body: RefreshIndicator(
+        onRefresh: provider.load,
+        // Infinite scroll: the provider loads the next page near the bottom.
+        child: NotificationListener<ScrollNotification>(
+          onNotification: provider.handleScroll,
+          child: _body(context, provider),
+        ),
+      ),
     );
   }
 
-  Widget _body(TransactionProvider provider) {
+  Widget _body(BuildContext context, TransactionProvider provider) {
     if (provider.isLoading && provider.transactions.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -127,7 +108,6 @@ class _TransactionScreenState extends State<TransactionScreen> {
     }
 
     return ListView.separated(
-      controller: _scrollController,
       padding: const EdgeInsets.all(16),
       itemCount: provider.transactions.length + (provider.hasMore ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -146,7 +126,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
         return Dismissible(
           key: ValueKey(transaction.id),
           direction: DismissDirection.endToStart,
-          confirmDismiss: (_) => _confirmDelete(transaction),
+          confirmDismiss: (_) => _confirmDelete(context, transaction),
           onDismissed: (_) =>
               context.read<TransactionProvider>().removeTransaction(transaction.id),
           background: Container(
@@ -157,7 +137,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
           ),
           child: Card(
             child: ListTile(
-              onTap: () => _openForm(existing: transaction),
+              onTap: () => _openForm(context, existing: transaction),
               leading: CircleAvatar(
                 child: Icon(
                   transaction.isIncome
