@@ -144,17 +144,23 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> delete(int id) async {
+  /// Deletes on the server only. The row is removed with [removeTransaction]
+  /// once the Dismissible finishes, so it never disappears before the server confirms.
+  Future<bool> handleDelete(int id) async {
+    _errorMessage = null;
     try {
-      final deletedId = await _transactionApi.deleteTransaction(id);
-      _transactions = _transactions
-          .where((transaction) => transaction.id != deletedId)
-          .toList();
+      await _transactionApi.deleteTransaction(id);
+      return true;
     } catch (error) {
       _errorMessage = messageFromError(error, fallback: 'Unable to delete the transaction.');
-    } finally {
       notifyListeners();
+      return false;
     }
+  }
+
+  void removeTransaction(int id) {
+    _transactions = _transactions.where((transaction) => transaction.id != id).toList();
+    notifyListeners();
   }
 
   // Scoped per screen: a request can still finish after the screen pops.

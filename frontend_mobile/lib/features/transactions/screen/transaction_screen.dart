@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/widget/confirm_dialog.dart';
 import '../model/transaction.dart';
 import '../provider/transaction_provider.dart';
 import '../widget/add_transaction_dialog.dart';
@@ -64,25 +65,30 @@ class _TransactionScreenState extends State<TransactionScreen> {
     );
   }
 
+  // Asks, then deletes on the server. Returning true lets the Dismissible
+  // finish, and onDismissed removes the row locally.
   Future<bool> _confirmDelete(Transaction transaction) async {
-    return await showDialog<bool>(
+    final list = context.read<TransactionProvider>();
+    final confirmed = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Delete transaction?'),
-            content: Text('Delete "${transaction.description}" permanently?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Delete'),
-              ),
-            ],
+          builder: (dialogContext) => ConfirmDialog(
+            title: 'Delete transaction?',
+            message: 'Delete "${transaction.description}" permanently?',
+            confirmLabel: 'Delete',
+            onConfirm: () => Navigator.pop(dialogContext, true),
+            onCancel: () => Navigator.pop(dialogContext, false),
           ),
         ) ??
         false;
+    if (!confirmed) return false;
+
+    final deleted = await list.handleDelete(transaction.id);
+    if (!deleted && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(list.errorMessage!)),
+      );
+    }
+    return deleted;
   }
 
   @override
@@ -152,7 +158,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
           direction: DismissDirection.endToStart,
           confirmDismiss: (_) => _confirmDelete(transaction),
           onDismissed: (_) =>
-              context.read<TransactionProvider>().delete(transaction.id),
+              context.read<TransactionProvider>().removeTransaction(transaction.id),
           background: Container(
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: 20),
