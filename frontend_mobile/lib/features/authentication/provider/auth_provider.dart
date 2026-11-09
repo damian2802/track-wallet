@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../core/config/storage_keys.dart';
 import '../../../core/network/api_error.dart';
 import '../api/auth_api.dart';
 
@@ -42,9 +43,9 @@ class AuthProvider extends ChangeNotifier {
       _userEmail = result.email;
       _token = result.token;
 
-      await _storage.write(key: 'auth_token', value: result.token);
-      await _storage.write(key: 'user_name', value: result.name);
-      await _storage.write(key: 'user_email', value: result.email);
+      await _storage.write(key: StorageKeys.authToken, value: result.token);
+      await _storage.write(key: StorageKeys.userName, value: result.name);
+      await _storage.write(key: StorageKeys.userEmail, value: result.email);
 
       return true;
     } catch (error) {
@@ -57,9 +58,9 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _storage.delete(key: 'auth_token');
-    await _storage.delete(key: 'user_name');
-    await _storage.delete(key: 'user_email');
+    await _storage.delete(key: StorageKeys.authToken);
+    await _storage.delete(key: StorageKeys.userName);
+    await _storage.delete(key: StorageKeys.userEmail);
 
     _token = null;
     _userName = null;
