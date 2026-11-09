@@ -1,6 +1,7 @@
 // backend\src\api\transactions\controllers\transactionControllers.ts
 import { Request, Response } from "express";
 import * as service from "../services/transactionServices.js";
+import { HttpError, errorMessage } from "../../../utils/httpError.js";
 import { AddUserTransactionsDto, GetUserTransactionsDto, UpdateUserTransactionsDto } from "@project/shared-types";
 
 const DEFAULT_LIMIT = 20;
@@ -15,17 +16,17 @@ const isValidAmount = (n: number) => isPositiveNumber(n) && n <= MAX_AMOUNT;
 const AMOUNT_MESSAGE = "Amount must be a positive number up to 9,999,999,999.99";
 const isValidDate = (s: unknown) => typeof s === "string" && !Number.isNaN(Date.parse(s));
 
-const sendError = (res: Response, err: any, fn: string, message: string) => {
-  if (typeof err.statusCode === "number") {
+const sendError = (res: Response, err: unknown, fn: string, message: string) => {
+  if (err instanceof HttpError) {
     return res.status(err.statusCode).json({ message: err.message });
   }
 
-  console.error(`${fn}: ${err.message}`);
+  console.error(`${fn}: ${errorMessage(err)}`);
   return res.status(500).json({ message });
 };
 
 export const getUserTransactions = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
+  const user_id = req.user?.id;
   const { limit: rawLimit, last_id: rawLastId, last_transaction_date } = req.query;
 
   if (!user_id) {
@@ -58,14 +59,14 @@ export const getUserTransactions = async (req: Request, res: Response) => {
   try {
     const result = await service.getUserTransactions(user_id, dto);
     res.status(200).json(result);
-  } catch (err: any) {
+  } catch (err) {
     return sendError(res, err, "getUserTransactions", "Failed to get transactions");
   }
 };
 
 
 export const getUserCategories = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
+  const user_id = req.user?.id;
 
   if (!user_id) {
     return res.status(400).json({ message: "Session error, retry again" });
@@ -74,14 +75,14 @@ export const getUserCategories = async (req: Request, res: Response) => {
   try {
     const result = await service.getUserCategories(user_id);
     res.status(200).json(result);
-  } catch (err: any) {
+  } catch (err) {
     return sendError(res, err, "getUserCategories", "Failed to get categories");
   }
 };
 
 
 export const addUserTransactions = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
+  const user_id = req.user?.id;
   const { category_id, description, amount, transaction_date } = req.body ?? {};
 
   if (!user_id) {
@@ -110,13 +111,13 @@ export const addUserTransactions = async (req: Request, res: Response) => {
   try {
     const result = await service.addUserTransactions(user_id, dto);
     res.status(200).json(result);
-  } catch (err: any) {
+  } catch (err) {
     return sendError(res, err, "addUserTransactions", "Failed to add transaction");
   }
 };
 
 export const updateUserTransactions = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
+  const user_id = req.user?.id;
   const id = Number(req.params.id);
   const { category_id, description, amount, transaction_date } = req.body ?? {};
 
@@ -153,13 +154,13 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
   try {
     const result = await service.updateUserTransactions(user_id, dto);
     res.status(200).json(result);
-  } catch (err: any) {
+  } catch (err) {
     return sendError(res, err, "updateUserTransactions", "Failed to update transaction");
   }
 };
 
 export const deleteUserTransactions = async (req: Request, res: Response) => {
-  const user_id = (req as any).user?.id;
+  const user_id = req.user?.id;
   const id = Number(req.params.id);
 
   if (!user_id) {
@@ -172,7 +173,7 @@ export const deleteUserTransactions = async (req: Request, res: Response) => {
   try {
     const result = await service.deleteUserTransactions(user_id, id);
     res.status(200).json(result);
-  } catch (err: any) {
+  } catch (err) {
     return sendError(res, err, "deleteUserTransactions", "Failed to delete transaction");
   }
 };

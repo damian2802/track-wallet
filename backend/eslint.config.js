@@ -13,9 +13,6 @@ export default defineConfig([
       globals: globals.node,
     },
     rules: {
-      // `(req as any).user` and `catch (err: any)` are the documented controller
-      // pattern (see .claude/skills/backend-structure), so `any` is allowed.
-      "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },

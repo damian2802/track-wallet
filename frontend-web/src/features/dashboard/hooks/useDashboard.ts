@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getDashboardData } from "../api/dashboardApi";
 import { GetDashboardDataResponse } from "@project/shared-types";
 import { formatAmount } from "../../../shared/utils/format";
+import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 export function useDashboard() {
   const [data, setData] = useState<GetDashboardDataResponse | null>(null);
@@ -18,8 +19,8 @@ export function useDashboard() {
         setLoading(true);
         const result = await getDashboardData();
         if (!ignore) setData(result);
-      } catch (err: any) {
-        if (!ignore) setError(err?.response?.data?.message ?? "Failed to load dashboard");
+      } catch (err) {
+        if (!ignore) setError(getErrorMessage(err, "Failed to load dashboard"));
       } finally {
         if (!ignore) setLoading(false);
       }

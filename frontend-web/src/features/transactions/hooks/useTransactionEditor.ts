@@ -7,6 +7,7 @@ import {
   validateTransactionForm,
   valuesFromTransaction,
 } from "../utils/transactionForm";
+import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 export function useTransactionEditor(
   placeTransaction: (saved: Transaction) => void,
@@ -46,8 +47,8 @@ export function useTransactionEditor(
       const updated = await updateUserTransactions({ id: Number(editingId), ...toTransactionPayload(editForm) });
       placeTransaction(updated);
       setEditingId(null);
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? "Failed to update transaction");
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to update transaction"));
     } finally {
       setIsSaving(false);
     }
@@ -59,8 +60,8 @@ export function useTransactionEditor(
     try {
       const deleted = await deleteUserTransactions(transactionId);
       removeTransaction(deleted.transaction_id);
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? "Failed to delete transaction");
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to delete transaction"));
     } finally {
       setIsDeleting(false);
     }

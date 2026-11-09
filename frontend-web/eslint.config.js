@@ -20,9 +20,6 @@ export default defineConfig([
       globals: globals.browser,
     },
     rules: {
-      // `catch (err: any)` is the documented hook pattern
-      // (see .claude/skills/frontend-web-structure), so `any` is allowed.
-      "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },

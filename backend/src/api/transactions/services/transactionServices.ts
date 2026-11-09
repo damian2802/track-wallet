@@ -1,5 +1,6 @@
 // backend\src\api\transactions\services\transactionServices.ts
 import * as repo from "../repositories/transactionRepos.js";
+import { HttpError } from "../../../utils/httpError.js";
 import {
   AddUserTransactionsDto,
   CategoryType,
@@ -25,7 +26,7 @@ const DEFAULT_CATEGORIES: { name: string; type: CategoryType }[] = [
 
 const assertUserCategory = async (user_id: string, category_id: number) => {
   if (!(await repo.userCategoryExists(user_id, category_id))) {
-    throw Object.assign(new Error("Category not found"), { statusCode: 404 });
+    throw new HttpError(404, "Category not found");
   }
 };
 
@@ -37,7 +38,7 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
 
 export const getUserTransactionById = async (user_id: string, id: number): Promise<Transaction> => {
   const result = await repo.getUserTransactionById(user_id, id);
-  if (!result) throw Object.assign(new Error("Transaction not found"), { statusCode: 404 });
+  if (!result) throw new HttpError(404, "Transaction not found");
 
   return result;
 };
@@ -58,14 +59,14 @@ export const updateUserTransactions = async (user_id: string, dto: UpdateUserTra
   }
 
   const saved = await repo.updateUserTransactions(user_id, dto);
-  if (!saved) throw Object.assign(new Error("Transaction not found"), { statusCode: 404 });
+  if (!saved) throw new HttpError(404, "Transaction not found");
 
   return getUserTransactionById(user_id, saved.id);
 };
 
 export const deleteUserTransactions = async (user_id: string, id: number): Promise<DeleteUserTransactionsResponse> => {
   const result = await repo.deleteUserTransactions(user_id, id);
-  if (!result) throw Object.assign(new Error("Transaction not found"), { statusCode: 404 });
+  if (!result) throw new HttpError(404, "Transaction not found");
 
   return result;
 };
