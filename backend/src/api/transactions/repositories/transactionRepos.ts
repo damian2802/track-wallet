@@ -102,7 +102,9 @@ export const addUserTransactions = async (user_id: string, dto: AddUserTransacti
 
 export const getUserCategories = async (user_id: string) => {
   const result = await getPool().query(`
-    SELECT * FROM categories WHERE user_id = $1`,
+    SELECT id, category_name, category_type, default_value
+    FROM categories
+    WHERE user_id = $1`,
   [user_id]);
 
   return result.rows;

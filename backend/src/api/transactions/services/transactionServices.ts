@@ -5,6 +5,7 @@ import {
   CategoryType,
   DeleteUserTransactionsResponse,
   GetDashboardDataResponse,
+  GetUserCategories,
   GetUserTransactionsDto,
   GetUserTransactionsResponse,
   Transaction,
@@ -49,7 +50,7 @@ export const addUserTransactions = async (user_id: string, dto: AddUserTransacti
   return getUserTransactionById(user_id, saved.id);
 };
 
-export const getUserCategories = async (user_id: string) =>
+export const getUserCategories = async (user_id: string): Promise<GetUserCategories[]> =>
   repo.getUserCategories(user_id);
 
 export const updateUserTransactions = async (user_id: string, dto: UpdateUserTransactionsDto): Promise<Transaction> => {
