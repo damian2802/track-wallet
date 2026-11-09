@@ -104,7 +104,8 @@ export const getUserCategories = async (user_id: string) => {
   const result = await getPool().query(`
     SELECT id, category_name, category_type, default_value
     FROM categories
-    WHERE user_id = $1`,
+    WHERE user_id = $1
+    ORDER BY category_name, id`,
   [user_id]);
 
   return result.rows;
