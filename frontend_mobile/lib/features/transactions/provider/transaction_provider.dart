@@ -95,10 +95,12 @@ class TransactionProvider extends ChangeNotifier {
 
     try {
       await _transactionApi.addTransaction(
-        categoryId: categoryId,
-        description: description,
-        amount: amount,
-        date: date,
+        TransactionPayload(
+          categoryId: categoryId,
+          description: description,
+          amount: amount,
+          date: date,
+        ),
       );
       await load();
       return true;
@@ -123,11 +125,13 @@ class TransactionProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _transactionApi.updateTransaction(
-        id: id,
-        categoryId: categoryId,
-        description: description,
-        amount: amount,
-        date: date,
+        id,
+        TransactionPayload(
+          categoryId: categoryId,
+          description: description,
+          amount: amount,
+          date: date,
+        ),
       );
       await load();
       return true;
@@ -142,9 +146,9 @@ class TransactionProvider extends ChangeNotifier {
 
   Future<void> delete(int id) async {
     try {
-      await _transactionApi.deleteTransaction(id);
+      final deletedId = await _transactionApi.deleteTransaction(id);
       _transactions = _transactions
-          .where((transaction) => transaction.id != id)
+          .where((transaction) => transaction.id != deletedId)
           .toList();
     } catch (error) {
       _errorMessage = messageFromError(error, fallback: 'Unable to delete the transaction.');
