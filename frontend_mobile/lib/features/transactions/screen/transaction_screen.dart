@@ -126,7 +126,7 @@ class TransactionScreen extends StatelessWidget {
           title: row.title,
           subtitle: row.subtitle,
           amountLabel: row.amountLabel,
-          isIncome: row.isIncome,
+          kind: row.kind,
           onTap: () => _openForm(context, existing: transaction),
           onConfirmDelete: () => _confirmDelete(context, transaction),
           onDismissed: () => provider.removeTransaction(transaction.id),

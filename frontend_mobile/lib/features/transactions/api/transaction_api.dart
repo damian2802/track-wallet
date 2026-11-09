@@ -2,7 +2,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/network/api_client.dart';
-import '../model/category.dart';
+import '../../categories/model/category.dart';
 import '../model/transaction.dart';
 
 class TransactionApi {
@@ -22,8 +22,9 @@ class TransactionApi {
     return TransactionPage.fromJson(response.data ?? {});
   }
 
+  /// Categories for the picker, from the categories module.
   Future<List<Category>> getCategories() async {
-    final response = await _dio.get<List<dynamic>>('$_url/categories');
+    final response = await _dio.get<List<dynamic>>('/api/categories');
     final rows = response.data ?? [];
     return rows
         .map((row) => Category.fromJson(row as Map<String, dynamic>))

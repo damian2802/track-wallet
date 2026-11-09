@@ -1,9 +1,11 @@
 import type { ChangeEvent, FormEvent } from "react";
-import type { GetUserCategories } from "@project/shared-types";
+import type { Category } from "@project/shared-types";
 import type { TransactionFormValues } from "../utils/transactionForm";
+import type { CategoryGroup } from "../../../shared/utils/categoryTypes";
+import CategoryOptions from "./CategoryOptions";
 
 interface Props {
-  categories: GetUserCategories[];
+  categoryGroups: CategoryGroup<Category>[];
   values: TransactionFormValues;
   isSaving: boolean;
   error: string;
@@ -13,7 +15,7 @@ interface Props {
 }
 
 export default function TransactionForm({
-  categories,
+  categoryGroups,
   values,
   isSaving,
   error,
@@ -33,11 +35,7 @@ export default function TransactionForm({
           onFocus={onCategoryFocus}
         >
           <option value="">Select...</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.category_name}
-            </option>
-          ))}
+          <CategoryOptions groups={categoryGroups} />
         </select>
       </div>
 

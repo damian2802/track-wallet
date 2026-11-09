@@ -1,7 +1,7 @@
 interface StatCardProps {
   title: string;
   value: string;
-  variant: "primary" | "success" | "danger";
+  variant: "primary" | "success" | "danger" | "info";
 }
 
 export default function StatCard({ title, value, variant }: StatCardProps) {

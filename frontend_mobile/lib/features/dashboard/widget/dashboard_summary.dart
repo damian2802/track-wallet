@@ -2,17 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 
-/// Income / expense / balance card. Amounts come in already formatted.
+/// Income / expense / saved / balance card. Amounts come in already formatted.
 class DashboardSummary extends StatelessWidget {
   const DashboardSummary({
     super.key,
     required this.incomeLabel,
     required this.expenseLabel,
+    required this.savingLabel,
     required this.balanceLabel,
   });
 
   final String incomeLabel;
   final String expenseLabel;
+  final String savingLabel;
   final String balanceLabel;
 
   @override
@@ -36,6 +38,13 @@ class DashboardSummary extends StatelessWidget {
               amountLabel: expenseLabel,
               icon: Icons.arrow_upward,
               color: colors.expense,
+            ),
+            const SizedBox(height: 16),
+            _SummaryRow(
+              label: 'Saved',
+              amountLabel: savingLabel,
+              icon: Icons.savings,
+              color: colors.saving,
             ),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),

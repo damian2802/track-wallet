@@ -33,7 +33,7 @@ export default function TransactionsLayout() {
           rows={list.rows}
           editingId={editor.editingId}
           rowProps={{
-            categories: categories.categories,
+            categoryGroups: categories.categoryGroups,
             values: editor.editForm,
             isSaving: editor.isSaving,
             isDeleting: editor.isDeleting,
@@ -56,7 +56,7 @@ export default function TransactionsLayout() {
         <div className="card-body">
           <h6 className="card-subtitle mb-3 text-muted">Add transaction</h6>
           <TransactionForm
-            categories={categories.categories}
+            categoryGroups={categories.categoryGroups}
             values={addTx.addForm}
             isSaving={addTx.isSaving}
             error={addTx.error}

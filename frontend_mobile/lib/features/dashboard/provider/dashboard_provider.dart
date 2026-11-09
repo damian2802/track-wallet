@@ -28,6 +28,7 @@ class DashboardProvider extends ChangeNotifier {
 
   String get incomeLabel => formatCurrency(_data?.totalIncome ?? 0);
   String get expenseLabel => formatCurrency(_data?.totalExpense ?? 0);
+  String get savingLabel => formatCurrency(_data?.totalSaving ?? 0);
   String get balanceLabel => formatCurrency(_data?.totalBalance ?? 0);
   String get monthLabel => isAllTime ? 'All time' : formatMonth(_selectedMonth!);
 

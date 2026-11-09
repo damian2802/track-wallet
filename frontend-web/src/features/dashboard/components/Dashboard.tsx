@@ -6,6 +6,7 @@ import ErrorAlert from "../../../shared/components/ErrorAlert";
 interface DashboardProps {
   incomeLabel: string;
   expenseLabel: string;
+  savingLabel: string;
   balanceLabel: string;
   hasData: boolean;
   loading: boolean;
@@ -13,21 +14,25 @@ interface DashboardProps {
 }
 
 export default function Dashboard({
-  incomeLabel, expenseLabel, balanceLabel, hasData, loading, error,
+  incomeLabel, expenseLabel, savingLabel, balanceLabel, hasData, loading, error,
 }: DashboardProps) {
-  if (loading) return <Spinner className="d-flex justify-content-center py-4" />;
+  // Keep the last totals on screen while another month loads, so the cards don't flicker.
+  if (loading && !hasData) return <Spinner className="d-flex justify-content-center py-4" />;
   if (error) return <ErrorAlert message={error} />;
   if (!hasData) return null;
 
   return (
     <div className="row g-3">
-      <div className="col-md-4">
+      <div className="col-sm-6 col-xl-3">
         <StatCard title="Total Income" value={incomeLabel} variant="success" />
       </div>
-      <div className="col-md-4">
+      <div className="col-sm-6 col-xl-3">
         <StatCard title="Total Expenses" value={expenseLabel} variant="danger" />
       </div>
-      <div className="col-md-4">
+      <div className="col-sm-6 col-xl-3">
+        <StatCard title="Saved" value={savingLabel} variant="info" />
+      </div>
+      <div className="col-sm-6 col-xl-3">
         <StatCard title="Balance" value={balanceLabel} variant="primary" />
       </div>
     </div>

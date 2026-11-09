@@ -3,9 +3,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../core/config/storage_keys.dart';
 import '../api/auth_api.dart';
+import '../model/login_result.dart';
 
 /// Global session state. Form state (controllers, submitting, errors) lives in
-/// the scoped LoginFormProvider, which calls [login].
+/// the scoped LoginFormProvider / RegisterFormProvider, which call [login] / [register].
 class AuthProvider extends ChangeNotifier {
   AuthProvider({AuthApi? authApi}) : _authApi = authApi ?? AuthApi();
 
@@ -27,8 +28,20 @@ class AuthProvider extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
-    final result = await _authApi.login(email: email, password: password);
+    await _saveSession(await _authApi.login(email: email, password: password));
+  }
 
+  /// Creates the account and stores the session (the backend signs the new
+  /// user in). Throws on failure; the caller turns the error into a message.
+  Future<void> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    await _saveSession(await _authApi.register(name: name, email: email, password: password));
+  }
+
+  Future<void> _saveSession(LoginResult result) async {
     await _storage.write(key: StorageKeys.authToken, value: result.token);
     await _storage.write(key: StorageKeys.userName, value: result.name);
     await _storage.write(key: StorageKeys.userEmail, value: result.email);
