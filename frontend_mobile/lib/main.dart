@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:track_wallet_mobile/features/dashboard/provider/dashboard_provider.dart';
 
+import 'core/theme/app_theme.dart';
 import 'features/authentication/provider/auth_provider.dart';
 import 'features/authentication/screen/login_screen.dart';
 import 'features/dashboard/screen/dashboard_screen.dart';
@@ -26,13 +27,7 @@ class TrackWalletApp extends StatelessWidget {
       child: MaterialApp(
         title: 'TrackWallet',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-          useMaterial3: true,
-          inputDecorationTheme: const InputDecorationTheme(
-            filled: true,
-          ),
-        ),
+        theme: AppTheme.light,
         routes: {
           '/login': (_) => const LoginScreen(),
           '/dashboard': (_) => const DashboardScreen(),
