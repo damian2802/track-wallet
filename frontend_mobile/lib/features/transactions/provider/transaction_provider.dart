@@ -1,5 +1,4 @@
 // frontend_mobile\lib\features\transactions\provider\transaction_provider.dart
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' hide Category;
 
 import '../../../core/network/api_error.dart';
@@ -35,7 +34,6 @@ class TransactionProvider extends ChangeNotifier {
   bool get isLoadingCategories => _isLoadingCategories;
 
   Future<void> load() async {
-    print('[TransactionProvider] load() start');
     _isLoading = true;
     _errorMessage = null;
     _cursor = null;
@@ -44,15 +42,8 @@ class TransactionProvider extends ChangeNotifier {
       final page = await _transactionApi.getTransactions(limit: _pageSize);
       _transactions = page.transactions;
       _cursor = page.nextCursor;
-      print('[TransactionProvider] load() ok: ${page.transactions.length} rows, '
-          'hasMore=${page.nextCursor != null}');
-    } on DioException catch (error) {
-      _errorMessage = messageFromError(error, fallback: 'Unable to load transactions.');
-      print('[TransactionProvider] load() DioException: '
-          '${error.response?.statusCode} ${error.requestOptions.uri}');
     } catch (error) {
-      _errorMessage = 'Unable to load transactions.';
-      print('[TransactionProvider] load() unexpected error: $error');
+      _errorMessage = messageFromError(error, fallback: 'Unable to load transactions.');
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -60,12 +51,8 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   Future<void> loadMore() async {
-    if (_isLoadingMore || _isLoading || !hasMore) {
-      print('[TransactionProvider] loadMore() skipped: '
-          'isLoadingMore=$_isLoadingMore isLoading=$_isLoading hasMore=$hasMore');
-      return;
-    }
-    print('[TransactionProvider] loadMore() start from cursor=${_cursor?.lastId}');
+    if (_isLoadingMore || _isLoading || !hasMore) return;
+
     _isLoadingMore = true;
     notifyListeners();
     try {
@@ -75,15 +62,8 @@ class TransactionProvider extends ChangeNotifier {
       );
       _transactions = [..._transactions, ...page.transactions];
       _cursor = page.nextCursor;
-      print('[TransactionProvider] loadMore() ok: +${page.transactions.length} rows '
-          '(total=${_transactions.length}), hasMore=${page.nextCursor != null}');
-    } on DioException catch (error) {
-      _errorMessage = messageFromError(error, fallback: 'Unable to load more transactions.');
-      print('[TransactionProvider] loadMore() DioException: '
-          '${error.response?.statusCode} ${error.requestOptions.uri}');
     } catch (error) {
-      _errorMessage = 'Unable to load more transactions.';
-      print('[TransactionProvider] loadMore() unexpected error: $error');
+      _errorMessage = messageFromError(error, fallback: 'Unable to load more transactions.');
     } finally {
       _isLoadingMore = false;
       notifyListeners();
