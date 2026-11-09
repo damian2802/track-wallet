@@ -1,6 +1,7 @@
 // frontend_mobile\lib\features\dashboard\provider\dashboard_provider.dart
 import 'package:flutter/foundation.dart';
 import '../../../core/network/api_error.dart';
+import '../../../shared/utils/format.dart';
 import '../api/dashboard_api.dart';
 import '../model/dashboard_data.dart';
 
@@ -25,9 +26,10 @@ class DashboardProvider extends ChangeNotifier {
   bool get isLoading => _status == DashboardStatus.loading;
   bool get hasError => _status == DashboardStatus.error;
 
-  double get totalIncome => _data?.totalIncome ?? 0;
-  double get totalExpense => _data?.totalExpense ?? 0;
-  double get totalBalance => _data?.totalBalance ?? 0;
+  String get incomeLabel => formatCurrency(_data?.totalIncome ?? 0);
+  String get expenseLabel => formatCurrency(_data?.totalExpense ?? 0);
+  String get balanceLabel => formatCurrency(_data?.totalBalance ?? 0);
+  String get monthLabel => isAllTime ? 'All time' : formatMonth(_selectedMonth!);
 
   Future<void> loadDashboardData() async {
     _status = DashboardStatus.loading;
@@ -35,10 +37,7 @@ class DashboardProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final monthParam = _selectedMonth == null
-          ? null
-          : '${_selectedMonth!.year}-'
-              '${_selectedMonth!.month.toString().padLeft(2, '0')}-01';
+      final monthParam = _selectedMonth == null ? null : toApiDate(_selectedMonth!);
       _data = await _api.getDashboardData(month: monthParam);
       _status = DashboardStatus.loaded;
     } catch (error) {

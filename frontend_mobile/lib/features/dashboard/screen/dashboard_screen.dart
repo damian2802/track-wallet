@@ -74,7 +74,6 @@ class _MonthFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.read<DashboardProvider>();
-    final isAllTime = selectedMonth == null;
 
     return Card(
       child: Padding(
@@ -88,7 +87,7 @@ class _MonthFilter extends StatelessWidget {
             Expanded(
               child: Center(
                 child: Text(
-                  isAllTime ? 'All time' : _formatMonth(selectedMonth!),
+                  provider.monthLabel,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -154,14 +153,14 @@ class _SummarySection extends StatelessWidget {
           children: [
             _SummaryRow(
               label: 'Income',
-              amount: dashboard.totalIncome,
+              amountLabel: dashboard.incomeLabel,
               icon: Icons.arrow_downward,
               color: Colors.green,
             ),
             const SizedBox(height: 16),
             _SummaryRow(
               label: 'Expense',
-              amount: dashboard.totalExpense,
+              amountLabel: dashboard.expenseLabel,
               icon: Icons.arrow_upward,
               color: Colors.red,
             ),
@@ -171,7 +170,7 @@ class _SummarySection extends StatelessWidget {
             ),
             _SummaryRow(
               label: 'Balance',
-              amount: dashboard.totalBalance,
+              amountLabel: dashboard.balanceLabel,
               icon: Icons.account_balance_wallet,
               color: Theme.of(context).colorScheme.primary,
               emphasize: true,
@@ -186,14 +185,14 @@ class _SummarySection extends StatelessWidget {
 class _SummaryRow extends StatelessWidget {
   const _SummaryRow({
     required this.label,
-    required this.amount,
+    required this.amountLabel,
     required this.icon,
     required this.color,
     this.emphasize = false,
   });
 
   final String label;
-  final double amount;
+  final String amountLabel;
   final IconData icon;
   final Color color;
   final bool emphasize;
@@ -213,18 +212,8 @@ class _SummaryRow extends StatelessWidget {
         Icon(icon, color: color, size: 20),
         const SizedBox(width: 12),
         Expanded(child: Text(label, style: labelStyle)),
-        Text(_formatCurrency(amount), style: amountStyle),
+        Text(amountLabel, style: amountStyle),
       ],
     );
   }
-}
-
-String _formatCurrency(double amount) => 'RM ${amount.toStringAsFixed(2)}';
-
-String _formatMonth(DateTime date) {
-  const names = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-  return '${names[date.month - 1]} ${date.year}';
 }
