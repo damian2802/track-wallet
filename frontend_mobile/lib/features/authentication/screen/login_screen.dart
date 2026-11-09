@@ -47,8 +47,8 @@ class LoginScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.account_balance_wallet,
-                        size: 64, color: Colors.indigo),
+                    Icon(Icons.account_balance_wallet,
+                        size: 64, color: Theme.of(context).colorScheme.primary),
                     const SizedBox(height: 24),
                     Text(
                       'Welcome Back',
