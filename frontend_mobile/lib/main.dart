@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'features/authentication/provider/auth_provider.dart';
 import 'features/authentication/provider/login_form_provider.dart';
+import 'features/authentication/provider/register_form_provider.dart';
 import 'features/authentication/screen/login_screen.dart';
+import 'features/authentication/screen/register_screen.dart';
 import 'features/categories/provider/category_provider.dart';
 import 'features/categories/screen/category_screen.dart';
 import 'features/dashboard/provider/dashboard_provider.dart';
@@ -32,6 +34,10 @@ class TrackWalletApp extends StatelessWidget {
           '/login': (_) => ChangeNotifierProvider(
                 create: (context) => LoginFormProvider(context.read<AuthProvider>()),
                 child: const LoginScreen(),
+              ),
+          '/register': (_) => ChangeNotifierProvider(
+                create: (context) => RegisterFormProvider(context.read<AuthProvider>()),
+                child: const RegisterScreen(),
               ),
           '/dashboard': (_) => ChangeNotifierProvider(
                 create: (_) => DashboardProvider()..loadDashboardData(),

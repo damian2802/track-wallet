@@ -87,6 +87,13 @@ class LoginScreen extends StatelessWidget {
                       isSubmitting: form.isSubmitting,
                       onPressed: () => _submit(context, form),
                     ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: form.isSubmitting
+                          ? null
+                          : () => Navigator.pushReplacementNamed(context, '/register'),
+                      child: const Text("Don't have an account? Create one"),
+                    ),
                   ],
                 ),
               ),
