@@ -6,6 +6,7 @@ import { useInfiniteScroll } from "../hooks/useInfiniteScroll";
 import { useTransactionEditor } from "../hooks/useTransactionEditor";
 import { useTransactions } from "../hooks/useTransactions";
 import Spinner from "../../../shared/components/Spinner";
+import ErrorAlert from "../../../shared/components/ErrorAlert";
 import "../styles/TransactionsLayout.css";
 
 export default function TransactionsLayout() {
@@ -21,9 +22,9 @@ export default function TransactionsLayout() {
     <div className="transactions-layout d-flex flex-column">
       <h4 className="mb-4">Transactions</h4>
 
-      {list.error && <div className="alert alert-danger">{list.error}</div>}
-      {categories.error && <div className="alert alert-danger">{categories.error}</div>}
-      {editor.error && <div className="alert alert-danger">{editor.error}</div>}
+      <ErrorAlert message={list.error} />
+      <ErrorAlert message={categories.error} />
+      <ErrorAlert message={editor.error} />
 
       {/* Scroll container fills remaining height; the table scrolls internally
           and the sentinel below triggers infinite loading. */}

@@ -1,6 +1,7 @@
 //frontend-web\src\features\dashboard\components\Dashboard.tsx
 import Spinner from "../../../shared/components/Spinner";
 import StatCard from "../../../shared/components/StatCard";
+import ErrorAlert from "../../../shared/components/ErrorAlert";
 
 interface DashboardProps {
   incomeLabel: string;
@@ -15,7 +16,7 @@ export default function Dashboard({
   incomeLabel, expenseLabel, balanceLabel, hasData, loading, error,
 }: DashboardProps) {
   if (loading) return <Spinner className="d-flex justify-content-center py-4" />;
-  if (error) return <div className="alert alert-danger">{error}</div>;
+  if (error) return <ErrorAlert message={error} />;
   if (!hasData) return null;
 
   return (

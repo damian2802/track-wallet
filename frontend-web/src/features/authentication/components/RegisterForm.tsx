@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import FormInput from "../../../shared/components/FormInput";
 import SubmitButton from "../../../shared/components/SubmitButton";
+import ErrorAlert from "../../../shared/components/ErrorAlert";
 
 interface RegisterFormProps {
   name: string;
@@ -24,11 +25,7 @@ export function RegisterForm({
       <h4 className="text-center mb-1 fw-bold">Create Account</h4>
       <p className="text-center text-muted small mb-4">Start tracking your wallet</p>
 
-      {error && (
-        <div className="alert alert-danger py-2 small" role="alert">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="py-2 small" />
 
       <form onSubmit={onSubmit}>
         <div className="mb-3">
