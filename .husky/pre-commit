@@ -1,5 +1,8 @@
 npm run lint
 
+# Type errors in backend and frontend-web (fast, no build output).
+npm run typecheck
+
 # Block the commit on any high or critical npm vulnerability (root, shared-types,
 # backend, frontend-web). Needs network access. Moderate/low are reported but
 # don't block.
