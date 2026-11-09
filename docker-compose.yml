@@ -137,6 +137,10 @@ services:
     container_name: db-prod
     env_file:
       - .env.prod.backend
+    # Loopback only: reachable from the server itself (e.g. a DBeaver SSH tunnel
+    # to orion), never from the LAN or Tailscale.
+    ports:
+      - "127.0.0.1:5432:5432"
     volumes:
       - db_prod_data:/var/lib/postgresql/data
     profiles:

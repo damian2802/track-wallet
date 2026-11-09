@@ -1,0 +1,11 @@
+# Full build of backend and frontend-web, same as CI.
+npm run build
+
+# Backend integration tests against the db-test container.
+if ! npm test; then
+  echo ""
+  echo "Backend tests failed. If the test database isn't running, start it with:"
+  echo "  docker compose --profile test up -d db-test"
+  echo "Skip this hook once with: git push --no-verify"
+  exit 1
+fi
