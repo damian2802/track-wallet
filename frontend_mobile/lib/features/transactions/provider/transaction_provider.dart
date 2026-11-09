@@ -172,4 +172,18 @@ class TransactionProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  // Scoped per screen: a request can still finish after the screen pops.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 }
