@@ -4,22 +4,24 @@ import { HttpError } from "../../../utils/httpError.js";
 import {
   AddCategoryDto,
   Category,
+  CategoryKey,
   CategoryType,
   DeleteCategoryDto,
   DeleteCategoryResponse,
   UpdateCategoryDto,
 } from "@project/shared-types";
 
-const DEFAULT_CATEGORIES: { name: string; type: CategoryType }[] = [
-  { name: "Salary", type: "INCOME" },
-  { name: "Subscription", type: "EXPENSE" },
-  { name: "Debt", type: "EXPENSE" },
-  { name: "Saving", type: "SAVING" },
-  { name: "Investment", type: "SAVING" },
-  { name: "Food & Drinks", type: "EXPENSE" },
-  { name: "Travel & Transport", type: "EXPENSE" },
-  { name: "Car Maintenance", type: "EXPENSE" },
-  { name: "Personal Care", type: "EXPENSE" },
+const DEFAULT_CATEGORIES: { name: string; type: CategoryType; key: CategoryKey | null }[] = [
+  { name: "Salary", type: "INCOME", key: null },
+  { name: "Subscription", type: "EXPENSE", key: null },
+  { name: "Debt", type: "EXPENSE", key: null },
+  { name: "Saving", type: "SAVING", key: null },
+  { name: "Investment", type: "SAVING", key: null },
+  { name: "Food & Drinks", type: "EXPENSE", key: null },
+  { name: "Travel & Transport", type: "EXPENSE", key: null },
+  { name: "Fuel", type: "EXPENSE", key: "FUEL" },
+  { name: "Car Maintenance", type: "EXPENSE", key: null },
+  { name: "Personal Care", type: "EXPENSE", key: null },
 ];
 
 // Called from the better-auth user.create hook.
@@ -31,6 +33,15 @@ export const assertUserCategory = async (user_id: string, category_id: number) =
   if (!(await repo.userCategoryExists(user_id, category_id))) {
     throw new HttpError(404, "Category not found");
   }
+};
+
+// Used by transactions: the category's key (e.g. "FUEL"), or 404 when it
+// isn't the user's category.
+export const getUserCategoryKey = async (user_id: string, category_id: number): Promise<CategoryKey | null> => {
+  const result = await repo.getCategoryKey(user_id, category_id);
+  if (!result) throw new HttpError(404, "Category not found");
+
+  return result.category_key;
 };
 
 

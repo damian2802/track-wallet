@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import type { Category, CategoryType, Transaction } from "@project/shared-types";
+import type { Category, CategoryType, FuelType, Transaction, Vehicle } from "@project/shared-types";
 import app from "../src/app.js";
 
 export { app };
@@ -18,6 +18,8 @@ export interface TestUser {
   expenseCategoryId: string;
   /** The default "Saving" category. */
   savingCategoryId: string;
+  /** The default "Fuel" category (category_key FUEL). */
+  fuelCategoryId: string;
 }
 
 export const authHeader = (user: { token: string }) => ({ Authorization: `Bearer ${user.token}` });
@@ -46,7 +48,8 @@ export async function createUser(name = "Test User"): Promise<TestUser> {
   const income = categories.find((c) => c.category_name === "Salary");
   const expense = categories.find((c) => c.category_name === "Food & Drinks");
   const saving = categories.find((c) => c.category_name === "Saving");
-  if (!income || !expense || !saving) throw new Error("default categories were not created");
+  const fuel = categories.find((c) => c.category_key === "FUEL");
+  if (!income || !expense || !saving || !fuel) throw new Error("default categories were not created");
 
   return {
     token,
@@ -55,6 +58,7 @@ export async function createUser(name = "Test User"): Promise<TestUser> {
     incomeCategoryId: income.id,
     expenseCategoryId: expense.id,
     savingCategoryId: saving.id,
+    fuelCategoryId: fuel.id,
   };
 }
 
@@ -98,6 +102,60 @@ export async function addTransaction(user: TestUser, input: TransactionInput = {
 
   if (res.status !== 200) {
     throw new Error(`addTransaction failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body as Transaction;
+}
+
+export interface VehicleInput {
+  name?: string;
+  plate?: string | null;
+  fuel_type?: FuelType;
+  tank_capacity_l?: number | null;
+}
+
+/** Adds a car for the user through the API; defaults to a petrol "Axia" with no plate or tank size. */
+export async function addVehicle(user: TestUser, input: VehicleInput = {}): Promise<Vehicle> {
+  const res = await request(app)
+    .post("/api/vehicles")
+    .set(authHeader(user))
+    .send({ name: "Axia", fuel_type: "PETROL", ...input });
+
+  if (res.status !== 200) {
+    throw new Error(`addVehicle failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body as Vehicle;
+}
+
+export interface FillInput {
+  amount?: number;
+  transaction_date?: string;
+  description?: string;
+  liters?: number;
+  is_full?: boolean;
+  trip_km?: number | null;
+  previous_trip_km?: number;
+}
+
+/**
+ * Adds a fuel transaction for the car through the API; defaults to a full
+ * RM 50 / 25 L fill on 2026-11-09 with no km.
+ */
+export async function addFill(user: TestUser, vehicle: Vehicle, input: FillInput = {}): Promise<Transaction> {
+  const { amount = 50, transaction_date = "2026-11-09", description = "Petrol", ...fuel } = input;
+
+  const res = await request(app)
+    .post("/api/transactions/data")
+    .set(authHeader(user))
+    .send({
+      category_id: user.fuelCategoryId,
+      description,
+      amount,
+      transaction_date,
+      fuel: { vehicle_id: Number(vehicle.id), liters: 25, is_full: true, ...fuel },
+    });
+
+  if (res.status !== 200) {
+    throw new Error(`addFill failed: ${res.status} ${JSON.stringify(res.body)}`);
   }
   return res.body as Transaction;
 }

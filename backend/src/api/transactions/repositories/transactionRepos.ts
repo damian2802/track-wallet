@@ -2,6 +2,43 @@
 import { getPool } from "../../../db/connection.js";
 import { AddUserTransactionsDto, GetUserTransactionsDto, UpdateUserTransactionsDto } from "@project/shared-types";
 
+type Param = string | number | boolean | null;
+
+// The fuel log to save with a transaction, already checked by the service.
+// `previous` writes the km onto the car's previous fill (only if it has none).
+export interface FuelWrite {
+  vehicle_id: number;
+  liters: number;
+  is_full: boolean;
+  trip_km: number | null;
+  previous: { transaction_id: string; trip_km: number } | null;
+}
+
+// On update: replace the fuel log, delete it (category moved away from Fuel),
+// or leave it as it is.
+export type FuelChange = { type: "upsert"; fuel: FuelWrite } | { type: "delete" } | { type: "keep" };
+
+const TRANSACTION_SELECT = `
+  SELECT
+    t.id AS transaction_id,
+    t.category_id,
+    t.description,
+    t.amount,
+    t.transaction_date,
+    c.category_name,
+    c.category_type,
+    CASE WHEN f.transaction_id IS NULL THEN NULL ELSE json_build_object(
+      'vehicle_id', f.vehicle_id::text,
+      'vehicle_name', v.name,
+      'liters', f.liters::text,
+      'is_full', f.is_full,
+      'trip_km', f.trip_km::text
+    ) END AS fuel
+  FROM transactions t
+  LEFT JOIN categories c ON t.category_id = c.id
+  LEFT JOIN fuel_logs f ON f.transaction_id = t.id
+  LEFT JOIN vehicles v ON v.id = f.vehicle_id`;
+
 export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto) => {
   const params: (string | number)[] = [user_id];
   let cursor = "";
@@ -15,16 +52,7 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
   params.push(dto.limit + 1);
 
   const result = await getPool().query(`
-    SELECT
-      t.id AS transaction_id,
-      t.category_id,
-      t.description,
-      t.amount,
-      t.transaction_date,
-      c.category_name,
-      c.category_type
-    FROM transactions t
-    LEFT JOIN categories c ON t.category_id = c.id
+    ${TRANSACTION_SELECT}
     WHERE t.user_id = $1
       ${cursor}
     ORDER BY t.transaction_date DESC, t.id DESC
@@ -42,16 +70,7 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
 
 export const getUserTransactionById = async (user_id: string, id: number) => {
   const result = await getPool().query(`
-    SELECT
-      t.id AS transaction_id,
-      t.category_id,
-      t.description,
-      t.amount,
-      t.transaction_date,
-      c.category_name,
-      c.category_type
-    FROM transactions t
-    LEFT JOIN categories c ON t.category_id = c.id
+    ${TRANSACTION_SELECT}
     WHERE t.user_id = $1
       AND t.id = $2`,
   [user_id, id]);
@@ -59,20 +78,74 @@ export const getUserTransactionById = async (user_id: string, id: number) => {
   return result.rows[0];
 };
 
-export const addUserTransactions = async (user_id: string, dto: AddUserTransactionsDto) => {
-  const result = await getPool().query(`
+// CTE steps that save `fuel` for the transaction returned by the `saved` step,
+// and write the previous fill's km. They run in the same statement as the
+// transaction insert/update, so it all succeeds or fails together.
+const fuelSteps = (user_id: string, fuel: FuelWrite, params: Param[], upsert: boolean): string[] => {
+  const p = (value: Param) => {
+    params.push(value);
+    return `$${params.length}`;
+  };
+
+  const steps = [`
+    fuel AS (
+      INSERT INTO fuel_logs (transaction_id, vehicle_id, liters, is_full, trip_km)
+      SELECT id, ${p(fuel.vehicle_id)}::bigint, ${p(fuel.liters)}::numeric, ${p(fuel.is_full)}::boolean, ${p(fuel.trip_km)}::numeric
+      FROM saved
+      ${upsert ? `ON CONFLICT (transaction_id) DO UPDATE SET
+        vehicle_id = EXCLUDED.vehicle_id,
+        liters = EXCLUDED.liters,
+        is_full = EXCLUDED.is_full,
+        trip_km = EXCLUDED.trip_km` : ""}
+      RETURNING transaction_id
+    )`];
+
+  if (fuel.previous) {
+    steps.push(`
+    previous AS (
+      UPDATE fuel_logs
+        SET trip_km = ${p(fuel.previous.trip_km)}::numeric
+        WHERE transaction_id = ${p(fuel.previous.transaction_id)}::bigint
+          AND trip_km IS NULL
+          AND EXISTS (SELECT 1 FROM saved)
+          AND transaction_id IN (SELECT id FROM transactions WHERE user_id = ${p(user_id)})
+      RETURNING transaction_id
+    )`);
+  }
+
+  return steps;
+};
+
+export const addUserTransactions = async (
+  user_id: string,
+  dto: AddUserTransactionsDto,
+  fuel: FuelWrite | null
+): Promise<{ id: string }> => {
+  const params: Param[] = [dto.category_id, dto.description, dto.amount, dto.transaction_date, user_id];
+
+  const steps = [`
+    saved AS (
       INSERT INTO transactions
       (category_id, description, amount, transaction_date, user_id)
       VALUES ($1, $2, $3, $4, $5)
-    RETURNING *`, 
-    [dto.category_id, dto.description, dto.amount, dto.transaction_date, user_id]);
+      RETURNING id
+    )`];
+  if (fuel) steps.push(...fuelSteps(user_id, fuel, params, false));
+
+  const result = await getPool().query(`
+    WITH ${steps.join(",")}
+    SELECT id FROM saved`, params);
 
   return result.rows[0];
 };
 
-export const updateUserTransactions = async (user_id: string, dto: UpdateUserTransactionsDto) => {
+export const updateUserTransactions = async (
+  user_id: string,
+  dto: UpdateUserTransactionsDto,
+  fuelChange: FuelChange
+): Promise<{ id: string } | undefined> => {
   const fields: string[] = [];
-  const params: (string | number)[] = [];
+  const params: Param[] = [];
 
   if (dto.category_id !== undefined) {
     params.push(dto.category_id);
@@ -97,11 +170,27 @@ export const updateUserTransactions = async (user_id: string, dto: UpdateUserTra
   fields.push(`updated_at = NOW()`);
   params.push(dto.id, user_id);
 
+  const steps = [`
+    saved AS (
+      UPDATE transactions
+        SET ${fields.join(", ")}
+        WHERE id = $${params.length - 1} AND user_id = $${params.length}
+      RETURNING id
+    )`];
+
+  if (fuelChange.type === "upsert") {
+    steps.push(...fuelSteps(user_id, fuelChange.fuel, params, true));
+  } else if (fuelChange.type === "delete") {
+    steps.push(`
+    fuel AS (
+      DELETE FROM fuel_logs WHERE transaction_id IN (SELECT id FROM saved)
+      RETURNING transaction_id
+    )`);
+  }
+
   const result = await getPool().query(`
-    UPDATE transactions
-      SET ${fields.join(", ")}
-      WHERE id = $${params.length - 1} AND user_id = $${params.length}
-    RETURNING *`, params);
+    WITH ${steps.join(",")}
+    SELECT id FROM saved`, params);
 
   return result.rows[0];
 };

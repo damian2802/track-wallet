@@ -44,6 +44,16 @@ export default function Sidebar({ onSignOut }: SidebarProps) {
             Categories
           </NavLink>
         </li>
+        <li className="nav-item">
+          <NavLink
+            to="/vehicles"
+            className={({ isActive }) =>
+              `nav-link text-white ${isActive ? "active bg-primary" : ""}`
+            }
+          >
+            Vehicles
+          </NavLink>
+        </li>
         {/* Add more nav items here as you build features */}
       </ul>
 

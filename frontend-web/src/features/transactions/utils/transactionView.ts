@@ -9,7 +9,17 @@ export interface TransactionView extends Transaction {
   descriptionLabel: string;
   amountLabel: string;
   amountClass: string;
+  /** "Axia · 25.501 L · full · 330 km" for fuel transactions, "" otherwise. */
+  fuelLabel: string;
 }
+
+const fuelLabel = (t: Transaction) => {
+  if (!t.fuel) return "";
+  const parts = [t.fuel.vehicle_name, `${Number(t.fuel.liters)} L`];
+  if (t.fuel.is_full) parts.push("full");
+  if (t.fuel.trip_km !== null) parts.push(`${Number(t.fuel.trip_km)} km`);
+  return parts.join(" · ");
+};
 
 export const toTransactionView = (t: Transaction): TransactionView => ({
   ...t,
@@ -18,7 +28,13 @@ export const toTransactionView = (t: Transaction): TransactionView => ({
   descriptionLabel: t.description || "—",
   amountLabel: formatAmount(t.amount),
   amountClass: t.category_type ? CATEGORY_TYPE_TEXT_CLASS[t.category_type] : "",
+  fuelLabel: fuelLabel(t),
 });
+
+// Sets the km on a fuel transaction (the previous fill gets it when the next
+// fill is saved). Other transactions are returned as they are.
+export const withTripKm = (t: Transaction, transactionId: string, tripKm: number): Transaction =>
+  t.transaction_id === transactionId && t.fuel ? { ...t, fuel: { ...t.fuel, trip_km: tripKm.toFixed(1) } } : t;
 
 // Same order as the backend: transaction_date DESC, id DESC.
 const comesBefore = (a: Transaction, b: Transaction) => {

@@ -1,22 +1,22 @@
 // backend\src\api\categories\repositories\categoryRepos.ts
 import { getPool } from "../../../db/connection.js";
-import { AddCategoryDto, Category, CategoryType, UpdateCategoryDto } from "@project/shared-types";
+import { AddCategoryDto, Category, CategoryKey, CategoryType, UpdateCategoryDto } from "@project/shared-types";
 
 // Inserts the default categories for a new user (default_value = TRUE).
 export const insertCategories = async (
   user_id: string,
-  categories: { name: string; type: CategoryType }[]
+  categories: { name: string; type: CategoryType; key: CategoryKey | null }[]
 ) => {
   const values: string[] = [];
-  const params: string[] = [];
+  const params: (string | null)[] = [];
 
   categories.forEach((c, i) => {
-    values.push(`($${i * 3 + 1}, $${i * 3 + 2}, $${i * 3 + 3}, TRUE)`);
-    params.push(c.name, c.type, user_id);
+    values.push(`($${i * 4 + 1}, $${i * 4 + 2}, $${i * 4 + 3}, $${i * 4 + 4}, TRUE)`);
+    params.push(c.name, c.type, c.key, user_id);
   });
 
   const result = await getPool().query(
-    `INSERT INTO categories (category_name, category_type, user_id, default_value)
+    `INSERT INTO categories (category_name, category_type, category_key, user_id, default_value)
      VALUES ${values.join(", ")}
      RETURNING id`,
     params
@@ -32,6 +32,7 @@ const CATEGORY_SELECT = `
     c.category_name,
     c.category_type,
     c.default_value,
+    c.category_key,
     COUNT(t.id)::int AS transaction_count
   FROM categories c
   LEFT JOIN transactions t ON t.category_id = c.id AND t.user_id = c.user_id`;
@@ -64,6 +65,18 @@ export const userCategoryExists = async (user_id: string, category_id: number) =
   [category_id, user_id]);
 
   return result.rows.length > 0;
+};
+
+// undefined when the category doesn't exist for this user.
+export const getCategoryKey = async (
+  user_id: string,
+  category_id: number
+): Promise<{ category_key: CategoryKey | null } | undefined> => {
+  const result = await getPool().query(`
+    SELECT category_key FROM categories WHERE id = $1 AND user_id = $2`,
+  [category_id, user_id]);
+
+  return result.rows[0];
 };
 
 // Case-insensitive, ignoring the category being renamed (exclude_id).

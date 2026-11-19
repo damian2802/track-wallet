@@ -18,17 +18,18 @@ describe("GET /api/categories", () => {
     const res = await getCategories(user);
 
     expect(res.status).toBe(200);
-    const summary = (res.body as Category[]).map((c) => [c.category_name, c.category_type, c.default_value]);
+    const summary = (res.body as Category[]).map((c) => [c.category_name, c.category_type, c.default_value, c.category_key]);
     expect(summary).toEqual([
-      ["Car Maintenance", "EXPENSE", true],
-      ["Debt", "EXPENSE", true],
-      ["Food & Drinks", "EXPENSE", true],
-      ["Investment", "SAVING", true],
-      ["Personal Care", "EXPENSE", true],
-      ["Salary", "INCOME", true],
-      ["Saving", "SAVING", true],
-      ["Subscription", "EXPENSE", true],
-      ["Travel & Transport", "EXPENSE", true],
+      ["Car Maintenance", "EXPENSE", true, null],
+      ["Debt", "EXPENSE", true, null],
+      ["Food & Drinks", "EXPENSE", true, null],
+      ["Fuel", "EXPENSE", true, "FUEL"],
+      ["Investment", "SAVING", true, null],
+      ["Personal Care", "EXPENSE", true, null],
+      ["Salary", "INCOME", true, null],
+      ["Saving", "SAVING", true, null],
+      ["Subscription", "EXPENSE", true, null],
+      ["Travel & Transport", "EXPENSE", true, null],
     ]);
   });
 
@@ -46,6 +47,7 @@ describe("GET /api/categories", () => {
       category_name: "Food & Drinks",
       category_type: "EXPENSE",
       default_value: true,
+      category_key: null,
       transaction_count: 2,
     });
     expect(salary?.transaction_count).toBe(0);
@@ -57,12 +59,13 @@ describe("GET /api/categories", () => {
 
     const res = await getCategories(user);
 
-    expect(res.body).toHaveLength(10);
+    expect(res.body).toHaveLength(11);
     expect((res.body as Category[]).find((c) => c.id === created.id)).toEqual({
       id: created.id,
       category_name: "Groceries",
       category_type: "EXPENSE",
       default_value: false,
+      category_key: null,
       transaction_count: 0,
     });
   });
@@ -76,7 +79,7 @@ describe("GET /api/categories", () => {
     const res = await getCategories(userB);
     const categories = res.body as Category[];
 
-    expect(categories).toHaveLength(9);
+    expect(categories).toHaveLength(10);
     expect(categories.map((c) => c.category_name)).not.toContain("Only A");
     expect(categories.every((c) => c.transaction_count === 0)).toBe(true);
   });

@@ -1,0 +1,4 @@
+/* The fills table scrolls inside its own box; infinite scroll watches this container. */
+.vehicles-layout__fills {
+  max-height: 28rem;
+}

@@ -27,6 +27,7 @@ describe("PUT /api/transactions/data/:id", () => {
       transaction_date: expect.stringMatching(/^2026-10-25/),
       category_name: "Salary",
       category_type: "INCOME",
+      fuel: null,
     });
   });
 

@@ -31,6 +31,7 @@ describe("PUT /api/categories/:id", () => {
       category_name: "Supermarket",
       category_type: "EXPENSE",
       default_value: false,
+      category_key: null,
       transaction_count: 1,
     });
   });

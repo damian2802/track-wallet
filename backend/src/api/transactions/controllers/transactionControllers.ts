@@ -2,7 +2,13 @@
 import { Request, Response } from "express";
 import * as service from "../services/transactionServices.js";
 import { HttpError, errorMessage } from "../../../utils/httpError.js";
-import { AddUserTransactionsDto, GetUserTransactionsDto, UpdateUserTransactionsDto } from "@project/shared-types";
+import {
+  AddUserTransactionsDto,
+  FuelPayload,
+  GetUserTransactionsDto,
+  TRIP_KM_MAX,
+  UpdateUserTransactionsDto,
+} from "@project/shared-types";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -15,6 +21,47 @@ const isPositiveNumber = (n: number) => Number.isFinite(n) && n > 0;
 const isValidAmount = (n: number) => isPositiveNumber(n) && n <= MAX_AMOUNT;
 const AMOUNT_MESSAGE = "Amount must be a positive number up to 9,999,999,999.99";
 const isValidDate = (s: unknown) => typeof s === "string" && !Number.isNaN(Date.parse(s));
+
+// True when n has at most `decimals` decimal places (tolerates float noise like 25.501 * 1000).
+const hasMaxDecimals = (n: number, decimals: number) => {
+  const scaled = n * 10 ** decimals;
+  return Math.abs(scaled - Math.round(scaled)) < 1e-6;
+};
+
+// fuel_logs.liters is NUMERIC(6,3); trip_km is NUMERIC(7,1).
+const MAX_LITERS = 999.999;
+const isValidLiters = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_LITERS && hasMaxDecimals(v, 3);
+const isValidKm = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= TRIP_KM_MAX && hasMaxDecimals(v, 1);
+
+const LITERS_MESSAGE = "Liters must be a positive number with at most 3 decimals";
+const KM_MESSAGE = `Km must be 0 to ${TRIP_KM_MAX} with at most 1 decimal`;
+const PREVIOUS_KM_MESSAGE = `Km on the last fill must be 0 to ${TRIP_KM_MAX} with at most 1 decimal`;
+
+// Validates the optional `fuel` object and builds a FuelPayload field by field.
+const parseFuel = (raw: unknown): { value: FuelPayload | undefined } | { error: string } => {
+  if (raw === undefined) return { value: undefined };
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return { error: "Invalid fuel details" };
+
+  const { vehicle_id, liters, is_full, trip_km, previous_trip_km } = raw as Record<string, unknown>;
+
+  if (typeof vehicle_id !== "number" || !isPositiveInt(vehicle_id)) return { error: "Invalid car" };
+  if (!isValidLiters(liters)) return { error: LITERS_MESSAGE };
+  if (typeof is_full !== "boolean") return { error: "is_full must be true or false" };
+  if (trip_km !== undefined && trip_km !== null && !isValidKm(trip_km)) return { error: KM_MESSAGE };
+  if (previous_trip_km !== undefined && !isValidKm(previous_trip_km)) return { error: PREVIOUS_KM_MESSAGE };
+
+  return {
+    value: {
+      vehicle_id,
+      liters,
+      is_full,
+      trip_km: trip_km as number | null | undefined,
+      previous_trip_km: previous_trip_km as number | undefined,
+    },
+  };
+};
 
 const sendError = (res: Response, err: unknown, fn: string, message: string) => {
   if (err instanceof HttpError) {
@@ -67,7 +114,7 @@ export const getUserTransactions = async (req: Request, res: Response) => {
 
 export const addUserTransactions = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
-  const { category_id, description, amount, transaction_date } = req.body ?? {};
+  const { category_id, description, amount, transaction_date, fuel } = req.body ?? {};
 
   if (!user_id) {
     return res.status(400).json({ message: "Session error, retry again" });
@@ -85,11 +132,17 @@ export const addUserTransactions = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "Invalid transaction date" });
   }
 
+  const parsedFuel = parseFuel(fuel);
+  if ("error" in parsedFuel) {
+    return res.status(400).json({ message: parsedFuel.error });
+  }
+
   const dto: AddUserTransactionsDto = {
     category_id: Number(category_id),
     description,
     amount: Number(amount),
     transaction_date,
+    fuel: parsedFuel.value,
   };
 
   try {
@@ -103,7 +156,7 @@ export const addUserTransactions = async (req: Request, res: Response) => {
 export const updateUserTransactions = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
   const id = Number(req.params.id);
-  const { category_id, description, amount, transaction_date } = req.body ?? {};
+  const { category_id, description, amount, transaction_date, fuel } = req.body ?? {};
 
   if (!user_id) {
     return res.status(400).json({ message: "Session error, retry again" });
@@ -123,7 +176,11 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
   if (transaction_date !== undefined && !isValidDate(transaction_date)) {
     return res.status(400).json({ message: "Invalid transaction date" });
   }
-  if ([category_id, description, amount, transaction_date].every((v) => v === undefined)) {
+  const parsedFuel = parseFuel(fuel);
+  if ("error" in parsedFuel) {
+    return res.status(400).json({ message: parsedFuel.error });
+  }
+  if ([category_id, description, amount, transaction_date, fuel].every((v) => v === undefined)) {
     return res.status(400).json({ message: "Nothing to update" });
   }
 
@@ -133,6 +190,7 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
     description,
     amount: amount === undefined ? undefined : Number(amount),
     transaction_date,
+    fuel: parsedFuel.value,
   };
 
   try {

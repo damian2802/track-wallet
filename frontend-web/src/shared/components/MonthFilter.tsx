@@ -9,7 +9,7 @@ interface MonthFilterProps {
   onToggle: () => void;
 }
 
-// "‹ November 2026 ›  [All time]" bar above the dashboard totals.
+// "‹ November 2026 ›  [This month / All time]" month picker.
 export default function MonthFilter({
   monthLabel,
   toggleLabel,

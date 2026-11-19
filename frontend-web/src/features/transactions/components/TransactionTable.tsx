@@ -1,5 +1,6 @@
 import type { TransactionView } from "../utils/transactionView";
 import TransactionRow, { type TransactionRowProps } from "./TransactionRow";
+import "../styles/TransactionTable.css";
 
 // Row props that are the same for every row; the table fills in the per-row ones.
 type SharedRowProps = Omit<TransactionRowProps, "transaction" | "isEditing" | "onStartEdit" | "onDelete">;
@@ -9,7 +10,7 @@ interface TransactionTableProps {
   editingId: string | null;
   rowProps: SharedRowProps;
   onStartEdit: (transaction: TransactionView) => void;
-  onDelete: (transactionId: string) => void;
+  onDelete: (transaction: TransactionView) => void;
 }
 
 export default function TransactionTable({
@@ -24,7 +25,15 @@ export default function TransactionTable({
   }
 
   return (
-    <table className="table table-hover align-middle mb-0">
+    <table className="transaction-table table table-hover align-middle mb-0">
+      {/* Same widths as the add form's columns (col-md-2 / 3 / 3 / 2 / 2) so the two line up. */}
+      <colgroup>
+        <col className="transaction-table__col--date" />
+        <col className="transaction-table__col--category" />
+        <col className="transaction-table__col--description" />
+        <col className="transaction-table__col--amount" />
+        <col className="transaction-table__col--actions" />
+      </colgroup>
       <thead className="table-light sticky-top">
         <tr>
           <th>Date</th>
@@ -42,7 +51,7 @@ export default function TransactionTable({
             transaction={t}
             isEditing={editingId === t.transaction_id}
             onStartEdit={() => onStartEdit(t)}
-            onDelete={() => onDelete(t.transaction_id)}
+            onDelete={() => onDelete(t)}
           />
         ))}
       </tbody>

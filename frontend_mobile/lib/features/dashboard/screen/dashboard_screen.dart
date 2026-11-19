@@ -6,7 +6,7 @@ import '../../../shared/widget/loading_indicator.dart';
 import '../../authentication/provider/auth_provider.dart';
 import '../provider/dashboard_provider.dart';
 import '../widget/dashboard_summary.dart';
-import '../widget/month_filter.dart';
+import '../../../shared/widget/month_filter.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -76,6 +76,15 @@ class DashboardScreen extends StatelessWidget {
                 subtitle: const Text('Add, rename and delete your categories'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.pushNamed(context, '/categories'),
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.local_gas_station),
+                title: const Text('Vehicles'),
+                subtitle: const Text('Your cars, fuel economy and cost per km'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pushNamed(context, '/vehicles'),
               ),
             ),
           ],

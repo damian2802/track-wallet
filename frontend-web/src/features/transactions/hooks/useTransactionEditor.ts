@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from "react";
-import type { Transaction } from "@project/shared-types";
+import type { Transaction, Vehicle } from "@project/shared-types";
 import { deleteUserTransactions, updateUserTransactions } from "../api/transactionsApi";
 import {
   emptyTransactionForm,
@@ -7,21 +7,27 @@ import {
   validateTransactionForm,
   valuesFromTransaction,
 } from "../utils/transactionForm";
+import { fuelFormView } from "../utils/fuelForm";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 export function useTransactionEditor(
   placeTransaction: (saved: Transaction) => void,
   removeTransaction: (transactionId: string) => void,
-  loadCategories: () => void
+  loadCategories: () => void,
+  loadVehicles: () => void,
+  fuelCategoryId: string | null,
+  vehicles: Vehicle[]
 ) {
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Transaction | null>(null);
   const [editForm, setEditForm] = useState(emptyTransactionForm);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState("");
 
+  const fuel = fuelFormView(editForm, fuelCategoryId, vehicles, editing?.fuel?.vehicle_id ?? null, true);
+
   const handleStartEdit = (transaction: Transaction) => {
-    setEditingId(transaction.transaction_id);
+    setEditing(transaction);
     setEditForm(valuesFromTransaction(transaction));
     setError("");
     loadCategories();
@@ -29,13 +35,15 @@ export function useTransactionEditor(
 
   const handleEditFormChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setEditForm((prev) => ({ ...prev, [name]: value }));
+    const isCheckbox = e.target instanceof HTMLInputElement && e.target.type === "checkbox";
+    const next = isCheckbox ? (e.target as HTMLInputElement).checked : value;
+    setEditForm((prev) => ({ ...prev, [name]: next }));
   };
 
   const handleSaveEdit = async () => {
-    if (editingId === null) return;
+    if (editing === null) return;
 
-    const validationError = validateTransactionForm(editForm);
+    const validationError = validateTransactionForm(editForm, fuel);
     if (validationError) {
       setError(validationError);
       return;
@@ -44,9 +52,13 @@ export function useTransactionEditor(
     setIsSaving(true);
     setError("");
     try {
-      const updated = await updateUserTransactions({ id: Number(editingId), ...toTransactionPayload(editForm) });
+      const updated = await updateUserTransactions({
+        id: Number(editing.transaction_id),
+        ...toTransactionPayload(editForm, fuel),
+      });
       placeTransaction(updated);
-      setEditingId(null);
+      if (updated.fuel || editing.fuel) loadVehicles();
+      setEditing(null);
     } catch (err) {
       setError(getErrorMessage(err, "Failed to update transaction"));
     } finally {
@@ -54,12 +66,13 @@ export function useTransactionEditor(
     }
   };
 
-  const handleDeleteTransaction = async (transactionId: string) => {
+  const handleDeleteTransaction = async (transaction: Transaction) => {
     setIsDeleting(true);
     setError("");
     try {
-      const deleted = await deleteUserTransactions(transactionId);
+      const deleted = await deleteUserTransactions(transaction.transaction_id);
       removeTransaction(deleted.transaction_id);
+      if (transaction.fuel) loadVehicles();
     } catch (err) {
       setError(getErrorMessage(err, "Failed to delete transaction"));
     } finally {
@@ -68,9 +81,10 @@ export function useTransactionEditor(
   };
 
   return {
-    editingId,
-    setEditingId,
+    editingId: editing?.transaction_id ?? null,
+    setEditing,
     editForm,
+    fuel,
     isSaving,
     isDeleting,
     error,

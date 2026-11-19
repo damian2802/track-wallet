@@ -20,6 +20,8 @@ export function useCategories() {
   return {
     // Grouped by type for the <optgroup>s in the category pickers.
     categoryGroups: groupByType(categories),
+    // Picking this category shows the fuel fields (found by key, so a rename is fine).
+    fuelCategoryId: categories.find((c) => c.category_key === "FUEL")?.id ?? null,
     error,
     loadCategories,
   };

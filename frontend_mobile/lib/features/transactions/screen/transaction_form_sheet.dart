@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../shared/widget/error_retry.dart';
 import '../../../shared/widget/loading_indicator.dart';
 import '../provider/transaction_form_provider.dart';
+import '../widget/fuel_fields.dart';
 import '../widget/transaction_form.dart';
 
 /// Bottom-sheet content for adding/editing a transaction. Reads its own scoped
@@ -44,6 +45,27 @@ class TransactionFormSheet extends StatelessWidget {
       categoryId: form.categoryId,
       onCategoryChanged: form.setCategoryId,
       categoryValidator: form.validateCategory,
+      fuelFields: form.isFuel
+          ? FuelFields(
+              noVehicles: form.noVehicles,
+              showVehiclePicker: form.showVehiclePicker,
+              vehicleOptions: form.vehicleOptions,
+              vehicleId: form.vehicleId,
+              onVehicleChanged: form.setVehicleId,
+              vehicleValidator: form.validateVehicle,
+              litersController: form.litersController,
+              litersValidator: form.validateLiters,
+              isFull: form.isFull,
+              onIsFullChanged: form.setIsFull,
+              showPreviousTripKm: form.showPreviousTripKm,
+              previousTripKmLabel: form.previousTripKmLabel,
+              previousTripKmController: form.previousTripKmController,
+              showTripKm: form.showTripKm,
+              tripKmController: form.tripKmController,
+              kmValidator: form.validateKm,
+              isSubmitting: form.isSubmitting,
+            )
+          : null,
       descriptionController: form.descriptionController,
       descriptionValidator: form.validateDescription,
       amountController: form.amountController,

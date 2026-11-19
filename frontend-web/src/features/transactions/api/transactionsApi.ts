@@ -6,6 +6,7 @@ import type {
   Transaction,
   TransactionCursor,
   UpdateUserTransactionsDto,
+  Vehicle,
 } from "@project/shared-types";
 import api from "../../../lib/api";
 
@@ -23,6 +24,12 @@ export const getTransactions = async (cursor?: TransactionCursor | null): Promis
 // Categories for the pickers, from the categories module.
 export const getUserCategories = async (): Promise<Category[]> => {
   const res = await api.get("/api/categories");
+  return res.data;
+};
+
+// Cars for the fuel fields, from the vehicles module.
+export const getVehicles = async (): Promise<Vehicle[]> => {
+  const res = await api.get("/api/vehicles");
   return res.data;
 };
 

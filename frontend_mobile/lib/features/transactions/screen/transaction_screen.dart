@@ -27,6 +27,7 @@ class TransactionScreen extends StatelessWidget {
           existing: existing,
           onCreated: list.insertTransaction,
           onUpdated: list.replaceTransaction,
+          onPreviousTripKm: list.setFuelTripKm,
         )..loadCategories(),
         child: const TransactionFormSheet(),
       ),
