@@ -94,6 +94,15 @@ class TransactionProvider extends ChangeNotifier {
     return byDate != 0 ? byDate > 0 : a.id > b.id;
   }
 
+  /// The backend saved [tripKm] onto this (previous) fill along with a new fill.
+  void setFuelTripKm(int id, double tripKm) {
+    _transactions = [
+      for (final t in _transactions)
+        t.id == id && t.fuel != null ? t.copyWithFuel(t.fuel!.copyWithTripKm(tripKm)) : t,
+    ];
+    notifyListeners();
+  }
+
   /// Deletes on the server only. The row is removed with [removeTransaction]
   /// once the Dismissible finishes, so it never disappears before the server confirms.
   Future<bool> handleDelete(int id) async {

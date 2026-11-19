@@ -19,10 +19,21 @@ class TransactionView {
   final CategoryKind kind;
 }
 
+/// "Axia · 25.501 L · full · 330 km" for a fuel transaction.
+String fuelLabel(FuelInfo fuel) => [
+      fuel.vehicleName,
+      '${formatNumber(fuel.liters)} L',
+      if (fuel.isFull) 'full',
+      if (fuel.tripKm != null) '${formatNumber(fuel.tripKm!)} km',
+    ].join(' · ');
+
 TransactionView toTransactionView(Transaction t) => TransactionView(
       transaction: t,
       title: t.description,
-      subtitle: '${t.categoryName ?? 'Uncategorised'} • ${formatDate(t.date)}',
+      subtitle: [
+        '${t.categoryName ?? 'Uncategorised'} • ${formatDate(t.date)}',
+        if (t.fuel != null) fuelLabel(t.fuel!),
+      ].join('\n'),
       // Income adds to the balance; expenses and savings take from it.
       amountLabel: '${t.isIncome ? '+' : '-'} ${formatCurrency(t.amount)}',
       kind: t.kind,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../shared/widget/submit_button.dart';
+import 'fuel_fields.dart';
 
 /// Pure add/edit transaction form. All state and validators come in as params.
 class TransactionForm extends StatelessWidget {
@@ -12,6 +13,7 @@ class TransactionForm extends StatelessWidget {
     required this.categoryId,
     required this.onCategoryChanged,
     required this.categoryValidator,
+    required this.fuelFields,
     required this.descriptionController,
     required this.descriptionValidator,
     required this.amountController,
@@ -30,6 +32,9 @@ class TransactionForm extends StatelessWidget {
   final int? categoryId;
   final ValueChanged<int?> onCategoryChanged;
   final FormFieldValidator<int> categoryValidator;
+
+  /// Shown under the category when it's the Fuel category; null hides it.
+  final FuelFields? fuelFields;
   final TextEditingController descriptionController;
   final FormFieldValidator<String> descriptionValidator;
   final TextEditingController amountController;
@@ -83,6 +88,10 @@ class TransactionForm extends StatelessWidget {
               onChanged: isSubmitting ? null : onCategoryChanged,
               validator: categoryValidator,
             ),
+            if (fuelFields != null) ...[
+              const SizedBox(height: 16),
+              fuelFields!,
+            ],
             const SizedBox(height: 16),
             TextFormField(
               controller: descriptionController,

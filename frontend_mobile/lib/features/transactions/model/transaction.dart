@@ -2,6 +2,39 @@
 import '../../../shared/utils/format.dart';
 import '../../categories/model/category.dart';
 
+/// `fuel` on a transaction (FuelInfo in shared-types).
+class FuelInfo {
+  const FuelInfo({
+    required this.vehicleId,
+    required this.vehicleName,
+    required this.liters,
+    required this.isFull,
+    required this.tripKm,
+  });
+
+  final int vehicleId;
+  final String vehicleName;
+  final double liters;
+  final bool isFull;
+  final double? tripKm;
+
+  FuelInfo copyWithTripKm(double? tripKm) => FuelInfo(
+        vehicleId: vehicleId,
+        vehicleName: vehicleName,
+        liters: liters,
+        isFull: isFull,
+        tripKm: tripKm,
+      );
+
+  factory FuelInfo.fromJson(Map<String, dynamic> json) => FuelInfo(
+        vehicleId: int.parse(json['vehicle_id'].toString()),
+        vehicleName: json['vehicle_name'] as String,
+        liters: double.parse(json['liters'].toString()),
+        isFull: json['is_full'] as bool? ?? false,
+        tripKm: json['trip_km'] == null ? null : double.parse(json['trip_km'].toString()),
+      );
+}
+
 class Transaction {
   const Transaction({
     required this.id,
@@ -11,6 +44,7 @@ class Transaction {
     required this.date,
     required this.categoryName,
     required this.categoryType,
+    required this.fuel,
   });
 
   final int id;
@@ -21,10 +55,25 @@ class Transaction {
   final String? categoryName;
   final String? categoryType;
 
+  /// Set only for fuel transactions.
+  final FuelInfo? fuel;
+
   bool get isIncome => categoryType == 'INCOME';
   CategoryKind get kind => categoryKindOf(categoryType);
 
+  Transaction copyWithFuel(FuelInfo? fuel) => Transaction(
+        id: id,
+        categoryId: categoryId,
+        description: description,
+        amount: amount,
+        date: date,
+        categoryName: categoryName,
+        categoryType: categoryType,
+        fuel: fuel,
+      );
+
   factory Transaction.fromJson(Map<String, dynamic> json) {
+    final fuel = json['fuel'];
     return Transaction(
       id: int.parse((json['transaction_id'] ?? json['id']).toString()),
       categoryId: int.parse(json['category_id'].toString()),
@@ -33,8 +82,40 @@ class Transaction {
       date: DateTime.parse(json['transaction_date'] as String),
       categoryName: json['category_name'] as String?,
       categoryType: json['category_type'] as String?,
+      fuel: fuel == null ? null : FuelInfo.fromJson(fuel as Map<String, dynamic>),
     );
   }
+}
+
+/// `fuel` in a create/update request (FuelPayload in shared-types).
+class FuelPayload {
+  const FuelPayload({
+    required this.vehicleId,
+    required this.liters,
+    required this.isFull,
+    this.sendTripKm = false,
+    this.tripKm,
+    this.previousTripKm,
+  });
+
+  final int vehicleId;
+  final double liters;
+  final bool isFull;
+
+  /// On edit trip_km is always sent (null clears it); on add it's left out.
+  final bool sendTripKm;
+  final double? tripKm;
+
+  /// Saved onto the car's previous fill when that fill has no km yet.
+  final double? previousTripKm;
+
+  Map<String, dynamic> toJson() => {
+        'vehicle_id': vehicleId,
+        'liters': liters,
+        'is_full': isFull,
+        if (sendTripKm) 'trip_km': tripKm,
+        if (previousTripKm != null) 'previous_trip_km': previousTripKm,
+      };
 }
 
 /// Body for POST /api/transactions/data and PUT /api/transactions/data/:id.
@@ -44,18 +125,21 @@ class TransactionPayload {
     required this.description,
     required this.amount,
     required this.date,
+    this.fuel,
   });
 
   final int categoryId;
   final String description;
   final double amount;
   final DateTime date;
+  final FuelPayload? fuel;
 
   Map<String, dynamic> toJson() => {
         'category_id': categoryId,
         'description': description,
         'amount': amount,
         'transaction_date': toApiDate(date),
+        if (fuel != null) 'fuel': fuel!.toJson(),
       };
 }
 

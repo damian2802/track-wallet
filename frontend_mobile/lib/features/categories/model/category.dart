@@ -22,6 +22,7 @@ class Category {
     required this.type,
     required this.isDefault,
     required this.transactionCount,
+    this.key,
   });
 
   final int id;
@@ -30,7 +31,11 @@ class Category {
   final bool isDefault;
   final int transactionCount;
 
+  /// Marks special default categories (CATEGORY_KEYS in shared-types): only 'FUEL' for now.
+  final String? key;
+
   CategoryKind get kind => categoryKindOf(type);
+  bool get isFuel => key == 'FUEL';
 
   factory Category.fromJson(Map<String, dynamic> json) {
     return Category(
@@ -39,6 +44,7 @@ class Category {
       type: json['category_type'] as String,
       isDefault: json['default_value'] as bool? ?? false,
       transactionCount: (json['transaction_count'] as num?)?.toInt() ?? 0,
+      key: json['category_key'] as String?,
     );
   }
 }
