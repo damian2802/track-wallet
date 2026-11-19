@@ -4,7 +4,7 @@ import { getDashboardData } from "../api/dashboardApi";
 import { GetDashboardDataResponse } from "@project/shared-types";
 import { formatAmount } from "../../../shared/utils/format";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
-import { currentMonth, formatMonth, shiftMonth, toApiMonth } from "../utils/month";
+import { currentMonth, formatMonth, shiftMonth, toApiMonth } from "../../../shared/utils/month";
 
 export function useDashboard() {
   const [data, setData] = useState<GetDashboardDataResponse | null>(null);

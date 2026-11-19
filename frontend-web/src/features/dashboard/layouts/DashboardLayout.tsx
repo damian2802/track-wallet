@@ -1,7 +1,7 @@
 // frontend-web\src\features\dashboard\layouts\DashboardLayout.tsx
 import { useSession } from "../../../lib/auth-client";
 import Dashboard from "../components/Dashboard";
-import MonthFilter from "../components/MonthFilter";
+import MonthFilter from "../../../shared/components/MonthFilter";
 import { useDashboard } from "../hooks/useDashboard";
 
 export default function DashboardLayout() {

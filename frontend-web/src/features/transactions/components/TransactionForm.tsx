@@ -1,12 +1,15 @@
 import type { ChangeEvent, FormEvent } from "react";
 import type { Category } from "@project/shared-types";
 import type { TransactionFormValues } from "../utils/transactionForm";
+import type { FuelFormView } from "../utils/fuelForm";
 import type { CategoryGroup } from "../../../shared/utils/categoryTypes";
 import CategoryOptions from "./CategoryOptions";
+import FuelFields from "./FuelFields";
 
 interface Props {
   categoryGroups: CategoryGroup<Category>[];
   values: TransactionFormValues;
+  fuel: FuelFormView;
   isSaving: boolean;
   error: string;
   onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
@@ -17,6 +20,7 @@ interface Props {
 export default function TransactionForm({
   categoryGroups,
   values,
+  fuel,
   isSaving,
   error,
   onChange,
@@ -80,6 +84,8 @@ export default function TransactionForm({
           {isSaving ? "Saving..." : "Add"}
         </button>
       </div>
+
+      {fuel.isFuel && <FuelFields fuel={fuel} values={values} onChange={onChange} />}
 
       {error && <div className="col-12 text-danger small">{error}</div>}
     </form>

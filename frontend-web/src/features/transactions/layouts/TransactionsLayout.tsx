@@ -2,9 +2,10 @@ import TransactionForm from "../components/TransactionForm";
 import TransactionTable from "../components/TransactionTable";
 import { useAddTransaction } from "../hooks/useAddTransaction";
 import { useCategories } from "../hooks/useCategories";
-import { useInfiniteScroll } from "../hooks/useInfiniteScroll";
+import { useInfiniteScroll } from "../../../shared/hooks/useInfiniteScroll";
 import { useTransactionEditor } from "../hooks/useTransactionEditor";
 import { useTransactions } from "../hooks/useTransactions";
+import { useVehicles } from "../hooks/useVehicles";
 import Spinner from "../../../shared/components/Spinner";
 import ErrorAlert from "../../../shared/components/ErrorAlert";
 import "../styles/TransactionsLayout.css";
@@ -12,8 +13,22 @@ import "../styles/TransactionsLayout.css";
 export default function TransactionsLayout() {
   const list = useTransactions();
   const categories = useCategories();
-  const addTx = useAddTransaction(list.placeTransaction);
-  const editor = useTransactionEditor(list.placeTransaction, list.removeTransaction, categories.loadCategories);
+  const cars = useVehicles();
+  const addTx = useAddTransaction(
+    list.placeTransaction,
+    list.setFuelTripKm,
+    cars.loadVehicles,
+    categories.fuelCategoryId,
+    cars.vehicles
+  );
+  const editor = useTransactionEditor(
+    list.placeTransaction,
+    list.removeTransaction,
+    categories.loadCategories,
+    cars.loadVehicles,
+    categories.fuelCategoryId,
+    cars.vehicles
+  );
   const { scrollRef, sentinelRef } = useInfiniteScroll(list.loadMore, list.canLoadMore);
 
   return (
@@ -25,6 +40,7 @@ export default function TransactionsLayout() {
       <ErrorAlert message={list.error} />
       <ErrorAlert message={categories.error} />
       <ErrorAlert message={editor.error} />
+      <ErrorAlert message={cars.error} />
 
       {/* Scroll container fills remaining height; the table scrolls internally
           and the sentinel below triggers infinite loading. */}
@@ -35,11 +51,12 @@ export default function TransactionsLayout() {
           rowProps={{
             categoryGroups: categories.categoryGroups,
             values: editor.editForm,
+            fuel: editor.fuel,
             isSaving: editor.isSaving,
             isDeleting: editor.isDeleting,
             onChange: editor.handleEditFormChange,
             onSave: editor.handleSaveEdit,
-            onCancel: () => editor.setEditingId(null),
+            onCancel: () => editor.setEditing(null),
           }}
           onStartEdit={editor.handleStartEdit}
           onDelete={editor.handleDeleteTransaction}
@@ -58,6 +75,7 @@ export default function TransactionsLayout() {
           <TransactionForm
             categoryGroups={categories.categoryGroups}
             values={addTx.addForm}
+            fuel={addTx.fuel}
             isSaving={addTx.isSaving}
             error={addTx.error}
             onChange={addTx.handleAddFormChange}

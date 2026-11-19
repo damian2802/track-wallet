@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { Transaction, TransactionCursor } from "@project/shared-types";
 import { getTransactions } from "../api/transactionsApi";
-import { placeInList, toTransactionView } from "../utils/transactionView";
+import { placeInList, toTransactionView, withTripKm } from "../utils/transactionView";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 // The paginated transaction list. Other hooks change it through
-// placeTransaction / removeTransaction, passed in by the layout.
+// placeTransaction / removeTransaction / setFuelTripKm, passed in by the layout.
 export function useTransactions() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [cursor, setCursor] = useState<TransactionCursor | null>(null);
@@ -36,6 +36,10 @@ export function useTransactions() {
   const removeTransaction = (transactionId: string) =>
     setTransactions((prev) => prev.filter((t) => t.transaction_id !== transactionId));
 
+  // The backend saved `tripKm` onto this (previous) fill along with a new fill.
+  const setFuelTripKm = (transactionId: string, tripKm: number) =>
+    setTransactions((prev) => prev.map((t) => withTripKm(t, transactionId, tripKm)));
+
   return {
     rows: transactions.map(toTransactionView),
     isLoading,
@@ -45,5 +49,6 @@ export function useTransactions() {
     loadMore,
     placeTransaction,
     removeTransaction,
+    setFuelTripKm,
   };
 }

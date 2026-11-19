@@ -1,11 +1,18 @@
-import type { AddUserTransactionsDto, Transaction } from "@project/shared-types";
+import type { AddUserTransactionsDto, FuelPayload, Transaction } from "@project/shared-types";
+import type { FuelFormView } from "./fuelForm";
 
 // UI-only shape for the add/edit forms (string-based, as the inputs produce).
+// The fuel fields are only used when the Fuel category is picked.
 export interface TransactionFormValues {
   category_id: string; // "" until a category is picked
   description: string;
   amount: string;
   transaction_date: string;
+  vehicle_id: string; // "" until a car is picked (auto-picked when there's one)
+  liters: string;
+  is_full: boolean;
+  trip_km: string; // edit only: km driven from this fill to the next
+  previous_trip_km: string; // add only: km since the car's last fill
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -15,6 +22,12 @@ export const emptyTransactionForm = (): TransactionFormValues => ({
   description: "",
   amount: "",
   transaction_date: today(),
+  vehicle_id: "",
+  liters: "",
+  // Usually filled to full.
+  is_full: true,
+  trip_km: "",
+  previous_trip_km: "",
 });
 
 export const valuesFromTransaction = (t: Transaction): TransactionFormValues => ({
@@ -22,22 +35,46 @@ export const valuesFromTransaction = (t: Transaction): TransactionFormValues => 
   description: t.description,
   amount: t.amount,
   transaction_date: t.transaction_date.slice(0, 10),
+  vehicle_id: t.fuel?.vehicle_id ?? "",
+  liters: t.fuel ? String(Number(t.fuel.liters)) : "",
+  is_full: t.fuel?.is_full ?? true,
+  trip_km: t.fuel?.trip_km == null ? "" : String(Number(t.fuel.trip_km)),
+  previous_trip_km: "",
 });
 
+const isKm = (s: string) => s !== "" && Number.isFinite(Number(s)) && Number(s) >= 0;
+
 // Returns an error message, or null when valid.
-export const validateTransactionForm = (
-  v: TransactionFormValues
-): string | null => {
+export const validateTransactionForm = (v: TransactionFormValues, fuel: FuelFormView): string | null => {
   if (v.category_id === "") return "Please select a category";
   if (!v.amount || Number(v.amount) <= 0) return "Please enter a valid amount";
+
+  if (fuel.isFuel) {
+    if (fuel.noVehicles) return "Add a car on the Vehicles page first";
+    if (fuel.vehicleId === "") return "Please pick a car";
+    if (!v.liters || !(Number(v.liters) > 0)) return "Please enter the liters";
+    if (fuel.previousKmLabel && v.previous_trip_km !== "" && !isKm(v.previous_trip_km)) {
+      return "Km since the last fill must be 0 or more";
+    }
+    if (fuel.showTripKm && v.trip_km !== "" && !isKm(v.trip_km)) return "Km must be 0 or more";
+  }
   return null;
 };
 
-export const toTransactionPayload = (
-  v: TransactionFormValues
-): AddUserTransactionsDto => ({
+const toFuelPayload = (v: TransactionFormValues, fuel: FuelFormView): FuelPayload => ({
+  vehicle_id: Number(fuel.vehicleId),
+  liters: Number(v.liters),
+  is_full: v.is_full,
+  // On edit an empty field clears the km; on add it's filled in at the next fill.
+  trip_km: fuel.showTripKm ? (v.trip_km === "" ? null : Number(v.trip_km)) : undefined,
+  previous_trip_km:
+    fuel.previousKmLabel && v.previous_trip_km !== "" ? Number(v.previous_trip_km) : undefined,
+});
+
+export const toTransactionPayload = (v: TransactionFormValues, fuel: FuelFormView): AddUserTransactionsDto => ({
   category_id: Number(v.category_id),
   description: v.description,
   amount: Number(v.amount),
   transaction_date: v.transaction_date,
+  fuel: fuel.isFuel ? toFuelPayload(v, fuel) : undefined,
 });

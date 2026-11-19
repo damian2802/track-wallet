@@ -10,7 +10,7 @@ interface TransactionTableProps {
   editingId: string | null;
   rowProps: SharedRowProps;
   onStartEdit: (transaction: TransactionView) => void;
-  onDelete: (transactionId: string) => void;
+  onDelete: (transaction: TransactionView) => void;
 }
 
 export default function TransactionTable({
@@ -51,7 +51,7 @@ export default function TransactionTable({
             transaction={t}
             isEditing={editingId === t.transaction_id}
             onStartEdit={() => onStartEdit(t)}
-            onDelete={() => onDelete(t.transaction_id)}
+            onDelete={() => onDelete(t)}
           />
         ))}
       </tbody>

@@ -1,23 +1,34 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import type { Transaction } from "@project/shared-types";
+import type { Transaction, Vehicle } from "@project/shared-types";
 import { addUserTransactions } from "../api/transactionsApi";
 import { emptyTransactionForm, toTransactionPayload, validateTransactionForm } from "../utils/transactionForm";
+import { fuelFormView } from "../utils/fuelForm";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 
-export function useAddTransaction(placeTransaction: (saved: Transaction) => void) {
+export function useAddTransaction(
+  placeTransaction: (saved: Transaction) => void,
+  setFuelTripKm: (transactionId: string, tripKm: number) => void,
+  loadVehicles: () => void,
+  fuelCategoryId: string | null,
+  vehicles: Vehicle[]
+) {
   const [addForm, setAddForm] = useState(emptyTransactionForm);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const fuel = fuelFormView(addForm, fuelCategoryId, vehicles, null, false);
+
   const handleAddFormChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setAddForm((prev) => ({ ...prev, [name]: value }));
+    const isCheckbox = e.target instanceof HTMLInputElement && e.target.type === "checkbox";
+    const next = isCheckbox ? (e.target as HTMLInputElement).checked : value;
+    setAddForm((prev) => ({ ...prev, [name]: next }));
   };
 
   const handleAddTransaction = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const validationError = validateTransactionForm(addForm);
+    const validationError = validateTransactionForm(addForm, fuel);
     if (validationError) {
       setError(validationError);
       return;
@@ -26,8 +37,13 @@ export function useAddTransaction(placeTransaction: (saved: Transaction) => void
     setIsSaving(true);
     setError("");
     try {
-      const created = await addUserTransactions(toTransactionPayload(addForm));
+      const payload = toTransactionPayload(addForm, fuel);
+      const created = await addUserTransactions(payload);
       placeTransaction(created);
+      if (payload.fuel?.previous_trip_km !== undefined && fuel.previousFillId) {
+        setFuelTripKm(fuel.previousFillId, payload.fuel.previous_trip_km);
+      }
+      if (payload.fuel) loadVehicles();
       setAddForm(emptyTransactionForm());
     } catch (err) {
       setError(getErrorMessage(err, "Failed to add transaction"));
@@ -36,5 +52,5 @@ export function useAddTransaction(placeTransaction: (saved: Transaction) => void
     }
   };
 
-  return { addForm, isSaving, error, handleAddFormChange, handleAddTransaction };
+  return { addForm, fuel, isSaving, error, handleAddFormChange, handleAddTransaction };
 }

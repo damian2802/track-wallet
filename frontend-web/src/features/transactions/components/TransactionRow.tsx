@@ -1,9 +1,11 @@
 import type { ChangeEvent } from "react";
 import type { Category } from "@project/shared-types";
 import type { TransactionFormValues } from "../utils/transactionForm";
+import type { FuelFormView } from "../utils/fuelForm";
 import type { TransactionView } from "../utils/transactionView";
 import type { CategoryGroup } from "../../../shared/utils/categoryTypes";
 import CategoryOptions from "./CategoryOptions";
+import FuelFields from "./FuelFields";
 import "../styles/TransactionRow.css";
 
 export interface TransactionRowProps {
@@ -11,6 +13,7 @@ export interface TransactionRowProps {
   categoryGroups: CategoryGroup<Category>[];
   isEditing: boolean;
   values: TransactionFormValues;
+  fuel: FuelFormView;
   isSaving: boolean;
   isDeleting: boolean;
   onStartEdit: () => void;
@@ -25,6 +28,7 @@ export default function TransactionRow({
   categoryGroups,
   isEditing,
   values,
+  fuel,
   isSaving,
   isDeleting,
   onStartEdit,
@@ -44,7 +48,10 @@ export default function TransactionRow({
       <tr>
         <td {...clickable}>{t.dateLabel}</td>
         <td {...clickable}>{t.categoryLabel}</td>
-        <td {...clickable}>{t.descriptionLabel}</td>
+        <td {...clickable}>
+          {t.descriptionLabel}
+          {t.fuelLabel && <div className="small text-muted">{t.fuelLabel}</div>}
+        </td>
         <td {...clickable} className={`${clickable.className} text-end ${t.amountClass}`}>
           {t.amountLabel}
         </td>
@@ -58,58 +65,69 @@ export default function TransactionRow({
   }
 
   return (
-    <tr>
-      <td>
-        <input
-          type="date"
-          className="form-control form-control-sm"
-          name="transaction_date"
-          value={values.transaction_date}
-          onChange={onChange}
-        />
-      </td>
-      <td>
-        <select
-          className="form-select form-select-sm"
-          name="category_id"
-          value={values.category_id}
-          onChange={onChange}
-        >
-          <CategoryOptions groups={categoryGroups} />
-        </select>
-      </td>
-      <td>
-        <input
-          type="text"
-          className="form-control form-control-sm"
-          name="description"
-          value={values.description}
-          onChange={onChange}
-        />
-      </td>
-      <td>
-        <input
-          type="number"
-          step="0.01"
-          min="0"
-          className="form-control form-control-sm text-end"
-          name="amount"
-          value={values.amount}
-          onChange={onChange}
-        />
-      </td>
-      <td className="text-end text-nowrap">
-        <button className="btn btn-sm btn-success me-2" onClick={onSave} disabled={isSaving}>
-          {isSaving ? "Saving…" : "Save"}
-        </button>
-        <button
-          className="btn btn-sm btn-outline-secondary"
-          onClick={onCancel}
-          disabled={isSaving}
-        >
-          Cancel
-        </button>
-      </td>
-    </tr>
+    <>
+      <tr>
+        <td>
+          <input
+            type="date"
+            className="form-control form-control-sm"
+            name="transaction_date"
+            value={values.transaction_date}
+            onChange={onChange}
+          />
+        </td>
+        <td>
+          <select
+            className="form-select form-select-sm"
+            name="category_id"
+            value={values.category_id}
+            onChange={onChange}
+          >
+            <CategoryOptions groups={categoryGroups} />
+          </select>
+        </td>
+        <td>
+          <input
+            type="text"
+            className="form-control form-control-sm"
+            name="description"
+            value={values.description}
+            onChange={onChange}
+          />
+        </td>
+        <td>
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            className="form-control form-control-sm text-end"
+            name="amount"
+            value={values.amount}
+            onChange={onChange}
+          />
+        </td>
+        <td className="text-end text-nowrap">
+          <button className="btn btn-sm btn-success me-2" onClick={onSave} disabled={isSaving}>
+            {isSaving ? "Saving…" : "Save"}
+          </button>
+          <button
+            className="btn btn-sm btn-outline-secondary"
+            onClick={onCancel}
+            disabled={isSaving}
+          >
+            Cancel
+          </button>
+        </td>
+      </tr>
+      {fuel.isFuel && (
+        <tr>
+          <td colSpan={5}>
+            <div className="row g-2 align-items-end">
+              <FuelFields fuel={fuel} values={values} small onChange={onChange} />
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
