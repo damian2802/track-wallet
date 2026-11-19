@@ -7,7 +7,6 @@ import {
   CategoryType,
   DeleteCategoryDto,
   DeleteCategoryResponse,
-  GetUserCategories,
   UpdateCategoryDto,
 } from "@project/shared-types";
 
@@ -34,9 +33,6 @@ export const assertUserCategory = async (user_id: string, category_id: number) =
   }
 };
 
-// Older list shape, kept for GET /api/transactions/categories.
-export const getUserCategoryList = async (user_id: string): Promise<GetUserCategories[]> =>
-  repo.getUserCategoryList(user_id);
 
 export const getCategories = async (user_id: string): Promise<Category[]> =>
   repo.getCategories(user_id);

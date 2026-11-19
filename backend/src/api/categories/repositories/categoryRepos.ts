@@ -1,6 +1,6 @@
 // backend\src\api\categories\repositories\categoryRepos.ts
 import { getPool } from "../../../db/connection.js";
-import { AddCategoryDto, Category, CategoryType, GetUserCategories, UpdateCategoryDto } from "@project/shared-types";
+import { AddCategoryDto, Category, CategoryType, UpdateCategoryDto } from "@project/shared-types";
 
 // Inserts the default categories for a new user (default_value = TRUE).
 export const insertCategories = async (
@@ -21,18 +21,6 @@ export const insertCategories = async (
      RETURNING id`,
     params
   );
-
-  return result.rows;
-};
-
-// Shape of the older GET /api/transactions/categories (no transaction_count).
-export const getUserCategoryList = async (user_id: string): Promise<GetUserCategories[]> => {
-  const result = await getPool().query(`
-    SELECT id, category_name, category_type, default_value
-    FROM categories
-    WHERE user_id = $1
-    ORDER BY category_name, id`,
-  [user_id]);
 
   return result.rows;
 };

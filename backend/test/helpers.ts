@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import type { Category, CategoryType, GetUserCategories, Transaction } from "@project/shared-types";
+import type { Category, CategoryType, Transaction } from "@project/shared-types";
 import app from "../src/app.js";
 
 export { app };
@@ -11,7 +11,7 @@ const TEST_PASSWORD = "Passw0rd123";
 export interface TestUser {
   token: string;
   email: string;
-  categories: GetUserCategories[];
+  categories: Category[];
   /** The default "Salary" category. */
   incomeCategoryId: string;
   /** The default "Food & Drinks" category. */
@@ -40,8 +40,8 @@ export async function createUser(name = "Test User"): Promise<TestUser> {
   const token = signUp.headers["set-auth-token"];
   if (!token) throw new Error("sign-up response had no set-auth-token header");
 
-  const res = await request(app).get("/api/transactions/categories").set(authHeader({ token }));
-  const categories = res.body as GetUserCategories[];
+  const res = await request(app).get("/api/categories").set(authHeader({ token }));
+  const categories = res.body as Category[];
 
   const income = categories.find((c) => c.category_name === "Salary");
   const expense = categories.find((c) => c.category_name === "Food & Drinks");

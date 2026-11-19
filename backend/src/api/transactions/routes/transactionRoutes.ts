@@ -10,7 +10,5 @@ router.post("/data", requireAuth, controller.addUserTransactions);
 router.put("/data/:id", requireAuth, controller.updateUserTransactions);
 router.delete("/data/:id", requireAuth, controller.deleteUserTransactions);
 
-router.get("/categories", requireAuth, controller.getUserCategories);
-
 
 export default router;

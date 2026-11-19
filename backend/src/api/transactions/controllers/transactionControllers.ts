@@ -65,22 +65,6 @@ export const getUserTransactions = async (req: Request, res: Response) => {
 };
 
 
-export const getUserCategories = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
-
-  try {
-    const result = await service.getUserCategories(user_id);
-    res.status(200).json(result);
-  } catch (err) {
-    return sendError(res, err, "getUserCategories", "Failed to get categories");
-  }
-};
-
-
 export const addUserTransactions = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
   const { category_id, description, amount, transaction_date } = req.body ?? {};
