@@ -2,3 +2,9 @@
   width: 100%;
   max-width: 420px;
 }
+
+.auth-layout__logo {
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+}

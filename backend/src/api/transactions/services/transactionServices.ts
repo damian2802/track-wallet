@@ -5,7 +5,6 @@ import { HttpError } from "../../../utils/httpError.js";
 import {
   AddUserTransactionsDto,
   DeleteUserTransactionsResponse,
-  GetUserCategories,
   GetUserTransactionsDto,
   GetUserTransactionsResponse,
   Transaction,
@@ -30,10 +29,6 @@ export const addUserTransactions = async (user_id: string, dto: AddUserTransacti
 
   return getUserTransactionById(user_id, saved.id);
 };
-
-// Kept for GET /api/transactions/categories until web and mobile use /api/categories.
-export const getUserCategories = async (user_id: string): Promise<GetUserCategories[]> =>
-  categoryService.getUserCategoryList(user_id);
 
 export const updateUserTransactions = async (user_id: string, dto: UpdateUserTransactionsDto): Promise<Transaction> => {
   if (dto.category_id !== undefined) {

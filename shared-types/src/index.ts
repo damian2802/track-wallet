@@ -16,14 +16,6 @@ export interface AddUserTransactionsDto {
   transaction_date: string;
 }
 
-// Row returned by GET /api/transactions/categories.
-export interface GetUserCategories {
-  id: string;
-  category_name: string;
-  category_type: CategoryType;
-  default_value: boolean;
-}
-
 export interface UpdateUserTransactionsDto {
    id: number;
    category_id?: number;
