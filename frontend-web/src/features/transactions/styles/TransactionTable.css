@@ -1,0 +1,19 @@
+/* Fixed column widths matching the add form below the table. */
+.transaction-table {
+  table-layout: fixed;
+}
+
+.transaction-table td {
+  overflow-wrap: anywhere;
+}
+
+.transaction-table__col--date,
+.transaction-table__col--amount,
+.transaction-table__col--actions {
+  width: 16.667%;
+}
+
+.transaction-table__col--category,
+.transaction-table__col--description {
+  width: 25%;
+}

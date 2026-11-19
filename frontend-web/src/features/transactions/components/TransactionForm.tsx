@@ -25,6 +25,17 @@ export default function TransactionForm({
 }: Props) {
   return (
     <form className="row g-2 align-items-end" onSubmit={onSubmit}>
+      <div className="col-md-2">
+        <label className="form-label">Date</label>
+        <input
+          type="date"
+          className="form-control"
+          name="transaction_date"
+          value={values.transaction_date}
+          onChange={onChange}
+        />
+      </div>
+
       <div className="col-md-3">
         <label className="form-label">Category</label>
         <select
@@ -52,25 +63,14 @@ export default function TransactionForm({
       </div>
 
       <div className="col-md-2">
-        <label className="form-label">Amount (RM)</label>
+        <label className="form-label d-block text-end">Amount (RM)</label>
         <input
           type="number"
           step="0.01"
           min="0"
-          className="form-control"
+          className="form-control text-end"
           name="amount"
           value={values.amount}
-          onChange={onChange}
-        />
-      </div>
-
-      <div className="col-md-2">
-        <label className="form-label">Date</label>
-        <input
-          type="date"
-          className="form-control"
-          name="transaction_date"
-          value={values.transaction_date}
           onChange={onChange}
         />
       </div>
