@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/widget/app_logo.dart';
 import '../../../shared/widget/submit_button.dart';
 import '../provider/login_form_provider.dart';
 
@@ -48,8 +49,7 @@ class LoginScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.account_balance_wallet,
-                        size: 64, color: Theme.of(context).colorScheme.primary),
+                    const AppLogo(),
                     const SizedBox(height: 24),
                     Text(
                       'Welcome Back',

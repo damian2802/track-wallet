@@ -2,3 +2,8 @@
   width: 240px;
   min-height: 100vh;
 }
+
+.sidebar__logo {
+  width: 32px;
+  height: 32px;
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widget/app_logo.dart';
 import '../../../shared/widget/submit_button.dart';
 
 /// Pure sign-up form. Controllers and validators come in from the provider.
@@ -44,7 +45,7 @@ class RegisterForm extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.account_balance_wallet, size: 64, color: theme.colorScheme.primary),
+          const AppLogo(),
           const SizedBox(height: 24),
           Text('Create Account', textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
           const SizedBox(height: 8),
