@@ -23,6 +23,7 @@ describe("POST /api/categories", () => {
       category_name: "Side hustle",
       category_type: type,
       default_value: false,
+      category_key: null,
       transaction_count: 0,
     });
   });

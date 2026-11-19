@@ -28,6 +28,7 @@ describe("POST /api/transactions/data", () => {
       transaction_date: expect.stringMatching(/^2026-11-09/),
       category_name: "Food & Drinks",
       category_type: "EXPENSE",
+      fuel: null,
     });
 
     const list = await request(app).get("/api/transactions/data").set(authHeader(user));
