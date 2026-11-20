@@ -5,6 +5,7 @@ import '../../../shared/widget/error_retry.dart';
 import '../../../shared/widget/loading_indicator.dart';
 import '../provider/transaction_form_provider.dart';
 import '../widget/fuel_fields.dart';
+import '../widget/saving_fields.dart';
 import '../widget/transaction_form.dart';
 
 /// Bottom-sheet content for adding/editing a transaction. Reads its own scoped
@@ -63,6 +64,17 @@ class TransactionFormSheet extends StatelessWidget {
               showTripKm: form.showTripKm,
               tripKmController: form.tripKmController,
               kmValidator: form.validateKm,
+              isSubmitting: form.isSubmitting,
+            )
+          : null,
+      savingFields: form.isSaving
+          ? SavingFields(
+              isWithdrawal: form.isWithdrawal,
+              onIsWithdrawalChanged: form.setIsWithdrawal,
+              accountOptions: form.accountOptions,
+              accountId: form.accountId,
+              onAccountChanged: form.setAccountId,
+              noAccounts: form.noAccounts,
               isSubmitting: form.isSubmitting,
             )
           : null,

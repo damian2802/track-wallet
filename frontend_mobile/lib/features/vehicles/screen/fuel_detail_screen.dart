@@ -7,7 +7,7 @@ import '../../../shared/widget/loading_indicator.dart';
 import '../../../shared/widget/month_filter.dart';
 import '../provider/fuel_detail_provider.dart';
 import '../widget/fuel_log_tile.dart';
-import '../widget/fuel_stats_grid.dart';
+import '../../../shared/widget/stat_grid.dart';
 
 /// A car's fuel stats (with the month filter) and its fills, newest first.
 /// For "All cars" only the combined stats are shown.
@@ -42,7 +42,7 @@ class FuelDetailScreen extends StatelessWidget {
               else if (detail.statsError != null)
                 ErrorRetry(message: detail.statsError!, onRetry: detail.loadStats)
               else
-                FuelStatsGrid(items: detail.statItems),
+                StatGrid(items: detail.statItems),
               if (!detail.isAllCars) ...[
                 const SizedBox(height: 24),
                 Text('Fills', style: Theme.of(context).textTheme.titleMedium),

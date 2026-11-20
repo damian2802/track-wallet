@@ -5,6 +5,7 @@ import '../../../shared/utils/format.dart';
 import '../api/transaction_api.dart';
 import '../../categories/model/category.dart';
 import '../../categories/utils/category_view.dart';
+import '../../saving_accounts/model/saving_account.dart';
 import '../../vehicles/model/vehicle.dart';
 import '../model/transaction.dart';
 
@@ -29,6 +30,8 @@ class TransactionFormProvider extends ChangeNotifier {
     _isFull = fuel?.isFull ?? true; // usually filled to full
     litersController.text = fuel == null ? '' : formatNumber(fuel.liters);
     tripKmController.text = fuel?.tripKm == null ? '' : formatNumber(fuel!.tripKm!);
+    _accountId = existing?.saving?.accountId;
+    _isWithdrawal = existing?.saving?.isWithdrawal ?? false;
   }
 
   final Transaction? existing;
@@ -48,6 +51,9 @@ class TransactionFormProvider extends ChangeNotifier {
 
   List<Category> _categories = [];
   List<Vehicle> _vehicles = [];
+  List<SavingAccount> _accounts = [];
+  int? _accountId;
+  late bool _isWithdrawal;
   bool _isLoadingCategories = false;
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -116,14 +122,33 @@ class TransactionFormProvider extends ChangeNotifier {
   /// "Km on this fill" is only edited on an existing fill.
   bool get showTripKm => isEditing;
 
+  // ---- saving ----
+
+  /// A SAVING category is picked: Deposit/Withdraw and the Account picker show.
+  bool get isSaving => _categories.any((c) => c.id == _categoryId && c.isSaving);
+  bool get isWithdrawal => _isWithdrawal;
+  int? get accountId => _accountId;
+
+  // Active accounts, plus the edited saving's own account even when it's archived.
+  List<SavingAccount> get _pickableAccounts =>
+      [for (final a in _accounts) if (!a.archived || a.id == existing?.saving?.accountId) a];
+
+  List<({int? id, String label})> get accountOptions => [
+        (id: null, label: 'None'),
+        for (final a in _pickableAccounts) (id: a.id, label: a.archived ? '${a.name} (archived)' : a.name),
+      ];
+
+  bool get noAccounts => _pickableAccounts.isEmpty;
+
   Future<void> loadCategories() async {
     _isLoadingCategories = true;
     _errorMessage = null;
     notifyListeners();
     try {
-      final results = await Future.wait([_api.getCategories(), _api.getVehicles()]);
+      final results = await Future.wait([_api.getCategories(), _api.getVehicles(), _api.getSavingAccounts()]);
       _categories = results[0] as List<Category>;
       _vehicles = results[1] as List<Vehicle>;
+      _accounts = results[2] as List<SavingAccount>;
       // Keep the prefilled category only if it still exists, else pick the first.
       if (!_categories.any((c) => c.id == _categoryId)) {
         _categoryId = _categories.isNotEmpty ? _categories.first.id : null;
@@ -148,6 +173,16 @@ class TransactionFormProvider extends ChangeNotifier {
 
   void setIsFull(bool? value) {
     _isFull = value ?? true;
+    notifyListeners();
+  }
+
+  void setAccountId(int? id) {
+    _accountId = id;
+    notifyListeners();
+  }
+
+  void setIsWithdrawal(bool value) {
+    _isWithdrawal = value;
     notifyListeners();
   }
 
@@ -195,6 +230,11 @@ class TransactionFormProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    if (isSaving && _isWithdrawal && _accountId == null) {
+      _errorMessage = 'Pick the account the money came out of.';
+      notifyListeners();
+      return false;
+    }
 
     // Read before the await: the car's last fill changes once this one is saved.
     final previousFill = _lastFillWithoutKm;
@@ -219,6 +259,7 @@ class TransactionFormProvider extends ChangeNotifier {
                 previousTripKm: previousTripKm,
               )
             : null,
+        saving: isSaving ? SavingPayload(accountId: _accountId, isWithdrawal: _isWithdrawal) : null,
       );
       if (isEditing) {
         onUpdated(await _api.updateTransaction(existing!.id, payload));

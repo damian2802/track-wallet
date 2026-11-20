@@ -5,8 +5,11 @@ import '../../../shared/widget/error_retry.dart';
 import '../../../shared/widget/loading_indicator.dart';
 import '../../authentication/provider/auth_provider.dart';
 import '../provider/dashboard_provider.dart';
+import '../widget/account_summary_list.dart';
+import '../widget/dashboard_section.dart';
 import '../widget/dashboard_summary.dart';
 import '../../../shared/widget/month_filter.dart';
+import '../../../shared/widget/stat_grid.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -59,6 +62,37 @@ class DashboardScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             _summary(context, dashboard),
+            if (dashboard.sectionsError != null) ...[
+              const SizedBox(height: 16),
+              Text(dashboard.sectionsError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ],
+            if (dashboard.hasAccounts) ...[
+              const SizedBox(height: 32),
+              DashboardSection(
+                title: 'Accounts',
+                note: 'Values are always up to today',
+                actionLabel: 'All accounts',
+                onAction: () => Navigator.pushNamed(context, '/accounts'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    StatGrid(items: dashboard.accountTotalItems),
+                    const SizedBox(height: 8),
+                    AccountSummaryList(rows: dashboard.accountRows),
+                  ],
+                ),
+              ),
+            ],
+            if (dashboard.hasVehicles) ...[
+              const SizedBox(height: 32),
+              DashboardSection(
+                title: 'Vehicles',
+                note: dashboard.fuelNote,
+                actionLabel: 'Per car',
+                onAction: () => Navigator.pushNamed(context, '/vehicles'),
+                child: StatGrid(items: dashboard.fuelItems),
+              ),
+            ],
             const SizedBox(height: 32),
             Card(
               child: ListTile(
@@ -85,6 +119,15 @@ class DashboardScreen extends StatelessWidget {
                 subtitle: const Text('Your cars, fuel economy and cost per km'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.pushNamed(context, '/vehicles'),
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.savings),
+                title: const Text('Accounts'),
+                subtitle: const Text('ASNB, Moomoo, BSN: what you put in and what it is worth'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pushNamed(context, '/accounts'),
               ),
             ),
           ],
@@ -120,6 +163,7 @@ class DashboardScreen extends StatelessWidget {
       expenseLabel: dashboard.expenseLabel,
       savingLabel: dashboard.savingLabel,
       balanceLabel: dashboard.balanceLabel,
+      netWorthLabel: dashboard.netWorthLabel,
     );
   }
 }

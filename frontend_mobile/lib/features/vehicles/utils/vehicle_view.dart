@@ -1,4 +1,5 @@
 import '../../../shared/utils/format.dart';
+import '../../../shared/widget/stat_grid.dart';
 import '../model/vehicle.dart';
 
 const _dash = '—';
@@ -24,9 +25,6 @@ List<Vehicle> sortVehicles(List<Vehicle> vehicles) => [...vehicles]..sort((a, b)
     final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
     return byName != 0 ? byName : a.id.compareTo(b.id);
   });
-
-/// One stat card, ready to render.
-typedef StatItem = ({String title, String value, String hint});
 
 /// Stat cards for one car (pass whether its tank size is known) or all cars.
 List<StatItem> fuelStatItems(FuelStats s, {required bool isAllCars, required bool tankKnown}) => [

@@ -35,6 +35,23 @@ class FuelInfo {
       );
 }
 
+/// `saving` on a transaction (SavingInfo in shared-types). Set for every
+/// transaction in a SAVING category.
+class SavingInfo {
+  const SavingInfo({required this.accountId, required this.accountName, required this.isWithdrawal});
+
+  /// Null when the saving isn't linked to an account.
+  final int? accountId;
+  final String? accountName;
+  final bool isWithdrawal;
+
+  factory SavingInfo.fromJson(Map<String, dynamic> json) => SavingInfo(
+        accountId: json['account_id'] == null ? null : int.parse(json['account_id'].toString()),
+        accountName: json['account_name'] as String?,
+        isWithdrawal: json['is_withdrawal'] as bool? ?? false,
+      );
+}
+
 class Transaction {
   const Transaction({
     required this.id,
@@ -45,6 +62,7 @@ class Transaction {
     required this.categoryName,
     required this.categoryType,
     required this.fuel,
+    required this.saving,
   });
 
   final int id;
@@ -58,7 +76,11 @@ class Transaction {
   /// Set only for fuel transactions.
   final FuelInfo? fuel;
 
+  /// Set only for transactions in a SAVING category.
+  final SavingInfo? saving;
+
   bool get isIncome => categoryType == 'INCOME';
+  bool get isWithdrawal => saving?.isWithdrawal ?? false;
   CategoryKind get kind => categoryKindOf(categoryType);
 
   Transaction copyWithFuel(FuelInfo? fuel) => Transaction(
@@ -70,10 +92,12 @@ class Transaction {
         categoryName: categoryName,
         categoryType: categoryType,
         fuel: fuel,
+        saving: saving,
       );
 
   factory Transaction.fromJson(Map<String, dynamic> json) {
     final fuel = json['fuel'];
+    final saving = json['saving'];
     return Transaction(
       id: int.parse((json['transaction_id'] ?? json['id']).toString()),
       categoryId: int.parse(json['category_id'].toString()),
@@ -83,8 +107,20 @@ class Transaction {
       categoryName: json['category_name'] as String?,
       categoryType: json['category_type'] as String?,
       fuel: fuel == null ? null : FuelInfo.fromJson(fuel as Map<String, dynamic>),
+      saving: saving == null ? null : SavingInfo.fromJson(saving as Map<String, dynamic>),
     );
   }
+}
+
+/// `saving` in a create/update request (SavingPayload in shared-types).
+class SavingPayload {
+  const SavingPayload({required this.accountId, required this.isWithdrawal});
+
+  /// Null = not linked to an account (a withdrawal needs one).
+  final int? accountId;
+  final bool isWithdrawal;
+
+  Map<String, dynamic> toJson() => {'account_id': accountId, 'is_withdrawal': isWithdrawal};
 }
 
 /// `fuel` in a create/update request (FuelPayload in shared-types).
@@ -126,6 +162,7 @@ class TransactionPayload {
     required this.amount,
     required this.date,
     this.fuel,
+    this.saving,
   });
 
   final int categoryId;
@@ -133,6 +170,7 @@ class TransactionPayload {
   final double amount;
   final DateTime date;
   final FuelPayload? fuel;
+  final SavingPayload? saving;
 
   Map<String, dynamic> toJson() => {
         'category_id': categoryId,
@@ -140,6 +178,7 @@ class TransactionPayload {
         'amount': amount,
         'transaction_date': toApiDate(date),
         if (fuel != null) 'fuel': fuel!.toJson(),
+        if (saving != null) 'saving': saving!.toJson(),
       };
 }
 
