@@ -7,6 +7,8 @@ export interface GetUserTransactionsDto {
   last_id?: number;
   last_transaction_date?: string;
   limit: number;
+  /** Only the deposits/withdrawals linked to this saving account. */
+  saving_account_id?: number;
 }
 
 export interface AddUserTransactionsDto {
@@ -16,6 +18,8 @@ export interface AddUserTransactionsDto {
   transaction_date: string;
   /** Required when the category is the Fuel category, rejected otherwise. */
   fuel?: FuelPayload;
+  /** Only for SAVING categories; without it a saving is an unlinked deposit. */
+  saving?: SavingPayload;
 }
 
 export interface UpdateUserTransactionsDto {
@@ -30,6 +34,11 @@ export interface UpdateUserTransactionsDto {
     * deletes its fuel details.
     */
    fuel?: FuelPayload;
+   /**
+    * Only for SAVING categories. Omit it to keep the saved account and
+    * direction. Moving a transaction away from a SAVING category clears them.
+    */
+   saving?: SavingPayload;
 }
 
 // Row returned by GET /api/transactions/data (transactions joined with
@@ -46,6 +55,8 @@ export interface Transaction {
   category_type: CategoryType | null;
   /** Set only for fuel transactions (category key FUEL). */
   fuel: FuelInfo | null;
+  /** Set for every transaction in a SAVING category, null otherwise. */
+  saving: SavingInfo | null;
 }
 
 // nextCursor in the response. last_id is the BIGINT id, sent back as a string.
@@ -117,12 +128,18 @@ export interface DeleteCategoryResponse {
 // ---- dashboard ----
 
 // Response for GET /api/dashboard (optional ?month=YYYY-MM-DD).
+// total_saving = deposits - withdrawals (negative in a month with more out than in).
 // total_balance = total_income - total_expense - total_saving.
 export interface GetDashboardDataResponse {
   total_income: number;
   total_expense: number;
   total_saving: number;
   total_balance: number;
+  /**
+   * All-time balance + current value of the active saving accounts. Always
+   * all time, even when a month is asked for.
+   */
+  net_worth: number;
 }
 
 // ---- vehicles & fuel ----
@@ -241,4 +258,105 @@ export interface FuelStats {
   last_rm_per_l: number | null;
   /** tank_capacity_l x last_rm_per_l; null without a tank size, and for all cars. */
   full_tank_cost: number | null;
+}
+
+// ---- saving accounts ----
+
+export const SAVING_ACCOUNT_TYPES = ["SAVINGS", "INVESTMENT"] as const;
+export type SavingAccountType = typeof SAVING_ACCOUNT_TYPES[number];
+
+export const SAVING_ACCOUNT_NAME_MAX_LENGTH = 50;
+
+// Row returned by GET /api/saving-accounts, and by create/update.
+// contributed = deposits - withdrawals (all time). current_value = the latest
+// valuation plus deposits/withdrawals dated after it, or contributed when the
+// account has no valuation yet. gain = current_value - contributed.
+export interface SavingAccount {
+  id: string;
+  name: string;
+  account_type: SavingAccountType;
+  archived: boolean;
+  transaction_count: number;
+  contributed: number;
+  current_value: number;
+  gain: number;
+  /** gain / contributed in %, null when contributed is 0 or less. */
+  gain_pct: number | null;
+  /** Date (YYYY-MM-DD) of the latest valuation, null without one. */
+  last_valued_at: string | null;
+}
+
+export interface AddSavingAccountDto {
+  name: string;
+  account_type: SavingAccountType;
+}
+
+export interface UpdateSavingAccountDto {
+  id: number;
+  name?: string;
+  account_type?: SavingAccountType;
+  archived?: boolean;
+}
+
+// Response for DELETE /api/saving-accounts/:id (only accounts with no transactions).
+export interface DeleteSavingAccountResponse {
+  account_id: string;
+}
+
+// `saving` in a create/update transaction request.
+export interface SavingPayload {
+  /** null = not linked to an account (a withdrawal needs one). */
+  account_id: number | null;
+  is_withdrawal: boolean;
+}
+
+// `saving` on a Transaction.
+export interface SavingInfo {
+  account_id: string | null;
+  account_name: string | null;
+  is_withdrawal: boolean;
+}
+
+// A value typed in for an account. valuation_date is YYYY-MM-DD.
+export interface AccountValuation {
+  id: string;
+  account_id: string;
+  valuation_date: string;
+  value: string;
+}
+
+export interface AddAccountValuationDto {
+  account_id: number;
+  valuation_date: string;
+  value: number;
+}
+
+// GET /api/saving-accounts/:id/valuations, newest first.
+export interface GetAccountValuationsDto {
+  limit: number;
+  last_id?: number;
+  last_valuation_date?: string;
+}
+
+export interface ValuationCursor {
+  last_id: string;
+  last_valuation_date: string;
+}
+
+export interface GetAccountValuationsResponse {
+  rows: AccountValuation[];
+  nextCursor: ValuationCursor | null;
+}
+
+// POST /api/saving-accounts/:id/valuations: the new valuation and the account
+// with its updated numbers.
+export interface AddAccountValuationResponse {
+  valuation: AccountValuation;
+  account: SavingAccount;
+}
+
+// DELETE /api/saving-accounts/:id/valuations/:valuationId.
+export interface DeleteAccountValuationResponse {
+  valuation_id: string;
+  account: SavingAccount;
 }

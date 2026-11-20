@@ -6,6 +6,7 @@ import {
   AddUserTransactionsDto,
   FuelPayload,
   GetUserTransactionsDto,
+  SavingPayload,
   TRIP_KM_MAX,
   UpdateUserTransactionsDto,
 } from "@project/shared-types";
@@ -63,6 +64,22 @@ const parseFuel = (raw: unknown): { value: FuelPayload | undefined } | { error: 
   };
 };
 
+// Validates the optional `saving` object and builds a SavingPayload field by field.
+const parseSaving = (raw: unknown): { value: SavingPayload | undefined } | { error: string } => {
+  if (raw === undefined) return { value: undefined };
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return { error: "Invalid account details" };
+
+  const { account_id, is_withdrawal } = raw as Record<string, unknown>;
+
+  if (account_id !== null && (typeof account_id !== "number" || !isPositiveInt(account_id))) {
+    return { error: "Invalid account" };
+  }
+  if (typeof is_withdrawal !== "boolean") return { error: "is_withdrawal must be true or false" };
+  if (is_withdrawal && account_id === null) return { error: "Pick the account the money came out of" };
+
+  return { value: { account_id, is_withdrawal } };
+};
+
 const sendError = (res: Response, err: unknown, fn: string, message: string) => {
   if (err instanceof HttpError) {
     return res.status(err.statusCode).json({ message: err.message });
@@ -74,7 +91,7 @@ const sendError = (res: Response, err: unknown, fn: string, message: string) => 
 
 export const getUserTransactions = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
-  const { limit: rawLimit, last_id: rawLastId, last_transaction_date } = req.query;
+  const { limit: rawLimit, last_id: rawLastId, last_transaction_date, saving_account_id: rawAccountId } = req.query;
 
   if (!user_id) {
     return res.status(400).json({ message: "Session error, retry again" });
@@ -83,6 +100,11 @@ export const getUserTransactions = async (req: Request, res: Response) => {
   const limit = rawLimit === undefined ? DEFAULT_LIMIT : Number(rawLimit);
   if (!isPositiveInt(limit)) {
     return res.status(400).json({ message: "Invalid limit" });
+  }
+
+  const saving_account_id = rawAccountId === undefined ? undefined : Number(rawAccountId);
+  if (saving_account_id !== undefined && !isPositiveInt(saving_account_id)) {
+    return res.status(400).json({ message: "Invalid saving_account_id" });
   }
 
   if ((rawLastId === undefined) !== (last_transaction_date === undefined)) {
@@ -101,6 +123,7 @@ export const getUserTransactions = async (req: Request, res: Response) => {
     last_id,
     last_transaction_date: last_transaction_date as string | undefined,
     limit: Math.min(limit, MAX_LIMIT),
+    saving_account_id,
   };
 
   try {
@@ -114,7 +137,7 @@ export const getUserTransactions = async (req: Request, res: Response) => {
 
 export const addUserTransactions = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
-  const { category_id, description, amount, transaction_date, fuel } = req.body ?? {};
+  const { category_id, description, amount, transaction_date, fuel, saving } = req.body ?? {};
 
   if (!user_id) {
     return res.status(400).json({ message: "Session error, retry again" });
@@ -136,6 +159,10 @@ export const addUserTransactions = async (req: Request, res: Response) => {
   if ("error" in parsedFuel) {
     return res.status(400).json({ message: parsedFuel.error });
   }
+  const parsedSaving = parseSaving(saving);
+  if ("error" in parsedSaving) {
+    return res.status(400).json({ message: parsedSaving.error });
+  }
 
   const dto: AddUserTransactionsDto = {
     category_id: Number(category_id),
@@ -143,6 +170,7 @@ export const addUserTransactions = async (req: Request, res: Response) => {
     amount: Number(amount),
     transaction_date,
     fuel: parsedFuel.value,
+    saving: parsedSaving.value,
   };
 
   try {
@@ -156,7 +184,7 @@ export const addUserTransactions = async (req: Request, res: Response) => {
 export const updateUserTransactions = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
   const id = Number(req.params.id);
-  const { category_id, description, amount, transaction_date, fuel } = req.body ?? {};
+  const { category_id, description, amount, transaction_date, fuel, saving } = req.body ?? {};
 
   if (!user_id) {
     return res.status(400).json({ message: "Session error, retry again" });
@@ -180,7 +208,11 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
   if ("error" in parsedFuel) {
     return res.status(400).json({ message: parsedFuel.error });
   }
-  if ([category_id, description, amount, transaction_date, fuel].every((v) => v === undefined)) {
+  const parsedSaving = parseSaving(saving);
+  if ("error" in parsedSaving) {
+    return res.status(400).json({ message: parsedSaving.error });
+  }
+  if ([category_id, description, amount, transaction_date, fuel, saving].every((v) => v === undefined)) {
     return res.status(400).json({ message: "Nothing to update" });
   }
 
@@ -191,6 +223,7 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
     amount: amount === undefined ? undefined : Number(amount),
     transaction_date,
     fuel: parsedFuel.value,
+    saving: parsedSaving.value,
   };
 
   try {

@@ -71,9 +71,9 @@ export const userCategoryExists = async (user_id: string, category_id: number) =
 export const getCategoryKey = async (
   user_id: string,
   category_id: number
-): Promise<{ category_key: CategoryKey | null } | undefined> => {
+): Promise<{ category_key: CategoryKey | null; category_type: CategoryType } | undefined> => {
   const result = await getPool().query(`
-    SELECT category_key FROM categories WHERE id = $1 AND user_id = $2`,
+    SELECT category_key, category_type FROM categories WHERE id = $1 AND user_id = $2`,
   [category_id, user_id]);
 
   return result.rows[0];

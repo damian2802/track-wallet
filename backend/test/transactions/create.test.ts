@@ -29,6 +29,7 @@ describe("POST /api/transactions/data", () => {
       category_name: "Food & Drinks",
       category_type: "EXPENSE",
       fuel: null,
+      saving: null,
     });
 
     const list = await request(app).get("/api/transactions/data").set(authHeader(user));

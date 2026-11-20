@@ -1,6 +1,15 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import type { Category, CategoryType, FuelType, Transaction, Vehicle } from "@project/shared-types";
+import type {
+  AddAccountValuationResponse,
+  Category,
+  CategoryType,
+  FuelType,
+  SavingAccount,
+  SavingAccountType,
+  Transaction,
+  Vehicle,
+} from "@project/shared-types";
 import app from "../src/app.js";
 
 export { app };
@@ -158,4 +167,82 @@ export async function addFill(user: TestUser, vehicle: Vehicle, input: FillInput
     throw new Error(`addFill failed: ${res.status} ${JSON.stringify(res.body)}`);
   }
   return res.body as Transaction;
+}
+
+export interface SavingAccountInput {
+  name?: string;
+  account_type?: SavingAccountType;
+}
+
+/** Adds a saving account for the user through the API; defaults to an "ASNB" investment. */
+export async function addSavingAccount(user: TestUser, input: SavingAccountInput = {}): Promise<SavingAccount> {
+  const res = await request(app)
+    .post("/api/saving-accounts")
+    .set(authHeader(user))
+    .send({ name: "ASNB", account_type: "INVESTMENT", ...input });
+
+  if (res.status !== 200) {
+    throw new Error(`addSavingAccount failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body as SavingAccount;
+}
+
+export interface SavingInput {
+  amount?: number;
+  transaction_date?: string;
+  description?: string;
+  category_id?: string;
+  is_withdrawal?: boolean;
+}
+
+/**
+ * Adds a transaction in the default Saving category linked to the account
+ * (null = unlinked); defaults to a RM 300 deposit on 2026-11-09.
+ */
+export async function addSaving(
+  user: TestUser,
+  account: SavingAccount | null,
+  input: SavingInput = {}
+): Promise<Transaction> {
+  const {
+    amount = 300,
+    transaction_date = "2026-11-09",
+    description = "Saving",
+    category_id = user.savingCategoryId,
+    is_withdrawal = false,
+  } = input;
+
+  const res = await request(app)
+    .post("/api/transactions/data")
+    .set(authHeader(user))
+    .send({
+      category_id,
+      description,
+      amount,
+      transaction_date,
+      saving: { account_id: account === null ? null : Number(account.id), is_withdrawal },
+    });
+
+  if (res.status !== 200) {
+    throw new Error(`addSaving failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body as Transaction;
+}
+
+/** Records what the account is worth on a day, through the API. */
+export async function addValuation(
+  user: TestUser,
+  account: SavingAccount,
+  value: number,
+  valuation_date = "2026-11-10"
+): Promise<AddAccountValuationResponse> {
+  const res = await request(app)
+    .post(`/api/saving-accounts/${account.id}/valuations`)
+    .set(authHeader(user))
+    .send({ valuation_date, value });
+
+  if (res.status !== 200) {
+    throw new Error(`addValuation failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body as AddAccountValuationResponse;
 }

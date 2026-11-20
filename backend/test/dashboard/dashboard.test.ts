@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import { addCategory, addTransaction, app, authHeader, createUser, type TestUser } from "../helpers.js";
+import {
+  addCategory,
+  addSaving,
+  addSavingAccount,
+  addTransaction,
+  addValuation,
+  app,
+  authHeader,
+  createUser,
+  type TestUser,
+} from "../helpers.js";
 
 const getDashboard = (user: TestUser, query: Record<string, string> = {}) =>
   request(app).get("/api/dashboard").set(authHeader(user)).query(query);
@@ -18,7 +28,7 @@ describe("GET /api/dashboard", () => {
     const res = await getDashboard(user);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ total_income: 0, total_expense: 0, total_saving: 0, total_balance: 0 });
+    expect(res.body).toEqual({ total_income: 0, total_expense: 0, total_saving: 0, total_balance: 0, net_worth: 0 });
   });
 
   it("totals income and expenses across all time", async () => {
@@ -29,7 +39,7 @@ describe("GET /api/dashboard", () => {
 
     const res = await getDashboard(user);
 
-    expect(res.body).toEqual({ total_income: 1000, total_expense: 250, total_saving: 0, total_balance: 750 });
+    expect(res.body).toEqual({ total_income: 1000, total_expense: 250, total_saving: 0, total_balance: 750, net_worth: 750 });
   });
 
   it("counts savings separately from expenses and takes them out of the balance", async () => {
@@ -47,6 +57,7 @@ describe("GET /api/dashboard", () => {
       total_expense: 800,
       total_saving: 750.25,
       total_balance: 1449.75,
+      net_worth: 1449.75,
     });
   });
 
@@ -57,7 +68,7 @@ describe("GET /api/dashboard", () => {
 
     const res = await getDashboard(user);
 
-    expect(res.body).toEqual({ total_income: 0, total_expense: 0, total_saving: 100, total_balance: -100 });
+    expect(res.body).toEqual({ total_income: 0, total_expense: 0, total_saving: 100, total_balance: -100, net_worth: -100 });
   });
 
   it("only counts the requested month when ?month is sent", async () => {
@@ -71,8 +82,8 @@ describe("GET /api/dashboard", () => {
     const october = await getDashboard(user, { month: "2026-10-01" });
     const november = await getDashboard(user, { month: "2026-11-01" });
 
-    expect(october.body).toEqual({ total_income: 1000, total_expense: 200.5, total_saving: 300, total_balance: 499.5 });
-    expect(november.body).toEqual({ total_income: 0, total_expense: 49.5, total_saving: 100, total_balance: -149.5 });
+    expect(october.body).toEqual({ total_income: 1000, total_expense: 200.5, total_saving: 300, total_balance: 499.5, net_worth: 350 });
+    expect(november.body).toEqual({ total_income: 0, total_expense: 49.5, total_saving: 100, total_balance: -149.5, net_worth: 350 });
   });
 
   it("does not count other users' transactions", async () => {
@@ -84,7 +95,53 @@ describe("GET /api/dashboard", () => {
 
     const res = await getDashboard(userB);
 
-    expect(res.body).toEqual({ total_income: 0, total_expense: 10, total_saving: 0, total_balance: -10 });
+    expect(res.body).toEqual({ total_income: 0, total_expense: 10, total_saving: 0, total_balance: -10, net_worth: -10 });
+  });
+
+  it("takes withdrawals off Saved without counting them as income", async () => {
+    const user = await createUser();
+    const asnb = await addSavingAccount(user);
+    await addTransaction(user, { category_id: user.incomeCategoryId, amount: 3000, transaction_date: "2026-10-01" });
+    await addSaving(user, asnb, { amount: 1000, transaction_date: "2026-10-05" });
+    await addSaving(user, asnb, { amount: 400, transaction_date: "2026-11-05", is_withdrawal: true });
+
+    const allTime = await getDashboard(user);
+    const november = await getDashboard(user, { month: "2026-11-01" });
+
+    expect(allTime.body).toEqual({
+      total_income: 3000,
+      total_expense: 0,
+      total_saving: 600,
+      total_balance: 2400,
+      net_worth: 3000,
+    });
+    // More came out than went in this month: Saved is negative and the balance goes up.
+    expect(november.body).toEqual({
+      total_income: 0,
+      total_expense: 0,
+      total_saving: -400,
+      total_balance: 400,
+      net_worth: 3000,
+    });
+  });
+
+  it("adds the current value of active accounts to the all-time balance as net worth", async () => {
+    const user = await createUser();
+    const asnb = await addSavingAccount(user, { name: "ASNB" });
+    const old = await addSavingAccount(user, { name: "Old" });
+    await addTransaction(user, { category_id: user.incomeCategoryId, amount: 5000, transaction_date: "2026-09-01" });
+    await addTransaction(user, { amount: 1000, transaction_date: "2026-09-02" });
+    await addSaving(user, asnb, { amount: 2000, transaction_date: "2026-09-03" });
+    await addValuation(user, asnb, 2150, "2026-10-31");
+    // Unlinked saving (like KWSP): out of the balance, in no account.
+    await addSaving(user, null, { amount: 50, transaction_date: "2026-09-04" });
+    await addSaving(user, old, { amount: 100, transaction_date: "2026-09-05" });
+    await request(app).put(`/api/saving-accounts/${old.id}`).set(authHeader(user)).send({ archived: true });
+
+    const res = await getDashboard(user, { month: "2026-10-01" });
+
+    // balance 5000 - 1000 - 2150 = 1850; net worth 1850 + 2150 (ASNB; archived Old left out).
+    expect(res.body).toEqual({ total_income: 0, total_expense: 0, total_saving: 0, total_balance: 0, net_worth: 4000 });
   });
 
   it("returns 400 for an invalid month", async () => {

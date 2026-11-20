@@ -35,13 +35,16 @@ export const assertUserCategory = async (user_id: string, category_id: number) =
   }
 };
 
-// Used by transactions: the category's key (e.g. "FUEL"), or 404 when it
-// isn't the user's category.
-export const getUserCategoryKey = async (user_id: string, category_id: number): Promise<CategoryKey | null> => {
+// Used by transactions: the category's key (e.g. "FUEL") and type, or 404
+// when it isn't the user's category.
+export const getUserCategoryMeta = async (
+  user_id: string,
+  category_id: number
+): Promise<{ category_key: CategoryKey | null; category_type: CategoryType }> => {
   const result = await repo.getCategoryKey(user_id, category_id);
   if (!result) throw new HttpError(404, "Category not found");
 
-  return result.category_key;
+  return result;
 };
 
 
