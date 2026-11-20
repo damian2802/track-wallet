@@ -18,6 +18,13 @@ export interface FuelWrite {
 // or leave it as it is.
 export type FuelChange = { type: "upsert"; fuel: FuelWrite } | { type: "delete" } | { type: "keep" };
 
+// The saving account link and direction, already checked by the service.
+// { account_id: null, is_withdrawal: false } is a plain (unlinked) deposit.
+export interface SavingWrite {
+  account_id: number | null;
+  is_withdrawal: boolean;
+}
+
 const TRANSACTION_SELECT = `
   SELECT
     t.id AS transaction_id,
@@ -33,19 +40,31 @@ const TRANSACTION_SELECT = `
       'liters', f.liters::text,
       'is_full', f.is_full,
       'trip_km', f.trip_km::text
-    ) END AS fuel
+    ) END AS fuel,
+    CASE WHEN c.category_type = 'SAVING' THEN json_build_object(
+      'account_id', t.saving_account_id::text,
+      'account_name', sa.name,
+      'is_withdrawal', t.is_withdrawal
+    ) ELSE NULL END AS saving
   FROM transactions t
   LEFT JOIN categories c ON t.category_id = c.id
   LEFT JOIN fuel_logs f ON f.transaction_id = t.id
-  LEFT JOIN vehicles v ON v.id = f.vehicle_id`;
+  LEFT JOIN vehicles v ON v.id = f.vehicle_id
+  LEFT JOIN saving_accounts sa ON sa.id = t.saving_account_id`;
 
 export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto) => {
   const params: (string | number)[] = [user_id];
+  let filter = "";
   let cursor = "";
+
+  if (dto.saving_account_id !== undefined) {
+    params.push(dto.saving_account_id);
+    filter = `AND t.saving_account_id = $${params.length} AND c.category_type = 'SAVING'`;
+  }
 
   if (dto.last_transaction_date !== undefined && dto.last_id !== undefined) {
     params.push(dto.last_transaction_date, dto.last_id);
-    cursor = `AND (t.transaction_date, t.id) < ($2, $3)`;
+    cursor = `AND (t.transaction_date, t.id) < ($${params.length - 1}, $${params.length})`;
   }
 
   // Fetch one extra row to know whether another page exists.
@@ -54,6 +73,7 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
   const result = await getPool().query(`
     ${TRANSACTION_SELECT}
     WHERE t.user_id = $1
+      ${filter}
       ${cursor}
     ORDER BY t.transaction_date DESC, t.id DESC
     LIMIT $${params.length}`, params);
@@ -119,15 +139,24 @@ const fuelSteps = (user_id: string, fuel: FuelWrite, params: Param[], upsert: bo
 export const addUserTransactions = async (
   user_id: string,
   dto: AddUserTransactionsDto,
-  fuel: FuelWrite | null
+  fuel: FuelWrite | null,
+  saving: SavingWrite
 ): Promise<{ id: string }> => {
-  const params: Param[] = [dto.category_id, dto.description, dto.amount, dto.transaction_date, user_id];
+  const params: Param[] = [
+    dto.category_id,
+    dto.description,
+    dto.amount,
+    dto.transaction_date,
+    user_id,
+    saving.account_id,
+    saving.is_withdrawal,
+  ];
 
   const steps = [`
     saved AS (
       INSERT INTO transactions
-      (category_id, description, amount, transaction_date, user_id)
-      VALUES ($1, $2, $3, $4, $5)
+      (category_id, description, amount, transaction_date, user_id, saving_account_id, is_withdrawal)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING id
     )`];
   if (fuel) steps.push(...fuelSteps(user_id, fuel, params, false));
@@ -142,7 +171,9 @@ export const addUserTransactions = async (
 export const updateUserTransactions = async (
   user_id: string,
   dto: UpdateUserTransactionsDto,
-  fuelChange: FuelChange
+  fuelChange: FuelChange,
+  /** null keeps the saved link and direction. */
+  saving: SavingWrite | null
 ): Promise<{ id: string } | undefined> => {
   const fields: string[] = [];
   const params: Param[] = [];
@@ -165,6 +196,13 @@ export const updateUserTransactions = async (
   if (dto.transaction_date !== undefined) {
     params.push(dto.transaction_date);
     fields.push(`transaction_date = $${params.length}`);
+  }
+
+  if (saving !== null) {
+    params.push(saving.account_id);
+    fields.push(`saving_account_id = $${params.length}`);
+    params.push(saving.is_withdrawal);
+    fields.push(`is_withdrawal = $${params.length}`);
   }
 
   fields.push(`updated_at = NOW()`);

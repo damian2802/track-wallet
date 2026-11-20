@@ -1,7 +1,9 @@
+export type StatVariant = "primary" | "success" | "danger" | "info" | "dark";
+
 interface StatCardProps {
   title: string;
   value: string;
-  variant: "primary" | "success" | "danger" | "info";
+  variant: StatVariant;
   /** Small muted line under the value. */
   hint?: string;
 }

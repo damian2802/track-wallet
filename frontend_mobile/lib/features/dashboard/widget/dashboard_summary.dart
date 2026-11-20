@@ -10,12 +10,16 @@ class DashboardSummary extends StatelessWidget {
     required this.expenseLabel,
     required this.savingLabel,
     required this.balanceLabel,
+    required this.netWorthLabel,
   });
 
   final String incomeLabel;
   final String expenseLabel;
   final String savingLabel;
   final String balanceLabel;
+
+  /// Always all time, even when a month is picked.
+  final String netWorthLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +60,13 @@ class DashboardSummary extends StatelessWidget {
               icon: Icons.account_balance_wallet,
               color: Theme.of(context).colorScheme.primary,
               emphasize: true,
+            ),
+            const SizedBox(height: 16),
+            _SummaryRow(
+              label: 'Net worth (all time)',
+              amountLabel: netWorthLabel,
+              icon: Icons.trending_up,
+              color: Theme.of(context).colorScheme.secondary,
             ),
           ],
         ),

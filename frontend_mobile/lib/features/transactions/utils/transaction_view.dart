@@ -27,14 +27,22 @@ String fuelLabel(FuelInfo fuel) => [
       if (fuel.tripKm != null) '${formatNumber(fuel.tripKm!)} km',
     ].join(' · ');
 
+/// "Deposit · ASNB" / "Withdrawal · ASNB"; "" for an unlinked deposit.
+String savingLabel(SavingInfo saving) {
+  if (saving.isWithdrawal) return 'Withdrawal · ${saving.accountName ?? '—'}';
+  return saving.accountName == null ? '' : 'Deposit · ${saving.accountName}';
+}
+
 TransactionView toTransactionView(Transaction t) => TransactionView(
       transaction: t,
       title: t.description,
       subtitle: [
         '${t.categoryName ?? 'Uncategorised'} • ${formatDate(t.date)}',
         if (t.fuel != null) fuelLabel(t.fuel!),
+        if (t.saving != null && savingLabel(t.saving!).isNotEmpty) savingLabel(t.saving!),
       ].join('\n'),
-      // Income adds to the balance; expenses and savings take from it.
-      amountLabel: '${t.isIncome ? '+' : '-'} ${formatCurrency(t.amount)}',
+      // Income and money taken back out of savings add to the balance;
+      // expenses and savings take from it.
+      amountLabel: '${t.isIncome || t.isWithdrawal ? '+' : '-'} ${formatCurrency(t.amount)}',
       kind: t.kind,
     );

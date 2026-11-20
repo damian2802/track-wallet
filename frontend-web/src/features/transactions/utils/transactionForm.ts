@@ -1,5 +1,6 @@
-import type { AddUserTransactionsDto, FuelPayload, Transaction } from "@project/shared-types";
+import type { AddUserTransactionsDto, FuelPayload, SavingPayload, Transaction } from "@project/shared-types";
 import type { FuelFormView } from "./fuelForm";
+import type { SavingFormView } from "./savingForm";
 
 // UI-only shape for the add/edit forms (string-based, as the inputs produce).
 // The fuel fields are only used when the Fuel category is picked.
@@ -13,6 +14,9 @@ export interface TransactionFormValues {
   is_full: boolean;
   trip_km: string; // edit only: km driven from this fill to the next
   previous_trip_km: string; // add only: km since the car's last fill
+  // Only used when a Saving category is picked.
+  direction: "DEPOSIT" | "WITHDRAW";
+  saving_account_id: string; // "" = not linked to an account
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -28,6 +32,8 @@ export const emptyTransactionForm = (): TransactionFormValues => ({
   is_full: true,
   trip_km: "",
   previous_trip_km: "",
+  direction: "DEPOSIT",
+  saving_account_id: "",
 });
 
 export const valuesFromTransaction = (t: Transaction): TransactionFormValues => ({
@@ -40,14 +46,24 @@ export const valuesFromTransaction = (t: Transaction): TransactionFormValues => 
   is_full: t.fuel?.is_full ?? true,
   trip_km: t.fuel?.trip_km == null ? "" : String(Number(t.fuel.trip_km)),
   previous_trip_km: "",
+  direction: t.saving?.is_withdrawal ? "WITHDRAW" : "DEPOSIT",
+  saving_account_id: t.saving?.account_id ?? "",
 });
 
 const isKm = (s: string) => s !== "" && Number.isFinite(Number(s)) && Number(s) >= 0;
 
 // Returns an error message, or null when valid.
-export const validateTransactionForm = (v: TransactionFormValues, fuel: FuelFormView): string | null => {
+export const validateTransactionForm = (
+  v: TransactionFormValues,
+  fuel: FuelFormView,
+  saving: SavingFormView
+): string | null => {
   if (v.category_id === "") return "Please select a category";
   if (!v.amount || Number(v.amount) <= 0) return "Please enter a valid amount";
+
+  if (saving.isSaving && v.direction === "WITHDRAW" && v.saving_account_id === "") {
+    return "Pick the account the money came out of";
+  }
 
   if (fuel.isFuel) {
     if (fuel.noVehicles) return "Add a car on the Vehicles page first";
@@ -71,10 +87,20 @@ const toFuelPayload = (v: TransactionFormValues, fuel: FuelFormView): FuelPayloa
     fuel.previousKmLabel && v.previous_trip_km !== "" ? Number(v.previous_trip_km) : undefined,
 });
 
-export const toTransactionPayload = (v: TransactionFormValues, fuel: FuelFormView): AddUserTransactionsDto => ({
+const toSavingPayload = (v: TransactionFormValues): SavingPayload => ({
+  account_id: v.saving_account_id === "" ? null : Number(v.saving_account_id),
+  is_withdrawal: v.direction === "WITHDRAW",
+});
+
+export const toTransactionPayload = (
+  v: TransactionFormValues,
+  fuel: FuelFormView,
+  saving: SavingFormView
+): AddUserTransactionsDto => ({
   category_id: Number(v.category_id),
   description: v.description,
   amount: Number(v.amount),
   transaction_date: v.transaction_date,
   fuel: fuel.isFuel ? toFuelPayload(v, fuel) : undefined,
+  saving: saving.isSaving ? toSavingPayload(v) : undefined,
 });

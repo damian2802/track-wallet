@@ -3,6 +3,7 @@ import type {
   Category,
   DeleteUserTransactionsResponse,
   GetUserTransactionsResponse,
+  SavingAccount,
   Transaction,
   TransactionCursor,
   UpdateUserTransactionsDto,
@@ -24,6 +25,12 @@ export const getTransactions = async (cursor?: TransactionCursor | null): Promis
 // Categories for the pickers, from the categories module.
 export const getUserCategories = async (): Promise<Category[]> => {
   const res = await api.get("/api/categories");
+  return res.data;
+};
+
+// Accounts for the saving fields, from the saving accounts module.
+export const getSavingAccounts = async (): Promise<SavingAccount[]> => {
+  const res = await api.get("/api/saving-accounts");
   return res.data;
 };
 

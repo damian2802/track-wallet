@@ -1,12 +1,21 @@
 // frontend-web\src\features\dashboard\layouts\DashboardLayout.tsx
 import { useSession } from "../../../lib/auth-client";
+import AccountSummaryList from "../components/AccountSummaryList";
 import Dashboard from "../components/Dashboard";
+import DashboardSection from "../components/DashboardSection";
+import ErrorAlert from "../../../shared/components/ErrorAlert";
 import MonthFilter from "../../../shared/components/MonthFilter";
+import Spinner from "../../../shared/components/Spinner";
+import StatCards from "../../../shared/components/StatCards";
 import { useDashboard } from "../hooks/useDashboard";
+import { useDashboardAccounts } from "../hooks/useDashboardAccounts";
+import { useDashboardFuel } from "../hooks/useDashboardFuel";
 
 export default function DashboardLayout() {
   const { data: session } = useSession();
   const dashboard = useDashboard();
+  const accounts = useDashboardAccounts();
+  const fuel = useDashboardFuel(dashboard.selectedMonth);
 
   return (
     <div>
@@ -28,11 +37,38 @@ export default function DashboardLayout() {
         expenseLabel={dashboard.expenseLabel}
         savingLabel={dashboard.savingLabel}
         balanceLabel={dashboard.balanceLabel}
+        netWorthLabel={dashboard.netWorthLabel}
         hasData={dashboard.hasData}
         loading={dashboard.loading}
         error={dashboard.error}
       />
-      <div className="mt-4 alert alert-info">
+
+      <ErrorAlert message={accounts.error} className="mt-4" />
+      {accounts.hasAccounts && (
+        <div className="mt-5">
+          <DashboardSection title="Accounts" note="Values are always up to today" linkTo="/accounts" linkLabel="All accounts">
+            <div className="mb-3">
+              <StatCards items={accounts.totalItems} />
+            </div>
+            <AccountSummaryList items={accounts.items} />
+          </DashboardSection>
+        </div>
+      )}
+
+      <ErrorAlert message={fuel.error} className="mt-4" />
+      {fuel.hasVehicles && (
+        <div className="mt-5">
+          <DashboardSection title="Vehicles" note={`All cars · ${dashboard.monthLabel}`} linkTo="/vehicles" linkLabel="Per car">
+            {fuel.isLoading && fuel.items.length === 0 ? (
+              <Spinner className="d-flex justify-content-center py-4" />
+            ) : (
+              <StatCards items={fuel.items} />
+            )}
+          </DashboardSection>
+        </div>
+      )}
+
+      <div className="mt-5 alert alert-info">
         Logged in as <strong>{session?.user?.email}</strong>
       </div>
     </div>

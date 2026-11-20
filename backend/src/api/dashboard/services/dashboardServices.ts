@@ -1,10 +1,11 @@
-// backend\src\api\dashboard\services\dashboardServices.ts
 import * as repo from "../repositories/dashboardRepos.js";
+import * as savingAccountService from "../../savingAccounts/services/savingAccountServices.js";
 import { GetDashboardDataResponse } from "@project/shared-types";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export const getDashboardData = async (user_id: string, month?: string): Promise<GetDashboardDataResponse> => {
+// income - expense - saving for one month, or all time without a month.
+const getTotals = async (user_id: string, month?: string) => {
   const [incomeStr, expenseStr, savingStr] = await Promise.all([
     repo.getTotalAmount(user_id, 'INCOME', month),
     repo.getTotalAmount(user_id, 'EXPENSE', month),
@@ -18,10 +19,18 @@ export const getDashboardData = async (user_id: string, month?: string): Promise
   // Saved money isn't spent, but it's no longer cash on hand either.
   const total_balance = round2(total_income - total_expense - total_saving);
 
-  return {
-    total_income,
-    total_expense,
-    total_saving,
-    total_balance,
-  };
+  return { total_income, total_expense, total_saving, total_balance };
+};
+
+export const getDashboardData = async (user_id: string, month?: string): Promise<GetDashboardDataResponse> => {
+  const [totals, allTime, accountValue] = await Promise.all([
+    getTotals(user_id, month),
+    month ? getTotals(user_id) : null,
+    savingAccountService.getTotalAccountValue(user_id),
+  ]);
+
+  // Net worth is always all time: cash on hand plus what the accounts are worth.
+  const balance = (allTime ?? totals).total_balance;
+
+  return { ...totals, net_worth: round2(balance + accountValue) };
 };

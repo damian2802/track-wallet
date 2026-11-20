@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from "react";
-import type { Transaction, Vehicle } from "@project/shared-types";
+import type { SavingAccount, Transaction, Vehicle } from "@project/shared-types";
 import { deleteUserTransactions, updateUserTransactions } from "../api/transactionsApi";
 import {
   emptyTransactionForm,
@@ -8,6 +8,7 @@ import {
   valuesFromTransaction,
 } from "../utils/transactionForm";
 import { fuelFormView } from "../utils/fuelForm";
+import { savingFormView } from "../utils/savingForm";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 export function useTransactionEditor(
@@ -16,7 +17,9 @@ export function useTransactionEditor(
   loadCategories: () => void,
   loadVehicles: () => void,
   fuelCategoryId: string | null,
-  vehicles: Vehicle[]
+  vehicles: Vehicle[],
+  savingCategoryIds: string[],
+  accounts: SavingAccount[]
 ) {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [editForm, setEditForm] = useState(emptyTransactionForm);
@@ -25,6 +28,7 @@ export function useTransactionEditor(
   const [error, setError] = useState("");
 
   const fuel = fuelFormView(editForm, fuelCategoryId, vehicles, editing?.fuel?.vehicle_id ?? null, true);
+  const saving = savingFormView(editForm, savingCategoryIds, accounts, editing?.saving?.account_id ?? null);
 
   const handleStartEdit = (transaction: Transaction) => {
     setEditing(transaction);
@@ -43,7 +47,7 @@ export function useTransactionEditor(
   const handleSaveEdit = async () => {
     if (editing === null) return;
 
-    const validationError = validateTransactionForm(editForm, fuel);
+    const validationError = validateTransactionForm(editForm, fuel, saving);
     if (validationError) {
       setError(validationError);
       return;
@@ -54,7 +58,7 @@ export function useTransactionEditor(
     try {
       const updated = await updateUserTransactions({
         id: Number(editing.transaction_id),
-        ...toTransactionPayload(editForm, fuel),
+        ...toTransactionPayload(editForm, fuel, saving),
       });
       placeTransaction(updated);
       if (updated.fuel || editing.fuel) loadVehicles();
@@ -85,6 +89,7 @@ export function useTransactionEditor(
     setEditing,
     editForm,
     fuel,
+    saving,
     isSaving,
     isDeleting,
     error,

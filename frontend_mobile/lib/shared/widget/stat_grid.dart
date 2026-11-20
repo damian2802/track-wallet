@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../shared/widget/stat_card.dart';
-import '../utils/vehicle_view.dart';
+import 'stat_card.dart';
 
-/// Two-column grid of fuel stat cards.
-class FuelStatsGrid extends StatelessWidget {
-  const FuelStatsGrid({super.key, required this.items});
+/// One stat card, ready to render.
+typedef StatItem = ({String title, String value, String hint});
+
+/// Two-column grid of stat cards.
+class StatGrid extends StatelessWidget {
+  const StatGrid({super.key, required this.items});
 
   final List<StatItem> items;
 

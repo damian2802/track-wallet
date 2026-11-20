@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../categories/model/category.dart';
+import '../../saving_accounts/model/saving_account.dart';
 import '../../vehicles/model/vehicle.dart';
 import '../model/transaction.dart';
 
@@ -37,6 +38,13 @@ class TransactionApi {
     final response = await _dio.get<List<dynamic>>('/api/vehicles');
     final rows = response.data ?? [];
     return rows.map((row) => Vehicle.fromJson(row as Map<String, dynamic>)).toList();
+  }
+
+  /// Accounts for the saving fields, from the saving accounts module.
+  Future<List<SavingAccount>> getSavingAccounts() async {
+    final response = await _dio.get<List<dynamic>>('/api/saving-accounts');
+    final rows = response.data ?? [];
+    return rows.map((row) => SavingAccount.fromJson(row as Map<String, dynamic>)).toList();
   }
 
   Future<Transaction> addTransaction(TransactionPayload payload) async {

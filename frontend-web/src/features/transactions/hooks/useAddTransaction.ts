@@ -1,8 +1,9 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import type { Transaction, Vehicle } from "@project/shared-types";
+import type { SavingAccount, Transaction, Vehicle } from "@project/shared-types";
 import { addUserTransactions } from "../api/transactionsApi";
 import { emptyTransactionForm, toTransactionPayload, validateTransactionForm } from "../utils/transactionForm";
 import { fuelFormView } from "../utils/fuelForm";
+import { savingFormView } from "../utils/savingForm";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 
 export function useAddTransaction(
@@ -10,13 +11,16 @@ export function useAddTransaction(
   setFuelTripKm: (transactionId: string, tripKm: number) => void,
   loadVehicles: () => void,
   fuelCategoryId: string | null,
-  vehicles: Vehicle[]
+  vehicles: Vehicle[],
+  savingCategoryIds: string[],
+  accounts: SavingAccount[]
 ) {
   const [addForm, setAddForm] = useState(emptyTransactionForm);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
   const fuel = fuelFormView(addForm, fuelCategoryId, vehicles, null, false);
+  const saving = savingFormView(addForm, savingCategoryIds, accounts, null);
 
   const handleAddFormChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -28,7 +32,7 @@ export function useAddTransaction(
   const handleAddTransaction = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const validationError = validateTransactionForm(addForm, fuel);
+    const validationError = validateTransactionForm(addForm, fuel, saving);
     if (validationError) {
       setError(validationError);
       return;
@@ -37,7 +41,7 @@ export function useAddTransaction(
     setIsSaving(true);
     setError("");
     try {
-      const payload = toTransactionPayload(addForm, fuel);
+      const payload = toTransactionPayload(addForm, fuel, saving);
       const created = await addUserTransactions(payload);
       placeTransaction(created);
       if (payload.fuel?.previous_trip_km !== undefined && fuel.previousFillId) {
@@ -52,5 +56,5 @@ export function useAddTransaction(
     }
   };
 
-  return { addForm, fuel, isSaving, error, handleAddFormChange, handleAddTransaction };
+  return { addForm, fuel, saving, isSaving, error, handleAddFormChange, handleAddTransaction };
 }

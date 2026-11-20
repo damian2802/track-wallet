@@ -2,6 +2,7 @@
 import * as repo from "../repositories/transactionRepos.js";
 import * as categoryService from "../../categories/services/categoryServices.js";
 import * as vehicleService from "../../vehicles/services/vehicleServices.js";
+import * as savingAccountService from "../../savingAccounts/services/savingAccountServices.js";
 import { HttpError } from "../../../utils/httpError.js";
 import {
   AddUserTransactionsDto,
@@ -10,12 +11,19 @@ import {
   FuelPayload,
   GetUserTransactionsDto,
   GetUserTransactionsResponse,
+  SavingInfo,
+  SavingPayload,
   Transaction,
   UpdateUserTransactionsDto,
 } from "@project/shared-types";
 
-export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto): Promise<GetUserTransactionsResponse> =>
-  repo.getUserTransactions(user_id, dto);
+export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto): Promise<GetUserTransactionsResponse> => {
+  if (dto.saving_account_id !== undefined) {
+    await savingAccountService.getSavingAccountById(user_id, dto.saving_account_id);
+  }
+
+  return repo.getUserTransactions(user_id, dto);
+};
 
 export const getUserTransactionById = async (user_id: string, id: number): Promise<Transaction> => {
   const result = await repo.getUserTransactionById(user_id, id);
@@ -27,8 +35,37 @@ export const getUserTransactionById = async (user_id: string, id: number): Promi
 const FUEL_REQUIRED = "Fuel details are required for the Fuel category";
 const FUEL_NOT_ALLOWED = "Fuel details are only for the Fuel category";
 
-const isFuelCategory = async (user_id: string, category_id: number) =>
-  (await categoryService.getUserCategoryKey(user_id, category_id)) === "FUEL";
+const SAVING_NOT_ALLOWED = "Account details are only for Saving categories";
+
+// What kind of category a transaction is in (404 when it isn't the user's).
+const categoryKind = async (user_id: string, category_id: number | null) => {
+  if (category_id === null) return { isFuel: false, isSaving: false };
+
+  const meta = await categoryService.getUserCategoryMeta(user_id, category_id);
+  return { isFuel: meta.category_key === "FUEL", isSaving: meta.category_type === "SAVING" };
+};
+
+const UNLINKED_DEPOSIT: repo.SavingWrite = { account_id: null, is_withdrawal: false };
+
+/**
+ * Checks the saving account a transaction is linked to. `existing` is the
+ * saving being edited (null for a new one): old transactions of an archived
+ * account can still be edited, but no new ones linked to it.
+ */
+const prepareSaving = async (
+  user_id: string,
+  saving: SavingPayload,
+  existing: SavingInfo | null
+): Promise<repo.SavingWrite> => {
+  if (saving.account_id !== null) {
+    const account = await savingAccountService.getSavingAccountById(user_id, saving.account_id);
+    if (account.archived && existing?.account_id !== account.id) {
+      throw new HttpError(422, "This account is archived");
+    }
+  }
+
+  return { account_id: saving.account_id, is_withdrawal: saving.is_withdrawal };
+};
 
 /**
  * Checks a fuel payload against the car and its previous fill, and returns
@@ -73,12 +110,14 @@ const prepareFuel = async (
 };
 
 export const addUserTransactions = async (user_id: string, dto: AddUserTransactionsDto): Promise<Transaction> => {
-  const isFuel = await isFuelCategory(user_id, dto.category_id);
+  const { isFuel, isSaving } = await categoryKind(user_id, dto.category_id);
   if (isFuel && !dto.fuel) throw new HttpError(400, FUEL_REQUIRED);
   if (!isFuel && dto.fuel) throw new HttpError(400, FUEL_NOT_ALLOWED);
+  if (!isSaving && dto.saving) throw new HttpError(400, SAVING_NOT_ALLOWED);
 
   const fuel = dto.fuel ? await prepareFuel(user_id, dto.fuel, dto.transaction_date, null, null) : null;
-  const saved = await repo.addUserTransactions(user_id, dto, fuel);
+  const saving = dto.saving ? await prepareSaving(user_id, dto.saving, null) : UNLINKED_DEPOSIT;
+  const saved = await repo.addUserTransactions(user_id, dto, fuel, saving);
 
   return getUserTransactionById(user_id, Number(saved.id));
 };
@@ -87,10 +126,19 @@ export const updateUserTransactions = async (user_id: string, dto: UpdateUserTra
   const existing = await getUserTransactionById(user_id, dto.id);
 
   const category_id = dto.category_id ?? (existing.category_id === null ? null : Number(existing.category_id));
-  const isFuel = category_id !== null && (await isFuelCategory(user_id, category_id));
+  const { isFuel, isSaving } = await categoryKind(user_id, category_id);
 
   if (!isFuel && dto.fuel) throw new HttpError(400, FUEL_NOT_ALLOWED);
   if (isFuel && !dto.fuel && !existing.fuel) throw new HttpError(400, FUEL_REQUIRED);
+  if (!isSaving && dto.saving) throw new HttpError(400, SAVING_NOT_ALLOWED);
+
+  // Moving away from a Saving category clears the link; a new `saving` replaces it.
+  let saving: repo.SavingWrite | null = null;
+  if (!isSaving && existing.saving) {
+    saving = UNLINKED_DEPOSIT;
+  } else if (dto.saving) {
+    saving = await prepareSaving(user_id, dto.saving, existing.saving);
+  }
 
   let fuelChange: repo.FuelChange = { type: "keep" };
   if (!isFuel && existing.fuel) {
@@ -100,7 +148,7 @@ export const updateUserTransactions = async (user_id: string, dto: UpdateUserTra
     fuelChange = { type: "upsert", fuel: await prepareFuel(user_id, dto.fuel, date, dto.id, existing.fuel) };
   }
 
-  const saved = await repo.updateUserTransactions(user_id, dto, fuelChange);
+  const saved = await repo.updateUserTransactions(user_id, dto, fuelChange, saving);
   if (!saved) throw new HttpError(404, "Transaction not found");
 
   return getUserTransactionById(user_id, Number(saved.id));

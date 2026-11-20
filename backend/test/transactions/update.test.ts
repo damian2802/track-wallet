@@ -28,6 +28,7 @@ describe("PUT /api/transactions/data/:id", () => {
       category_name: "Salary",
       category_type: "INCOME",
       fuel: null,
+      saving: null,
     });
   });
 

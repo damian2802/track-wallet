@@ -28,9 +28,11 @@ import transactionsModule from "./api/transactions/index.js";
 import dashboardModule from "./api/dashboard/index.js";
 import categoriesModule from "./api/categories/index.js";
 import vehiclesModule from "./api/vehicles/index.js";
+import savingAccountsModule from "./api/savingAccounts/index.js";
 transactionsModule(app);
 dashboardModule(app);
 categoriesModule(app);
 vehiclesModule(app);
+savingAccountsModule(app);
 
 export default app;

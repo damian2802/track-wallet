@@ -13,6 +13,8 @@ import 'features/dashboard/provider/dashboard_provider.dart';
 import 'features/dashboard/screen/dashboard_screen.dart';
 import 'features/transactions/provider/transaction_provider.dart';
 import 'features/transactions/screen/transaction_screen.dart';
+import 'features/saving_accounts/provider/account_provider.dart';
+import 'features/saving_accounts/screen/account_screen.dart';
 import 'features/vehicles/provider/vehicle_provider.dart';
 import 'features/vehicles/screen/vehicle_screen.dart';
 
@@ -56,6 +58,10 @@ class TrackWalletApp extends StatelessWidget {
           '/vehicles': (_) => ChangeNotifierProvider(
                 create: (_) => VehicleProvider()..load(),
                 child: const VehicleScreen(),
+              ),
+          '/accounts': (_) => ChangeNotifierProvider(
+                create: (_) => AccountProvider()..load(),
+                child: const AccountScreen(),
               ),
         },
         initialRoute: '/login',

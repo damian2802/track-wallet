@@ -1,6 +1,8 @@
 // frontend_mobile\lib\features\dashboard\api\dashboard_api.dart
 import 'package:dio/dio.dart';
 import '../../../core/network/api_client.dart';
+import '../../saving_accounts/model/saving_account.dart';
+import '../../vehicles/model/vehicle.dart';
 import '../model/dashboard_data.dart';
 
 class DashboardApi {
@@ -15,5 +17,28 @@ class DashboardApi {
       queryParameters: month != null ? {'month': month} : null,
     );
     return DashboardData.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  /// Accounts for the Accounts section, from the saving accounts module.
+  Future<List<SavingAccount>> getSavingAccounts() async {
+    final response = await _dio.get<List<dynamic>>('/api/saving-accounts');
+    final rows = response.data ?? [];
+    return rows.map((row) => SavingAccount.fromJson(row as Map<String, dynamic>)).toList();
+  }
+
+  /// Cars, only to know whether to show the Vehicles section.
+  Future<List<Vehicle>> getVehicles() async {
+    final response = await _dio.get<List<dynamic>>('/api/vehicles');
+    final rows = response.data ?? [];
+    return rows.map((row) => Vehicle.fromJson(row as Map<String, dynamic>)).toList();
+  }
+
+  /// All cars together; month is "YYYY-MM", null for all time.
+  Future<FuelStats> getAllFuelStats({String? month}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/vehicles/fuel-stats',
+      queryParameters: {'month': ?month},
+    );
+    return FuelStats.fromJson(response.data ?? {});
   }
 }
