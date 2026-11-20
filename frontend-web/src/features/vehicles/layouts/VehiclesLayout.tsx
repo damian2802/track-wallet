@@ -1,5 +1,4 @@
 import FuelLogTable from "../components/FuelLogTable";
-import FuelStatsCards from "../components/FuelStatsCards";
 import VehicleForm from "../components/VehicleForm";
 import VehicleList from "../components/VehicleList";
 import { useFuelLogs } from "../hooks/useFuelLogs";
@@ -11,6 +10,7 @@ import ErrorAlert from "../../../shared/components/ErrorAlert";
 import Modal from "../../../shared/components/Modal";
 import MonthFilter from "../../../shared/components/MonthFilter";
 import Spinner from "../../../shared/components/Spinner";
+import StatCards from "../../../shared/components/StatCards";
 import { useInfiniteScroll } from "../../../shared/hooks/useInfiniteScroll";
 import "../styles/VehiclesLayout.css";
 
@@ -73,7 +73,7 @@ export default function VehiclesLayout() {
 
             <ErrorAlert message={stats.error} />
             {stats.isLoading && !stats.hasData && <Spinner className="d-flex justify-content-center py-4" />}
-            <FuelStatsCards items={stats.items} />
+            <StatCards items={stats.items} />
 
             {list.selectedVehicleId && (
               <>

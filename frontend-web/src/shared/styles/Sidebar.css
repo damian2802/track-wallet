@@ -1,9 +1,35 @@
 .sidebar {
   width: 240px;
   min-height: 100vh;
+  flex-shrink: 0;
 }
 
 .sidebar__logo {
   width: 32px;
   height: 32px;
+}
+
+/* Below md (768px) the sidebar slides in over the page from the left. */
+@media (max-width: 767.98px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1045;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease-in-out;
+  }
+
+  .sidebar--open {
+    transform: none;
+  }
+}
+
+/* Dims the page behind the open sidebar; tapping it closes the menu. */
+.sidebar__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1040;
+  background: rgba(0, 0, 0, 0.5);
 }

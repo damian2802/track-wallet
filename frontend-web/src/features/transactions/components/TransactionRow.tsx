@@ -2,10 +2,12 @@ import type { ChangeEvent } from "react";
 import type { Category } from "@project/shared-types";
 import type { TransactionFormValues } from "../utils/transactionForm";
 import type { FuelFormView } from "../utils/fuelForm";
+import type { SavingFormView } from "../utils/savingForm";
 import type { TransactionView } from "../utils/transactionView";
 import type { CategoryGroup } from "../../../shared/utils/categoryTypes";
 import CategoryOptions from "./CategoryOptions";
 import FuelFields from "./FuelFields";
+import SavingFields from "./SavingFields";
 import "../styles/TransactionRow.css";
 
 export interface TransactionRowProps {
@@ -14,6 +16,7 @@ export interface TransactionRowProps {
   isEditing: boolean;
   values: TransactionFormValues;
   fuel: FuelFormView;
+  saving: SavingFormView;
   isSaving: boolean;
   isDeleting: boolean;
   onStartEdit: () => void;
@@ -29,6 +32,7 @@ export default function TransactionRow({
   isEditing,
   values,
   fuel,
+  saving,
   isSaving,
   isDeleting,
   onStartEdit,
@@ -51,6 +55,7 @@ export default function TransactionRow({
         <td {...clickable}>
           {t.descriptionLabel}
           {t.fuelLabel && <div className="small text-muted">{t.fuelLabel}</div>}
+          {t.savingLabel && <div className="small text-muted">{t.savingLabel}</div>}
         </td>
         <td {...clickable} className={`${clickable.className} text-end ${t.amountClass}`}>
           {t.amountLabel}
@@ -124,6 +129,15 @@ export default function TransactionRow({
           <td colSpan={5}>
             <div className="row g-2 align-items-end">
               <FuelFields fuel={fuel} values={values} small onChange={onChange} />
+            </div>
+          </td>
+        </tr>
+      )}
+      {saving.isSaving && (
+        <tr>
+          <td colSpan={5}>
+            <div className="row g-2 align-items-end">
+              <SavingFields saving={saving} values={values} small onChange={onChange} />
             </div>
           </td>
         </tr>

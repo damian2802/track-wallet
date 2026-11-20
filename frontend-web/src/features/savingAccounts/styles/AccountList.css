@@ -1,0 +1,4 @@
+/* A flex item won't shrink below its content without this, which pushed the Edit button out of the row. */
+.account-list__main {
+  min-width: 0;
+}

@@ -1,0 +1,4 @@
+/* The values and transactions tables scroll inside their own boxes; infinite scroll watches them. */
+.accounts-layout__list {
+  max-height: 20rem;
+}

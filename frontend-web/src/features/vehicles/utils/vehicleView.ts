@@ -1,6 +1,7 @@
 import type { FuelLog, FuelStats, Vehicle } from "@project/shared-types";
 import { formatAmount } from "../../../shared/utils/format";
 import { FUEL_TYPE_LABELS } from "./vehicleForm";
+import type { StatItem } from "../../../shared/components/StatCards";
 
 /** "all" = every car together; null = nothing to show (no cars). */
 export type VehicleSelection = string | "all" | null;
@@ -42,13 +43,6 @@ export const toVehicleItem = (v: Vehicle, selected: VehicleSelection): VehicleIt
   isArchived: v.archived,
   isSelected: v.id === selected,
 });
-
-export interface StatItem {
-  title: string;
-  value: string;
-  hint: string;
-  variant: "primary" | "success" | "danger" | "info";
-}
 
 const DASH = "—";
 

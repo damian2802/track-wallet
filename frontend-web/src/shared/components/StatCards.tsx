@@ -1,11 +1,19 @@
-import type { StatItem } from "../utils/vehicleView";
-import StatCard from "../../../shared/components/StatCard";
+import StatCard, { type StatVariant } from "./StatCard";
 
-interface FuelStatsCardsProps {
+// One stat card's content, ready to render.
+export interface StatItem {
+  title: string;
+  value: string;
+  hint: string;
+  variant: StatVariant;
+}
+
+interface StatCardsProps {
   items: StatItem[];
 }
 
-export default function FuelStatsCards({ items }: FuelStatsCardsProps) {
+// A responsive grid of stat cards.
+export default function StatCards({ items }: StatCardsProps) {
   return (
     <div className="row g-3">
       {items.map((item) => (

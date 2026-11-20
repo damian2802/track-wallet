@@ -7,3 +7,15 @@
 .transactions-layout__scroll {
   min-height: 0;
 }
+
+/* Phones: the add form stacks into a tall card, so the page scrolls normally
+   and the table keeps its own scroll box (infinite scroll watches it). */
+@media (max-width: 767.98px) {
+  .transactions-layout {
+    height: auto;
+  }
+
+  .transactions-layout__scroll {
+    max-height: 60vh;
+  }
+}

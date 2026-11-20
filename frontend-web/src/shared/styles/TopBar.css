@@ -1,0 +1,11 @@
+/* Stays at the top while the page scrolls on a phone. */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+}
+
+.top-bar__logo {
+  width: 24px;
+  height: 24px;
+}

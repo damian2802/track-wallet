@@ -11,7 +11,15 @@ export interface TransactionView extends Transaction {
   amountClass: string;
   /** "Axia · 25.501 L · full · 330 km" for fuel transactions, "" otherwise. */
   fuelLabel: string;
+  /** "Deposit · ASNB" / "Withdrawal · ASNB" for savings linked to an account, "" otherwise. */
+  savingLabel: string;
 }
+
+const savingLabel = (t: Transaction) => {
+  if (!t.saving) return "";
+  if (t.saving.is_withdrawal) return `Withdrawal · ${t.saving.account_name ?? "—"}`;
+  return t.saving.account_name ? `Deposit · ${t.saving.account_name}` : "";
+};
 
 const fuelLabel = (t: Transaction) => {
   if (!t.fuel) return "";
@@ -26,9 +34,11 @@ export const toTransactionView = (t: Transaction): TransactionView => ({
   dateLabel: t.transaction_date.slice(0, 10),
   categoryLabel: t.category_name ?? "—",
   descriptionLabel: t.description || "—",
-  amountLabel: formatAmount(t.amount),
+  // A withdrawal is money coming back out of savings.
+  amountLabel: t.saving?.is_withdrawal ? `− ${formatAmount(t.amount)}` : formatAmount(t.amount),
   amountClass: t.category_type ? CATEGORY_TYPE_TEXT_CLASS[t.category_type] : "",
   fuelLabel: fuelLabel(t),
+  savingLabel: savingLabel(t),
 });
 
 // Sets the km on a fuel transaction (the previous fill gets it when the next

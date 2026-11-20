@@ -1,0 +1,4 @@
+/* Lets wide content (tables) scroll inside the page instead of widening it past the screen. */
+.main-layout__main {
+  min-width: 0;
+}

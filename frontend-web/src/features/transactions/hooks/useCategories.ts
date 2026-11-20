@@ -22,6 +22,8 @@ export function useCategories() {
     categoryGroups: groupByType(categories),
     // Picking this category shows the fuel fields (found by key, so a rename is fine).
     fuelCategoryId: categories.find((c) => c.category_key === "FUEL")?.id ?? null,
+    // Picking one of these shows Deposit/Withdraw and the Account picker.
+    savingCategoryIds: categories.filter((c) => c.category_type === "SAVING").map((c) => c.id),
     error,
     loadCategories,
   };

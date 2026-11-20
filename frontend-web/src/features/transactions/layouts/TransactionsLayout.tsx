@@ -6,6 +6,7 @@ import { useInfiniteScroll } from "../../../shared/hooks/useInfiniteScroll";
 import { useTransactionEditor } from "../hooks/useTransactionEditor";
 import { useTransactions } from "../hooks/useTransactions";
 import { useVehicles } from "../hooks/useVehicles";
+import { useSavingAccounts } from "../hooks/useSavingAccounts";
 import Spinner from "../../../shared/components/Spinner";
 import ErrorAlert from "../../../shared/components/ErrorAlert";
 import "../styles/TransactionsLayout.css";
@@ -14,12 +15,15 @@ export default function TransactionsLayout() {
   const list = useTransactions();
   const categories = useCategories();
   const cars = useVehicles();
+  const accounts = useSavingAccounts();
   const addTx = useAddTransaction(
     list.placeTransaction,
     list.setFuelTripKm,
     cars.loadVehicles,
     categories.fuelCategoryId,
-    cars.vehicles
+    cars.vehicles,
+    categories.savingCategoryIds,
+    accounts.accounts
   );
   const editor = useTransactionEditor(
     list.placeTransaction,
@@ -27,7 +31,9 @@ export default function TransactionsLayout() {
     categories.loadCategories,
     cars.loadVehicles,
     categories.fuelCategoryId,
-    cars.vehicles
+    cars.vehicles,
+    categories.savingCategoryIds,
+    accounts.accounts
   );
   const { scrollRef, sentinelRef } = useInfiniteScroll(list.loadMore, list.canLoadMore);
 
@@ -41,6 +47,7 @@ export default function TransactionsLayout() {
       <ErrorAlert message={categories.error} />
       <ErrorAlert message={editor.error} />
       <ErrorAlert message={cars.error} />
+      <ErrorAlert message={accounts.error} />
 
       {/* Scroll container fills remaining height; the table scrolls internally
           and the sentinel below triggers infinite loading. */}
@@ -52,6 +59,7 @@ export default function TransactionsLayout() {
             categoryGroups: categories.categoryGroups,
             values: editor.editForm,
             fuel: editor.fuel,
+            saving: editor.saving,
             isSaving: editor.isSaving,
             isDeleting: editor.isDeleting,
             onChange: editor.handleEditFormChange,
@@ -76,6 +84,7 @@ export default function TransactionsLayout() {
             categoryGroups={categories.categoryGroups}
             values={addTx.addForm}
             fuel={addTx.fuel}
+            saving={addTx.saving}
             isSaving={addTx.isSaving}
             error={addTx.error}
             onChange={addTx.handleAddFormChange}
