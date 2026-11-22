@@ -6,8 +6,9 @@ class DashboardSection extends StatelessWidget {
     super.key,
     required this.title,
     required this.note,
-    required this.actionLabel,
-    required this.onAction,
+    this.actionLabel,
+    this.onAction,
+    this.trailing,
     required this.child,
   });
 
@@ -15,8 +16,12 @@ class DashboardSection extends StatelessWidget {
 
   /// Small line under the title, e.g. "All cars · November 2026".
   final String note;
-  final String actionLabel;
-  final VoidCallback onAction;
+  /// A link on the right (e.g. "All accounts"); left out when [trailing] is given.
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  /// Something else on the right of the title, e.g. a switch.
+  final Widget? trailing;
   final Widget child;
 
   @override
@@ -37,7 +42,10 @@ class DashboardSection extends StatelessWidget {
                 ],
               ),
             ),
-            TextButton(onPressed: onAction, child: Text(actionLabel)),
+            if (trailing != null)
+              trailing!
+            else if (actionLabel != null)
+              TextButton(onPressed: onAction, child: Text(actionLabel!)),
           ],
         ),
         const SizedBox(height: 8),

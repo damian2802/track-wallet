@@ -13,13 +13,16 @@ class TransactionApi {
   final Dio _dio;
   static const _url = '/api/transactions';
 
+  /// One page of the (filtered) list.
+  /// [filters] are query parameters from TransactionFilters.toQuery.
   Future<TransactionPage> getTransactions({
     TransactionCursor? cursor,
     int limit = 20,
+    Map<String, dynamic> filters = const {},
   }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '$_url/data',
-      queryParameters: {'limit': limit, ...?cursor?.toQuery()},
+      queryParameters: {'limit': limit, ...filters, ...?cursor?.toQuery()},
     );
     return TransactionPage.fromJson(response.data ?? {});
   }

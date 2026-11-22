@@ -10,6 +10,7 @@ import {
   valuesFromTransaction,
 } from "../utils/transactionForm";
 import { fuelFormView } from "../utils/fuelForm";
+import { maintenanceFormView } from "../utils/maintenanceForm";
 import { savingFormView } from "../utils/savingForm";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 
@@ -21,7 +22,8 @@ export function useTransactionEditor(
   fuelCategoryId: string | null,
   vehicles: Vehicle[],
   savingCategoryIds: string[],
-  accounts: SavingAccount[]
+  accounts: SavingAccount[],
+  maintenanceCategoryId: string | null
 ) {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [editForm, setEditForm] = useState(emptyTransactionForm);
@@ -31,6 +33,7 @@ export function useTransactionEditor(
 
   const fuel = fuelFormView(editForm, fuelCategoryId, vehicles, editing?.fuel?.vehicle_id ?? null, true);
   const saving = savingFormView(editForm, savingCategoryIds, accounts, editing?.saving?.account_id ?? null);
+  const maintenance = maintenanceFormView(editForm, maintenanceCategoryId, vehicles, editing?.maintenance?.vehicle_id ?? null);
 
   const handleStartEdit = (transaction: Transaction) => {
     setEditing(transaction);
@@ -49,7 +52,7 @@ export function useTransactionEditor(
   const handleSaveEdit = async () => {
     if (editing === null) return;
 
-    const validationError = validateTransactionForm(editForm, fuel, saving);
+    const validationError = validateTransactionForm(editForm, fuel, saving, maintenance);
     if (validationError) {
       setError(validationError);
       return;
@@ -60,10 +63,10 @@ export function useTransactionEditor(
     try {
       const updated = await updateUserTransactions({
         id: Number(editing.transaction_id),
-        ...toTransactionPayload(editForm, fuel, saving),
+        ...toTransactionPayload(editForm, fuel, saving, maintenance),
       });
       placeTransaction(updated);
-      if (updated.fuel || editing.fuel) loadVehicles();
+      if (updated.fuel || editing.fuel || updated.maintenance || editing.maintenance) loadVehicles();
       setEditing(null);
     } catch (err) {
       setError(getErrorMessage(err, "Failed to update transaction"));
@@ -78,7 +81,7 @@ export function useTransactionEditor(
     try {
       const deleted = await deleteUserTransactions(transaction.transaction_id);
       removeTransaction(deleted.transaction_id);
-      if (transaction.fuel) loadVehicles();
+      if (transaction.fuel || transaction.maintenance) loadVehicles();
     } catch (err) {
       setError(getErrorMessage(err, "Failed to delete transaction"));
     } finally {
@@ -92,6 +95,7 @@ export function useTransactionEditor(
     editForm,
     fuel,
     saving,
+    maintenance,
     isSaving,
     isDeleting,
     error,

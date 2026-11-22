@@ -30,6 +30,7 @@ describe("POST /api/vehicles", () => {
       tank_capacity_l: "51.0",
       archived: false,
       fuel_log_count: 0,
+      maintenance_count: 0,
       last_fill: null,
     });
 

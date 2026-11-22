@@ -30,6 +30,7 @@ describe("POST /api/transactions/data", () => {
       category_type: "EXPENSE",
       fuel: null,
       saving: null,
+      maintenance: null,
       recurring_id: null,
     });
 

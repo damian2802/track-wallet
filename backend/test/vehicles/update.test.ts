@@ -34,6 +34,7 @@ describe("PUT /api/vehicles/:id", () => {
       tank_capacity_l: "33.0",
       archived: true,
       fuel_log_count: 1,
+      maintenance_count: 0,
       last_fill: expect.objectContaining({ liters: "25.000" }),
     });
 

@@ -1,0 +1,11 @@
+.category-breakdown-list__swatch {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--swatch-color);
+}
+
+.category-breakdown-list__row--active {
+  background: var(--bs-tertiary-bg);
+}

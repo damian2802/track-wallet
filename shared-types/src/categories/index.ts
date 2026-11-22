@@ -6,7 +6,9 @@ export type CategoryType = typeof CATEGORY_TYPES[number];
 export const CATEGORY_NAME_MAX_LENGTH = 50;
 
 // Marks special default categories, so renaming them doesn't break anything.
-export const CATEGORY_KEYS = ["FUEL"] as const;
+// FUEL: transactions carry fuel details. MAINTENANCE: transactions are linked
+// to a car (maintenance_logs).
+export const CATEGORY_KEYS = ["FUEL", "MAINTENANCE"] as const;
 export type CategoryKey = typeof CATEGORY_KEYS[number];
 
 // Row returned by GET /api/categories, and by create/update.

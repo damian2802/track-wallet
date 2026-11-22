@@ -3,6 +3,7 @@ import { getPool } from "../../../db/connection.js";
 import {
   AddVehicleDto,
   GetFuelLogsDto,
+  MaintenanceLog,
   UpdateVehicleDto,
   Vehicle,
 } from "@project/shared-types/vehicles";
@@ -22,6 +23,7 @@ const VEHICLE_SELECT = `
     v.tank_capacity_l,
     v.archived,
     (SELECT COUNT(*)::int FROM fuel_logs f WHERE f.vehicle_id = v.id) AS fuel_log_count,
+    (SELECT COUNT(*)::int FROM maintenance_logs m WHERE m.vehicle_id = v.id) AS maintenance_count,
     (
       SELECT json_build_object(
         'transaction_id', t.id::text,
@@ -214,6 +216,73 @@ export const getFuelLogs = async (user_id: string, vehicle_id: number, dto: GetF
 
   const hasMore = result.rows.length > dto.limit;
   const rows: FuelLogRow[] = hasMore ? result.rows.slice(0, dto.limit) : result.rows;
+  const lastRow = rows[rows.length - 1];
+  const nextCursor = hasMore
+    ? { last_id: lastRow.transaction_id, last_transaction_date: lastRow.transaction_date }
+    : null;
+
+  return { rows, nextCursor };
+};
+
+export interface MaintenanceRow {
+  transaction_id: string;
+  vehicle_id: string;
+  day: string;
+  month: string;
+  amount: string;
+  odometer_km: string | null;
+}
+
+// Every maintenance of one car (or all the user's cars when vehicle_id is
+// null), oldest first, for the stats. A few a year, so this stays small.
+export const getMaintenanceRows = async (user_id: string, vehicle_id: number | null): Promise<MaintenanceRow[]> => {
+  const result = await getPool().query(`
+    SELECT
+      m.transaction_id,
+      m.vehicle_id,
+      to_char(t.transaction_date, 'YYYY-MM-DD') AS day,
+      to_char(t.transaction_date, 'YYYY-MM') AS month,
+      t.amount,
+      m.odometer_km
+    FROM maintenance_logs m
+    JOIN transactions t ON t.id = m.transaction_id
+    WHERE t.user_id = $1
+      AND ($2::bigint IS NULL OR m.vehicle_id = $2)
+    ORDER BY t.transaction_date, t.id`,
+  [user_id, vehicle_id]);
+
+  return result.rows;
+};
+
+export const getMaintenanceLogs = async (user_id: string, vehicle_id: number, dto: GetFuelLogsDto) => {
+  const params: (string | number)[] = [user_id, vehicle_id];
+  let cursor = "";
+
+  if (dto.last_transaction_date !== undefined && dto.last_id !== undefined) {
+    params.push(dto.last_transaction_date, dto.last_id);
+    cursor = `AND (t.transaction_date, t.id) < ($3, $4)`;
+  }
+
+  // Fetch one extra row to know whether another page exists.
+  params.push(dto.limit + 1);
+
+  const result = await getPool().query(`
+    SELECT
+      t.id AS transaction_id,
+      t.transaction_date,
+      t.description,
+      t.amount,
+      m.odometer_km
+    FROM maintenance_logs m
+    JOIN transactions t ON t.id = m.transaction_id
+    WHERE t.user_id = $1
+      AND m.vehicle_id = $2
+      ${cursor}
+    ORDER BY t.transaction_date DESC, t.id DESC
+    LIMIT $${params.length}`, params);
+
+  const hasMore = result.rows.length > dto.limit;
+  const rows: MaintenanceLog[] = hasMore ? result.rows.slice(0, dto.limit) : result.rows;
   const lastRow = rows[rows.length - 1];
   const nextCursor = hasMore
     ? { last_id: lastRow.transaction_id, last_transaction_date: lastRow.transaction_date }

@@ -87,6 +87,14 @@ export function useVehicleEditor(placeVehicle: (saved: Vehicle) => void, removeV
   };
 
   const fills = editing?.fuel_log_count ?? 0;
+  const services = editing?.maintenance_count ?? 0;
+  // What keeps the car from being deleted: "3 fills and 1 maintenance".
+  const history = [
+    fills > 0 ? `${fills} fill${fills === 1 ? "" : "s"}` : null,
+    services > 0 ? `${services} maintenance` : null,
+  ]
+    .filter(Boolean)
+    .join(" and ");
 
   return {
     isOpen,
@@ -102,8 +110,8 @@ export function useVehicleEditor(placeVehicle: (saved: Vehicle) => void, removeV
     archiveHint: editing?.archived
       ? "Archived cars are hidden from the fuel form."
       : "Archive a car you no longer use: it's hidden from the fuel form, its fills stay.",
-    canDelete: editing !== null && fills === 0,
-    deleteHint: fills > 0 ? `This car has ${fills} fill${fills === 1 ? "" : "s"}, so it can only be archived.` : "",
+    canDelete: editing !== null && fills === 0 && services === 0,
+    deleteHint: history ? `This car has ${history}, so it can only be archived.` : "",
     handleStartAdd,
     handleStartEdit,
     handleFormChange,

@@ -9,8 +9,11 @@ import '../api/vehicle_api.dart';
 import '../model/vehicle.dart';
 import '../utils/vehicle_view.dart';
 
-/// Stats (with a month filter) and the fills list for one car, or the
-/// combined stats for all cars when [vehicle] is null (no fills list then).
+/// Which history list the car screen shows.
+enum CarHistory { fills, maintenance }
+
+/// Stats (with a month filter) and the fills or maintenance list for one car,
+/// or the combined stats for all cars when [vehicle] is null (no lists then).
 class FuelDetailProvider extends ChangeNotifier {
   FuelDetailProvider({this.vehicle, VehicleApi? api}) : _api = api ?? VehicleApi();
 
@@ -30,6 +33,12 @@ class FuelDetailProvider extends ChangeNotifier {
   bool _isLoadingMore = false;
   String? _logsError;
 
+  CarHistory _history = CarHistory.fills;
+  List<MaintenanceLog> _services = [];
+  TransactionCursor? _servicesCursor;
+  bool _isLoadingServices = false;
+  String? _servicesError;
+
   bool get isAllCars => vehicle == null;
   String get title => vehicle?.name ?? 'All cars';
 
@@ -46,6 +55,59 @@ class FuelDetailProvider extends ChangeNotifier {
   List<FuelLogRow> get logRows => [for (final log in _logs) toFuelLogRow(log)];
   bool get showNoFills => !isAllCars && !_isLoadingLogs && _logs.isEmpty && _logsError == null;
 
+  // ---- maintenance ----
+  CarHistory get history => _history;
+  List<({CarHistory value, String label})> get historyOptions => const [
+        (value: CarHistory.fills, label: 'Fills'),
+        (value: CarHistory.maintenance, label: 'Maintenance'),
+      ];
+  bool get isLoadingServices => _isLoadingServices;
+  String? get servicesError => _servicesError;
+  bool get hasMoreServices => _servicesCursor != null;
+  List<MaintenanceLogRow> get serviceRows => [for (final m in _services) toMaintenanceLogRow(m)];
+  bool get showNoServices => !isAllCars && !_isLoadingServices && _services.isEmpty && _servicesError == null;
+
+  void setHistory(CarHistory history) {
+    _history = history;
+    notifyListeners();
+  }
+
+  Future<void> loadServices() async {
+    if (vehicle == null) return;
+
+    _isLoadingServices = true;
+    _servicesError = null;
+    _servicesCursor = null;
+    notifyListeners();
+    try {
+      final page = await _api.getMaintenanceLogs(vehicle!.id, limit: _pageSize);
+      _services = page.logs;
+      _servicesCursor = page.nextCursor;
+    } catch (error) {
+      _servicesError = messageFromError(error, fallback: 'Unable to load maintenance.');
+    } finally {
+      _isLoadingServices = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadMoreServices() async {
+    if (vehicle == null || _isLoadingServices || _isLoadingMore || !hasMoreServices) return;
+
+    _isLoadingMore = true;
+    notifyListeners();
+    try {
+      final page = await _api.getMaintenanceLogs(vehicle!.id, cursor: _servicesCursor, limit: _pageSize);
+      _services = [..._services, ...page.logs];
+      _servicesCursor = page.nextCursor;
+    } catch (error) {
+      _servicesError = messageFromError(error, fallback: 'Unable to load more maintenance.');
+    } finally {
+      _isLoadingMore = false;
+      notifyListeners();
+    }
+  }
+
   // ---- month filter ----
   bool get isAllTime => _selectedMonth == null;
   String get monthLabel => isAllTime ? 'All time' : formatMonth(_selectedMonth!);
@@ -57,8 +119,8 @@ class FuelDetailProvider extends ChangeNotifier {
     return !(_selectedMonth!.year == now.year && _selectedMonth!.month == now.month);
   }
 
-  /// First load: stats and the first page of fills.
-  Future<void> load() => Future.wait([loadStats(), loadLogs()]);
+  /// First load: stats and the first page of fills and of maintenance.
+  Future<void> load() => Future.wait([loadStats(), loadLogs(), loadServices()]);
 
   Future<void> loadStats() async {
     _isLoadingStats = true;
@@ -115,7 +177,9 @@ class FuelDetailProvider extends ChangeNotifier {
 
   /// Wired to the screen's NotificationListener: loads the next page near the bottom.
   bool handleScroll(ScrollNotification notification) {
-    if (notification.metrics.extentAfter < 200) loadMore();
+    if (notification.metrics.extentAfter < 200) {
+      _history == CarHistory.fills ? loadMore() : _loadMoreServices();
+    }
     return false;
   }
 

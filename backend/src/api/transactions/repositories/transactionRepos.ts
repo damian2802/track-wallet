@@ -3,6 +3,7 @@ import { getPool } from "../../../db/connection.js";
 import {
   AddUserTransactionsDto,
   GetUserTransactionsDto,
+  TransactionFilters,
   UpdateUserTransactionsDto,
 } from "@project/shared-types/transactions";
 
@@ -21,6 +22,16 @@ export interface FuelWrite {
 // On update: replace the fuel log, delete it (category moved away from Fuel),
 // or leave it as it is.
 export type FuelChange = { type: "upsert"; fuel: FuelWrite } | { type: "delete" } | { type: "keep" };
+
+// The car (and odometer) of a Car Maintenance transaction, already checked by the service.
+export interface MaintenanceWrite {
+  vehicle_id: number;
+  odometer_km: number | null;
+}
+
+// On update: replace the maintenance link, delete it (category moved away
+// from Car Maintenance), or leave it as it is.
+export type MaintenanceChange = { type: "upsert"; maintenance: MaintenanceWrite } | { type: "delete" } | { type: "keep" };
 
 // The saving account link and direction, already checked by the service.
 // { account_id: null, is_withdrawal: false } is a plain (unlinked) deposit.
@@ -45,6 +56,11 @@ const TRANSACTION_SELECT = `
       'is_full', f.is_full,
       'trip_km', f.trip_km::text
     ) END AS fuel,
+    CASE WHEN m.transaction_id IS NULL THEN NULL ELSE json_build_object(
+      'vehicle_id', m.vehicle_id::text,
+      'vehicle_name', mv.name,
+      'odometer_km', m.odometer_km::text
+    ) END AS maintenance,
     CASE WHEN c.category_type = 'SAVING' THEN json_build_object(
       'account_id', t.saving_account_id::text,
       'account_name', sa.name,
@@ -55,17 +71,52 @@ const TRANSACTION_SELECT = `
   LEFT JOIN categories c ON t.category_id = c.id
   LEFT JOIN fuel_logs f ON f.transaction_id = t.id
   LEFT JOIN vehicles v ON v.id = f.vehicle_id
+  LEFT JOIN maintenance_logs m ON m.transaction_id = t.id
+  LEFT JOIN vehicles mv ON mv.id = m.vehicle_id
   LEFT JOIN saving_accounts sa ON sa.id = t.saving_account_id`;
 
-export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto) => {
-  const params: (string | number)[] = [user_id];
-  let filter = "";
-  let cursor = "";
+// A search for "50%" or "a_b" matches those characters literally.
+const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
 
-  if (dto.saving_account_id !== undefined) {
-    params.push(dto.saving_account_id);
-    filter = `AND t.saving_account_id = $${params.length} AND c.category_type = 'SAVING'`;
+/**
+ * The WHERE conditions for the filters (they follow `t.user_id = $1`), with
+ * every value pushed into `params`. Needs the aliases t (transactions),
+ * c (categories), f (fuel_logs) and m (maintenance_logs).
+ */
+const filterConditions = (filters: TransactionFilters, params: Param[]): string => {
+  const p = (value: Param) => {
+    params.push(value);
+    return `$${params.length}`;
+  };
+  const conditions: string[] = [];
+
+  if (filters.q !== undefined) conditions.push(`t.description ILIKE ${p(likePattern(filters.q))} ESCAPE '\\'`);
+  if (filters.type !== undefined) conditions.push(`c.category_type = ${p(filters.type)}`);
+  if (filters.category_ids !== undefined) {
+    conditions.push(`t.category_id = ANY(string_to_array(${p(filters.category_ids.join(","))}, ',')::bigint[])`);
   }
+  if (filters.from !== undefined) conditions.push(`t.transaction_date >= ${p(filters.from)}::date`);
+  if (filters.to !== undefined) conditions.push(`t.transaction_date < ${p(filters.to)}::date + 1`);
+  if (filters.min_amount !== undefined) conditions.push(`t.amount >= ${p(filters.min_amount)}`);
+  if (filters.max_amount !== undefined) conditions.push(`t.amount <= ${p(filters.max_amount)}`);
+  if (filters.recurring !== undefined) {
+    conditions.push(filters.recurring ? "t.recurring_id IS NOT NULL" : "t.recurring_id IS NULL");
+  }
+  if (filters.saving_account_id !== undefined) {
+    conditions.push(`t.saving_account_id = ${p(filters.saving_account_id)} AND c.category_type = 'SAVING'`);
+  }
+  if (filters.vehicle_id !== undefined) {
+    const car = p(filters.vehicle_id);
+    conditions.push(`(f.vehicle_id = ${car} OR m.vehicle_id = ${car})`);
+  }
+
+  return conditions.map((condition) => `AND ${condition}`).join("\n      ");
+};
+
+export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto) => {
+  const params: Param[] = [user_id];
+  const filter = filterConditions(dto, params);
+  let cursor = "";
 
   if (dto.last_transaction_date !== undefined && dto.last_id !== undefined) {
     params.push(dto.last_transaction_date, dto.last_id);
@@ -141,11 +192,29 @@ const fuelSteps = (user_id: string, fuel: FuelWrite, params: Param[], upsert: bo
   return steps;
 };
 
+// CTE step that saves the maintenance link for the transaction returned by the
+// `saved` step, in the same statement as the transaction insert/update.
+const maintenanceStep = (maintenance: MaintenanceWrite, params: Param[], upsert: boolean): string => {
+  params.push(maintenance.vehicle_id, maintenance.odometer_km);
+  const vehicle = `$${params.length - 1}`;
+  const km = `$${params.length}`;
+  return `
+    maintenance AS (
+      INSERT INTO maintenance_logs (transaction_id, vehicle_id, odometer_km)
+      SELECT id, ${vehicle}::bigint, ${km}::numeric FROM saved
+      ${upsert ? `ON CONFLICT (transaction_id) DO UPDATE SET
+        vehicle_id = EXCLUDED.vehicle_id,
+        odometer_km = EXCLUDED.odometer_km` : ""}
+      RETURNING transaction_id
+    )`;
+};
+
 export const addUserTransactions = async (
   user_id: string,
   dto: AddUserTransactionsDto,
   fuel: FuelWrite | null,
-  saving: SavingWrite
+  saving: SavingWrite,
+  maintenance: MaintenanceWrite | null
 ): Promise<{ id: string }> => {
   const params: Param[] = [
     dto.category_id,
@@ -165,6 +234,7 @@ export const addUserTransactions = async (
       RETURNING id
     )`];
   if (fuel) steps.push(...fuelSteps(user_id, fuel, params, false));
+  if (maintenance) steps.push(maintenanceStep(maintenance, params, false));
 
   const result = await getPool().query(`
     WITH ${steps.join(",")}
@@ -178,7 +248,8 @@ export const updateUserTransactions = async (
   dto: UpdateUserTransactionsDto,
   fuelChange: FuelChange,
   /** null keeps the saved link and direction. */
-  saving: SavingWrite | null
+  saving: SavingWrite | null,
+  maintenanceChange: MaintenanceChange
 ): Promise<{ id: string } | undefined> => {
   const fields: string[] = [];
   const params: Param[] = [];
@@ -227,6 +298,16 @@ export const updateUserTransactions = async (
     steps.push(`
     fuel AS (
       DELETE FROM fuel_logs WHERE transaction_id IN (SELECT id FROM saved)
+      RETURNING transaction_id
+    )`);
+  }
+
+  if (maintenanceChange.type === "upsert") {
+    steps.push(maintenanceStep(maintenanceChange.maintenance, params, true));
+  } else if (maintenanceChange.type === "delete") {
+    steps.push(`
+    maintenance AS (
+      DELETE FROM maintenance_logs WHERE transaction_id IN (SELECT id FROM saved)
       RETURNING transaction_id
     )`);
   }

@@ -28,6 +28,8 @@ export interface Vehicle {
   tank_capacity_l: string | null;
   archived: boolean;
   fuel_log_count: number;
+  /** Car Maintenance transactions linked to the car. */
+  maintenance_count: number;
   last_fill: LastFill | null;
 }
 
@@ -115,4 +117,45 @@ export interface FuelStats {
   last_rm_per_l: number | null;
   /** tank_capacity_l x last_rm_per_l; null without a tank size, and for all cars. */
   full_tank_cost: number | null;
+  /** Car Maintenance transactions in the period and what they cost. */
+  maintenance_count: number;
+  maintenance_cost: number;
+  /** The latest maintenance (in the period), YYYY-MM-DD, and its odometer km if typed in. */
+  last_maintenance_date: string | null;
+  last_maintenance_km: number | null;
+  /** (fuel + maintenance) / total_km over the period; null without km. */
+  total_rm_per_km: number | null;
+}
+
+// ---- car maintenance ----
+
+export const ODOMETER_KM_MAX = 9_999_999.9;
+
+// `maintenance` in a create/update transaction request: required for the Car
+// Maintenance category (category_key MAINTENANCE), rejected for any other.
+export interface MaintenancePayload {
+  vehicle_id: number;
+  /** The odometer reading; on update, omit it to keep the saved value, or send null to clear it. */
+  odometer_km?: number | null;
+}
+
+// `maintenance` on a Transaction.
+export interface MaintenanceInfo {
+  vehicle_id: string;
+  vehicle_name: string;
+  odometer_km: string | null;
+}
+
+// GET /api/vehicles/:id/maintenance-logs (same cursor as GET /api/transactions/data), newest first.
+export interface MaintenanceLog {
+  transaction_id: string;
+  transaction_date: string;
+  description: string;
+  amount: string;
+  odometer_km: string | null;
+}
+
+export interface GetMaintenanceLogsResponse {
+  rows: MaintenanceLog[];
+  nextCursor: TransactionCursor | null;
 }

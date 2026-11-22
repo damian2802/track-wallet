@@ -18,6 +18,7 @@ class FuelDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final detail = context.watch<FuelDetailProvider>();
     final rows = detail.logRows;
+    final serviceRows = detail.serviceRows;
 
     return Scaffold(
       appBar: AppBar(title: Text(detail.title)),
@@ -45,8 +46,38 @@ class FuelDetailScreen extends StatelessWidget {
                 StatGrid(items: detail.statItems),
               if (!detail.isAllCars) ...[
                 const SizedBox(height: 24),
-                Text('Fills', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
+                SegmentedButton<CarHistory>(
+                  segments: [
+                    for (final o in detail.historyOptions) ButtonSegment(value: o.value, label: Text(o.label)),
+                  ],
+                  selected: {detail.history},
+                  onSelectionChanged: (selection) => detail.setHistory(selection.first),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (!detail.isAllCars && detail.history == CarHistory.maintenance) ...[
+                if (detail.isLoadingServices && serviceRows.isEmpty)
+                  const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: LoadingIndicator()),
+                if (detail.servicesError != null && serviceRows.isEmpty)
+                  ErrorRetry(message: detail.servicesError!, onRetry: detail.loadServices),
+                if (detail.showNoServices)
+                  const EmptyState(
+                    message: 'No maintenance yet. Add a transaction in the Car Maintenance category and pick this car.',
+                  ),
+                for (final row in serviceRows) ...[
+                  FuelLogTile(
+                    key: ValueKey(row.id),
+                    title: row.title,
+                    subtitle: row.subtitle,
+                    amountLabel: row.amountLabel,
+                    icon: Icons.build,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (detail.hasMoreServices)
+                  const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: LoadingIndicator()),
+              ],
+              if (!detail.isAllCars && detail.history == CarHistory.fills) ...[
                 if (detail.isLoadingLogs && rows.isEmpty)
                   const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: LoadingIndicator()),
                 if (detail.logsError != null && rows.isEmpty)

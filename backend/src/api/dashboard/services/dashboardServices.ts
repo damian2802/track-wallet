@@ -1,6 +1,11 @@
 import * as repo from "../repositories/dashboardRepos.js";
 import * as savingAccountService from "../../savingAccounts/services/savingAccountServices.js";
-import { GetDashboardDataResponse } from "@project/shared-types/dashboard";
+import {
+  CATEGORY_COLOR_SLOTS,
+  GetCategoryBreakdownDto,
+  GetCategoryBreakdownResponse,
+  GetDashboardDataResponse,
+} from "@project/shared-types/dashboard";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -33,4 +38,30 @@ export const getDashboardData = async (user_id: string, month?: string): Promise
   const balance = (allTime ?? totals).total_balance;
 
   return { ...totals, net_worth: round2(balance + accountValue) };
+};
+
+export const getCategoryBreakdown = async (
+  user_id: string,
+  dto: GetCategoryBreakdownDto
+): Promise<GetCategoryBreakdownResponse> => {
+  const rows = await repo.getCategoryBreakdown(user_id, dto.type, dto.month);
+  const total = round2(rows.reduce((sum, r) => sum + Number(r.total), 0));
+
+  return {
+    type: dto.type,
+    month: dto.month ?? null,
+    total,
+    categories: rows.map((r) => {
+      const amount = Number(r.total);
+      const slot = Number(r.slot);
+      return {
+        category_id: r.category_id,
+        category_name: r.category_name,
+        total: amount,
+        transaction_count: r.transaction_count,
+        share: total === 0 ? 0 : Math.round((amount / total) * 1000) / 10,
+        color_slot: slot <= CATEGORY_COLOR_SLOTS ? slot : null,
+      };
+    }),
+  };
 };

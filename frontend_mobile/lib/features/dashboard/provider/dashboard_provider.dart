@@ -11,7 +11,9 @@ import '../../saving_accounts/utils/account_view.dart';
 import '../../vehicles/model/vehicle.dart';
 import '../../vehicles/utils/vehicle_view.dart';
 import '../api/dashboard_api.dart';
+import '../model/category_breakdown.dart';
 import '../model/dashboard_data.dart';
+import '../utils/category_chart.dart';
 
 enum DashboardStatus { initial, loading, loaded, error }
 
@@ -33,6 +35,11 @@ class DashboardProvider extends ChangeNotifier {
   bool _hasVehicles = false;
   FuelStats? _fuelStats;
   UpcomingRecurring? _upcoming;
+  String _breakdownType = 'EXPENSE';
+  CategoryBreakdown? _breakdown;
+  String? _breakdownError;
+  int? _activeSliceId;
+  int _pageIndex = 0;
   String? _upcomingError;
   String? _sectionsError;
 
@@ -92,8 +99,92 @@ class DashboardProvider extends ChangeNotifier {
           ),
       ];
 
+  // ---- swipeable pages ----
+
+  /// The dashboard page shown in the swipeable top half.
+  int get pageIndex => _pageIndex;
+
+  void setPageIndex(int index) {
+    _pageIndex = index;
+    notifyListeners();
+  }
+
+  // ---- by category ----
+
+  String get breakdownType => _breakdownType;
+  String? get breakdownError => _breakdownError;
+  bool get hasBreakdownData => _breakdown != null;
+  List<({String value, String label})> get breakdownTypeOptions => const [
+        (value: 'EXPENSE', label: 'Expense'),
+        (value: 'INCOME', label: 'Income'),
+      ];
+  String get breakdownNote => monthLabel;
+  String get breakdownEmptyLabel =>
+      'No ${_breakdownType == 'EXPENSE' ? 'expenses' : 'income'} in ${isAllTime ? 'all time' : monthLabel}.';
+  bool get isBreakdownEmpty => _breakdown != null && _breakdown!.categories.isEmpty;
+
+  List<({DonutSlice slice, bool isActive, bool isDimmed})> get donutSlices => [
+        for (final s in _breakdown == null ? const <DonutSlice>[] : toDonutSlices(_breakdown!))
+          (slice: s, isActive: s.id == _activeSliceId, isDimmed: _activeSliceId != null && s.id != _activeSliceId),
+      ];
+
+  List<({BreakdownRow row, bool isActive})> get breakdownRows => [
+        for (final r in _breakdown == null ? const <BreakdownRow>[] : toBreakdownRows(_breakdown!))
+          (row: r, isActive: r.sliceId == _activeSliceId),
+      ];
+
+  // The centre of the ring: the tapped slice, or the total.
+  double get _activeTotal => _breakdown == null
+      ? 0
+      : _breakdown!.categories.where((c) => sliceIdOf(c) == _activeSliceId).fold(0, (sum, c) => sum + c.total);
+
+  String get donutCenterValue =>
+      formatCurrency(_activeSliceId == null ? (_breakdown?.total ?? 0) : _activeTotal);
+
+  String get donutCenterLabel {
+    if (_activeSliceId == null) return _breakdownType == 'EXPENSE' ? 'spent' : 'earned';
+    final total = _breakdown?.total ?? 0;
+    final share = total <= 0 ? 0 : (_activeTotal / total * 1000).round() / 10;
+    final label = donutSlices.firstWhere((s) => s.slice.id == _activeSliceId).slice.label;
+    return '$label · ${share == share.roundToDouble() ? share.toInt() : share}%';
+  }
+
+  Future<void> handleBreakdownType(String type) async {
+    _breakdownType = type;
+    _activeSliceId = null;
+    await _loadBreakdown();
+  }
+
+  /// Tapping a list row picks its slice; tapping it again clears it.
+  void handleSelectSlice(int sliceId) {
+    _activeSliceId = _activeSliceId == sliceId ? null : sliceId;
+    notifyListeners();
+  }
+
+  /// A tap on the donut at [dx], [dy] from its centre (fractions of its radius).
+  void handleDonutTap(double dx, double dy) {
+    final id = sliceAt([for (final s in donutSlices) s.slice], dx, dy);
+    _activeSliceId = id == null || id == _activeSliceId ? null : id;
+    notifyListeners();
+  }
+
+  Future<void> _loadBreakdown() async {
+    _breakdownError = null;
+    notifyListeners();
+    try {
+      _breakdown = await _api.getCategoryBreakdown(
+        type: _breakdownType,
+        month: _selectedMonth == null ? null : toApiDate(_selectedMonth!),
+      );
+      if (!donutSlices.any((s) => s.slice.id == _activeSliceId)) _activeSliceId = null;
+    } catch (error) {
+      _breakdownError = messageFromError(error, fallback: 'Unable to load spending by category.');
+    }
+    notifyListeners();
+  }
+
   /// Totals and the sections. Used on open and on pull-to-refresh.
-  Future<void> loadDashboardData() => Future.wait([_loadTotals(), _loadSections(), _loadUpcoming()]);
+  Future<void> loadDashboardData() => Future.wait([_loadTotals(), _loadSections(), _loadUpcoming(), _loadBreakdown()]);
 
   // Loaded on its own, so a failure here can't hide the Accounts and Vehicles sections.
   Future<void> _loadUpcoming() async {
@@ -172,7 +263,7 @@ class DashboardProvider extends ChangeNotifier {
   // Accounts are always up to today, so only the totals and fuel follow the month.
   Future<void> _selectMonth(DateTime? month) async {
     _selectedMonth = month;
-    await Future.wait([_loadTotals(), if (_hasVehicles) _loadFuel()]);
+    await Future.wait([_loadTotals(), _loadBreakdown(), if (_hasVehicles) _loadFuel()]);
   }
 
   // Scoped per screen: a request can still finish after the screen pops.

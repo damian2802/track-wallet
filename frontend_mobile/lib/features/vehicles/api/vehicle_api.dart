@@ -43,6 +43,14 @@ class VehicleApi {
     return FuelStats.fromJson(response.data ?? {});
   }
 
+  Future<MaintenanceLogPage> getMaintenanceLogs(int vehicleId, {TransactionCursor? cursor, int limit = 20}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '$_url/$vehicleId/maintenance-logs',
+      queryParameters: {'limit': limit, ...?cursor?.toQuery()},
+    );
+    return MaintenanceLogPage.fromJson(response.data ?? {});
+  }
+
   Future<FuelLogPage> getFuelLogs(int vehicleId, {TransactionCursor? cursor, int limit = 20}) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '$_url/$vehicleId/fuel-logs',

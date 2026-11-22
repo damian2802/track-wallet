@@ -3,11 +3,13 @@ import type { Category } from "@project/shared-types/categories";
 import type { TransactionFormValues } from "../utils/transactionForm";
 import type { FuelFormView } from "../utils/fuelForm";
 import type { SavingFormView } from "../utils/savingForm";
+import type { MaintenanceFormView } from "../utils/maintenanceForm";
 import type { TransactionView } from "../utils/transactionView";
 import type { CategoryGroup } from "../../../shared/utils/categoryTypes";
 import CategoryOptions from "../../../shared/components/CategoryOptions";
 import FuelFields from "./FuelFields";
 import SavingFields from "./SavingFields";
+import MaintenanceFields from "./MaintenanceFields";
 import "../styles/TransactionRow.css";
 
 export interface TransactionRowProps {
@@ -17,6 +19,7 @@ export interface TransactionRowProps {
   values: TransactionFormValues;
   fuel: FuelFormView;
   saving: SavingFormView;
+  maintenance: MaintenanceFormView;
   isSaving: boolean;
   isDeleting: boolean;
   onStartEdit: () => void;
@@ -33,6 +36,7 @@ export default function TransactionRow({
   values,
   fuel,
   saving,
+  maintenance,
   isSaving,
   isDeleting,
   onStartEdit,
@@ -61,6 +65,7 @@ export default function TransactionRow({
           )}
           {t.fuelLabel && <div className="small text-muted">{t.fuelLabel}</div>}
           {t.savingLabel && <div className="small text-muted">{t.savingLabel}</div>}
+          {t.maintenanceLabel && <div className="small text-muted">{t.maintenanceLabel}</div>}
         </td>
         <td {...clickable} className={`${clickable.className} text-end ${t.amountClass}`}>
           {t.amountLabel}
@@ -134,6 +139,15 @@ export default function TransactionRow({
           <td colSpan={5}>
             <div className="row g-2 align-items-end">
               <FuelFields fuel={fuel} values={values} small onChange={onChange} />
+            </div>
+          </td>
+        </tr>
+      )}
+      {maintenance.isMaintenance && (
+        <tr>
+          <td colSpan={5}>
+            <div className="row g-2 align-items-end">
+              <MaintenanceFields maintenance={maintenance} values={values} small onChange={onChange} />
             </div>
           </td>
         </tr>

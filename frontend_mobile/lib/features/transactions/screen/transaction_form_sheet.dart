@@ -5,6 +5,7 @@ import '../../../shared/widget/error_retry.dart';
 import '../../../shared/widget/loading_indicator.dart';
 import '../provider/transaction_form_provider.dart';
 import '../widget/fuel_fields.dart';
+import '../widget/maintenance_fields.dart';
 import '../widget/saving_fields.dart';
 import '../widget/transaction_form.dart';
 
@@ -64,6 +65,19 @@ class TransactionFormSheet extends StatelessWidget {
               showTripKm: form.showTripKm,
               tripKmController: form.tripKmController,
               kmValidator: form.validateKm,
+              isSubmitting: form.isSubmitting,
+            )
+          : null,
+      maintenanceFields: form.isMaintenance
+          ? MaintenanceFields(
+              noVehicles: form.noVehicles,
+              showVehiclePicker: form.showVehiclePicker,
+              vehicleOptions: form.vehicleOptions,
+              vehicleId: form.vehicleId,
+              onVehicleChanged: form.setVehicleId,
+              vehicleValidator: form.validateVehicle,
+              odometerController: form.odometerController,
+              odometerValidator: form.validateOdometer,
               isSubmitting: form.isSubmitting,
             )
           : null,

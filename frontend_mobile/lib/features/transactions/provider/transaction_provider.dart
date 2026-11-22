@@ -1,9 +1,16 @@
 // frontend_mobile\lib\features\transactions\provider\transaction_provider.dart
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../../../core/network/api_error.dart';
 import '../api/transaction_api.dart';
+import '../../categories/model/category.dart';
+import '../../saving_accounts/model/saving_account.dart';
+import '../../vehicles/model/vehicle.dart';
 import '../model/transaction.dart';
+import '../model/transaction_filters.dart';
+import '../utils/transaction_filter_view.dart';
 import '../utils/transaction_view.dart';
 
 class TransactionProvider extends ChangeNotifier {
@@ -19,6 +26,14 @@ class TransactionProvider extends ChangeNotifier {
   static const _pageSize = 20;
   TransactionCursor? _cursor;
   bool _isLoadingMore = false;
+  TransactionFilters _filters = TransactionFilters.none;
+  Timer? _searchTimer;
+  int _searchFieldVersion = 0;
+  int _requestId = 0;
+  // Names for the filter chips.
+  List<Category> _categories = [];
+  List<SavingAccount> _accounts = [];
+  List<Vehicle> _vehicles = [];
 
   // Getters (Used Outside of this class)
   bool get isLoading => _isLoading;
@@ -27,34 +42,98 @@ class TransactionProvider extends ChangeNotifier {
   List<TransactionView> get rows => [for (final t in _transactions) toTransactionView(t)];
   bool get hasMore => _cursor != null;
   bool get isLoadingMore => _isLoadingMore;
+  TransactionFilters get filters => _filters;
+  bool get isFiltered => !_filters.isEmpty;
 
+  /// Changes when a chip or "Clear all" empties the search, so the search box resets.
+  int get searchFieldVersion => _searchFieldVersion;
+  String get emptyLabel => isFiltered ? 'No transactions match these filters.' : 'No transactions yet. Add your first one.';
+  List<Category> get categories => List.unmodifiable(_categories);
+  List<SavingAccount> get accounts => List.unmodifiable(_accounts);
+  List<Vehicle> get vehicles => List.unmodifiable(_vehicles);
+  List<FilterChipView> get chips => filterChips(_filters, categories: _categories, accounts: _accounts, vehicles: _vehicles);
+
+  /// Categories, accounts and cars for the filter sheet and the chip names.
+  Future<void> loadLookups() async {
+    try {
+      final results = await Future.wait([
+        _transactionApi.getCategories(),
+        _transactionApi.getSavingAccounts(),
+        _transactionApi.getVehicles(),
+      ]);
+      _categories = results[0] as List<Category>;
+      _accounts = results[1] as List<SavingAccount>;
+      _vehicles = results[2] as List<Vehicle>;
+      notifyListeners();
+    } catch (_) {
+      // Only names on chips depend on this; the list itself still works.
+    }
+  }
+
+  /// Typing in the search box: waits a moment, then reloads.
+  void handleSearchChanged(String text) {
+    _searchTimer?.cancel();
+    _searchTimer = Timer(const Duration(milliseconds: 300), () {
+      _filters = _filters.copyWith(query: text);
+      load();
+    });
+  }
+
+  /// From the filter sheet.
+  Future<void> applyFilters(TransactionFilters filters) {
+    _filters = filters;
+    return load();
+  }
+
+  Future<void> handleRemoveChip(FilterChipView chip) {
+    if (chip.clearsSearch) _searchFieldVersion++;
+    _filters = chip.without;
+    return load();
+  }
+
+  Future<void> handleClearFilters() {
+    _searchTimer?.cancel();
+    if (_filters.query.isNotEmpty) _searchFieldVersion++;
+    _filters = TransactionFilters.none;
+    return load();
+  }
+
+  /// The first page for the current filters (also on pull-to-refresh). A
+  /// slower answer for older filters is dropped.
   Future<void> load() async {
+    final id = ++_requestId;
     _isLoading = true;
     _errorMessage = null;
     _cursor = null;
     notifyListeners();
     try {
-      final page = await _transactionApi.getTransactions(limit: _pageSize);
+      final page = await _transactionApi.getTransactions(limit: _pageSize, filters: _filters.toQuery(DateTime.now()));
+      if (id != _requestId) return;
       _transactions = page.transactions;
       _cursor = page.nextCursor;
     } catch (error) {
-      _errorMessage = messageFromError(error, fallback: 'Unable to load transactions.');
+      if (id == _requestId) _errorMessage = messageFromError(error, fallback: 'Unable to load transactions.');
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (id == _requestId) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> loadMore() async {
     if (_isLoadingMore || _isLoading || !hasMore) return;
 
+    final id = _requestId;
     _isLoadingMore = true;
     notifyListeners();
     try {
       final page = await _transactionApi.getTransactions(
         cursor: _cursor,
         limit: _pageSize,
+        filters: _filters.toQuery(DateTime.now()),
       );
+      if (id != _requestId) return;
       _transactions = [..._transactions, ...page.transactions];
       _cursor = page.nextCursor;
     } catch (error) {
@@ -82,6 +161,13 @@ class TransactionProvider extends ChangeNotifier {
   // paging will load it later.
   void _place(Transaction saved) {
     final rest = _transactions.where((t) => t.id != saved.id).toList();
+    final matches = _filters.matches(saved, DateTime.now());
+    // A saved transaction that no longer matches the filters drops out.
+    if (!matches) {
+      _transactions = rest;
+      notifyListeners();
+      return;
+    }
     final index = rest.indexWhere((t) => _comesBefore(saved, t));
     _transactions = index == -1
         ? (hasMore ? rest : [...rest, saved])
@@ -127,6 +213,7 @@ class TransactionProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
     _disposed = true;
     super.dispose();
   }

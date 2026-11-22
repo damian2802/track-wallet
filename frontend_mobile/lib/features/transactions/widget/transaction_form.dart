@@ -16,6 +16,7 @@ class TransactionForm extends StatelessWidget {
     required this.onCategoryChanged,
     required this.categoryValidator,
     required this.fuelFields,
+    this.maintenanceFields,
     required this.savingFields,
     required this.descriptionController,
     required this.descriptionValidator,
@@ -38,6 +39,9 @@ class TransactionForm extends StatelessWidget {
 
   /// Shown under the category when it's the Fuel category; null hides it.
   final FuelFields? fuelFields;
+
+  /// Shown under the category when it's Car Maintenance; null hides it.
+  final Widget? maintenanceFields;
 
   /// Shown under the category when it's a Saving category; null hides it.
   final SavingFields? savingFields;
@@ -72,6 +76,10 @@ class TransactionForm extends StatelessWidget {
             if (fuelFields != null) ...[
               const SizedBox(height: 16),
               fuelFields!,
+            ],
+            if (maintenanceFields != null) ...[
+              const SizedBox(height: 16),
+              maintenanceFields!,
             ],
             if (savingFields != null) ...[
               const SizedBox(height: 16),

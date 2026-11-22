@@ -7,9 +7,12 @@ import '../../../shared/widget/empty_state.dart';
 import '../../../shared/widget/error_retry.dart';
 import '../../../shared/widget/loading_indicator.dart';
 import '../model/transaction.dart';
+import '../provider/transaction_filter_form_provider.dart';
 import '../provider/transaction_form_provider.dart';
 import '../provider/transaction_provider.dart';
+import '../widget/filter_chips_bar.dart';
 import '../widget/transaction_tile.dart';
+import 'transaction_filter_sheet.dart';
 import 'transaction_form_sheet.dart';
 
 class TransactionScreen extends StatelessWidget {
@@ -30,6 +33,25 @@ class TransactionScreen extends StatelessWidget {
           onPreviousTripKm: list.setFuelTripKm,
         )..loadCategories(),
         child: const TransactionFormSheet(),
+      ),
+    );
+  }
+
+  // Opens the filter sheet with a draft of the current filters; Apply reloads the list.
+  void _openFilters(BuildContext context) {
+    final list = context.read<TransactionProvider>();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ChangeNotifierProvider(
+        create: (_) => TransactionFilterFormProvider(
+          current: list.filters,
+          categories: list.categories,
+          accounts: list.accounts,
+          vehicles: list.vehicles,
+          onApply: list.applyFilters,
+        ),
+        child: const TransactionFilterSheet(),
       ),
     );
   }
@@ -65,7 +87,42 @@ class TransactionScreen extends StatelessWidget {
     final provider = context.watch<TransactionProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Transactions')),
+      appBar: AppBar(
+        title: const Text('Transactions'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(60),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 4, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    // A new key resets the box when a chip or Clear all empties the search.
+                    key: ValueKey(provider.searchFieldVersion),
+                    initialValue: provider.filters.query,
+                    onChanged: provider.handleSearchChanged,
+                    textInputAction: TextInputAction.search,
+                    decoration: const InputDecoration(
+                      hintText: 'Search, e.g. Grab',
+                      prefixIcon: Icon(Icons.search),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Filters',
+                  onPressed: () => _openFilters(context),
+                  icon: Badge(
+                    isLabelVisible: provider.chips.isNotEmpty,
+                    label: Text('${provider.chips.length}'),
+                    child: const Icon(Icons.filter_list),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: provider.isLoading ? null : () => _openForm(context),
         icon: const Icon(Icons.add),
@@ -74,9 +131,24 @@ class TransactionScreen extends StatelessWidget {
       body: RefreshIndicator(
         onRefresh: provider.load,
         // Infinite scroll: the provider loads the next page near the bottom.
-        child: NotificationListener<ScrollNotification>(
-          onNotification: provider.handleScroll,
-          child: _body(context, provider),
+        child: Column(
+          children: [
+            if (provider.chips.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: FilterChipsBar(
+                  chips: [for (final c in provider.chips) (key: c.key, label: c.label)],
+                  onRemove: (key) => provider.handleRemoveChip(provider.chips.firstWhere((c) => c.key == key)),
+                  onClearAll: provider.handleClearFilters,
+                ),
+              ),
+            Expanded(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: provider.handleScroll,
+                child: _body(context, provider),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -99,9 +171,9 @@ class TransactionScreen extends StatelessWidget {
 
     if (provider.transactions.isEmpty) {
       return ListView(
-        children: const [
-          SizedBox(height: 160),
-          EmptyState(message: 'No transactions yet. Add your first one.'),
+        children: [
+          const SizedBox(height: 160),
+          EmptyState(message: provider.emptyLabel),
         ],
       );
     }

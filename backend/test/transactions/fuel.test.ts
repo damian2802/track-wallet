@@ -52,6 +52,7 @@ describe("POST /api/transactions/data with fuel", () => {
         trip_km: null,
       },
       saving: null,
+      maintenance: null,
       recurring_id: null,
     });
     expect(await listTransactions(user)).toEqual([res.body]);
@@ -297,6 +298,7 @@ describe("PUT /api/transactions/data/:id with fuel", () => {
       category_type: "EXPENSE",
       fuel: { vehicle_id: mazda.id, vehicle_name: "Mazda", liters: "24.825", is_full: false, trip_km: "342.5" },
       saving: null,
+      maintenance: null,
       recurring_id: null,
     });
     expect(await listTransactions(user)).toEqual([res.body]);

@@ -13,6 +13,8 @@ export interface TransactionView extends Transaction {
   fuelLabel: string;
   /** "Deposit · ASNB" / "Withdrawal · ASNB" for savings linked to an account, "" otherwise. */
   savingLabel: string;
+  /** "Axia · 45210 km" for Car Maintenance, "" otherwise. */
+  maintenanceLabel: string;
   /** Added automatically by a recurring item. */
   isRecurring: boolean;
 }
@@ -41,6 +43,11 @@ export const toTransactionView = (t: Transaction): TransactionView => ({
   amountClass: t.category_type ? CATEGORY_TYPE_TEXT_CLASS[t.category_type] : "",
   fuelLabel: fuelLabel(t),
   savingLabel: savingLabel(t),
+  maintenanceLabel: t.maintenance
+    ? [t.maintenance.vehicle_name, t.maintenance.odometer_km === null ? null : `${Number(t.maintenance.odometer_km)} km`]
+        .filter(Boolean)
+        .join(" · ")
+    : "",
   isRecurring: t.recurring_id !== null,
 });
 

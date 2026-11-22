@@ -17,6 +17,7 @@ String vehicleSummary(Vehicle v) => [
       if (v.plate != null) v.plate!,
       if (v.tankCapacityL != null) '${formatNumber(v.tankCapacityL!)} L tank',
       _plural(v.fuelLogCount, 'fill'),
+      if (v.maintenanceCount > 0) '${v.maintenanceCount} maintenance',
     ].join(' · ');
 
 /// Same order as the backend: active cars first, then by name.
@@ -51,6 +52,22 @@ List<StatItem> fuelStatItems(FuelStats s, {required bool isAllCars, required boo
         hint: '${_plural(s.fillCount, 'fill')} · ${formatNumber(s.totalLiters)} L',
       ),
       (title: 'Distance', value: '${formatNumber(s.totalKm)} km', hint: 'From the km on each fill'),
+      (
+        title: 'Maintenance',
+        value: formatCurrency(s.maintenanceCost),
+        hint: s.maintenanceCount == 0
+            ? 'None yet'
+            : [
+                _plural(s.maintenanceCount, 'time'),
+                if (s.lastMaintenanceDate != null) 'last ${formatDate(DateTime.parse(s.lastMaintenanceDate!))}',
+                if (s.lastMaintenanceKm != null) '${formatNumber(s.lastMaintenanceKm!)} km',
+              ].join(' · '),
+      ),
+      (
+        title: 'All costs per km',
+        value: s.totalRmPerKm == null ? _dash : 'RM ${s.totalRmPerKm!.toStringAsFixed(3)}',
+        hint: 'Cost per km + maintenance',
+      ),
       if (!isAllCars)
         (
           title: 'Full tank',
@@ -72,4 +89,17 @@ FuelLogRow toFuelLogRow(FuelLog f) => (
       ].join(' · '),
       amountLabel: formatCurrency(f.amount),
       economyLabel: f.kmPerL == null ? '' : '${f.kmPerL!.toStringAsFixed(2)} km/L',
+    );
+
+/// One maintenance row, ready to render.
+typedef MaintenanceLogRow = ({int id, String title, String subtitle, String amountLabel});
+
+MaintenanceLogRow toMaintenanceLogRow(MaintenanceLog m) => (
+      id: m.transactionId,
+      title: m.description.isEmpty ? formatDate(m.date) : m.description,
+      subtitle: [
+        formatDate(m.date),
+        if (m.odometerKm != null) '${formatNumber(m.odometerKm!)} km',
+      ].join(' · '),
+      amountLabel: formatCurrency(m.amount),
     );

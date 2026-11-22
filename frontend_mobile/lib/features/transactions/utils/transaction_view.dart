@@ -31,6 +31,10 @@ String fuelLabel(FuelInfo fuel) => [
       if (fuel.tripKm != null) '${formatNumber(fuel.tripKm!)} km',
     ].join(' · ');
 
+/// "Myvi · 45210 km" for Car Maintenance (the km only when typed in).
+String maintenanceLabel(MaintenanceInfo m) =>
+    [m.vehicleName, if (m.odometerKm != null) '${formatNumber(m.odometerKm!)} km'].join(' · ');
+
 /// "Deposit · ASNB" / "Withdrawal · ASNB"; "" for an unlinked deposit.
 String savingLabel(SavingInfo saving) {
   if (saving.isWithdrawal) return 'Withdrawal · ${saving.accountName ?? '—'}';
@@ -43,6 +47,7 @@ TransactionView toTransactionView(Transaction t) => TransactionView(
       subtitle: [
         '${t.categoryName ?? 'Uncategorised'} • ${formatDate(t.date)}',
         if (t.fuel != null) fuelLabel(t.fuel!),
+        if (t.maintenance != null) maintenanceLabel(t.maintenance!),
         if (t.saving != null && savingLabel(t.saving!).isNotEmpty) savingLabel(t.saving!),
       ].join('\n'),
       // Income and money taken back out of savings add to the balance;

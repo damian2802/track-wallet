@@ -50,7 +50,9 @@ class TrackWalletApp extends StatelessWidget {
                 child: const DashboardScreen(),
               ),
           '/transactions': (_) => ChangeNotifierProvider(
-                create: (_) => TransactionProvider()..load(),
+                create: (_) => TransactionProvider()
+                  ..load()
+                  ..loadLookups(),
                 child: const TransactionScreen(),
               ),
           '/categories': (_) => ChangeNotifierProvider(

@@ -53,6 +53,7 @@ describe("GET /api/vehicles", () => {
         tank_capacity_l: null,
         archived: false,
         fuel_log_count: 4,
+        maintenance_count: 0,
         last_fill: {
           transaction_id: newest.transaction_id,
           transaction_date: "2026-11-09T00:00:00.000Z",

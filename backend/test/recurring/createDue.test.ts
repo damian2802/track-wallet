@@ -68,6 +68,7 @@ describe("createDueTransactions (recurring scheduler)", () => {
         category_type: "EXPENSE",
         fuel: null,
         saving: null,
+        maintenance: null,
         recurring_id: item.id,
       },
     ]);

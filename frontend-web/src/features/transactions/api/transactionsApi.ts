@@ -4,6 +4,7 @@ import type {
   GetUserTransactionsResponse,
   Transaction,
   TransactionCursor,
+  TransactionFilters,
   UpdateUserTransactionsDto,
 } from "@project/shared-types/transactions";
 import type { Category } from "@project/shared-types/categories";
@@ -13,10 +14,17 @@ import api from "../../../lib/api";
 
 const transactionUrl = '/api/transactions';
 
-export const getTransactions = async (cursor?: TransactionCursor | null): Promise<GetUserTransactionsResponse> => {
-  const params = cursor
-    ? { last_id: cursor.last_id, last_transaction_date: cursor.last_transaction_date }
-    : {};
+// One page of the (filtered) list.
+export const getTransactions = async (
+  cursor?: TransactionCursor | null,
+  filters: TransactionFilters = {}
+): Promise<GetUserTransactionsResponse> => {
+  const params = {
+    ...filters,
+    // Sent as "3,7": the backend reads a comma-separated list.
+    category_ids: filters.category_ids?.join(","),
+    ...(cursor ? { last_id: cursor.last_id, last_transaction_date: cursor.last_transaction_date } : {}),
+  };
 
   const res = await api.get(`${transactionUrl}/data`, { params });
   return res.data;
