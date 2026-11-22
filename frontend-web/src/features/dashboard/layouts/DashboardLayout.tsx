@@ -11,6 +11,10 @@ import { useDashboard } from "../hooks/useDashboard";
 import { useDashboardAccounts } from "../hooks/useDashboardAccounts";
 import { useDashboardFuel } from "../hooks/useDashboardFuel";
 import { useDashboardUpcoming } from "../hooks/useDashboardUpcoming";
+import { useDashboardCategories } from "../hooks/useDashboardCategories";
+import CategoryDonut from "../components/CategoryDonut";
+import SegmentedToggle from "../../../shared/components/SegmentedToggle";
+import CategoryBreakdownList from "../components/CategoryBreakdownList";
 import UpcomingList from "../components/UpcomingList";
 
 export default function DashboardLayout() {
@@ -19,6 +23,7 @@ export default function DashboardLayout() {
   const accounts = useDashboardAccounts();
   const fuel = useDashboardFuel(dashboard.selectedMonth);
   const upcoming = useDashboardUpcoming();
+  const byCategory = useDashboardCategories(dashboard.selectedMonth);
 
   return (
     <div>
@@ -45,6 +50,39 @@ export default function DashboardLayout() {
         loading={dashboard.loading}
         error={dashboard.error}
       />
+
+      <div className="mt-5">
+        <DashboardSection title="By category" note={dashboard.monthLabel} linkTo="/categories" linkLabel="Categories">
+          <div className="mb-3">
+            <SegmentedToggle
+              options={byCategory.typeOptions}
+              value={byCategory.type}
+              ariaLabel="Show expenses or income"
+              onChange={byCategory.setType}
+            />
+          </div>
+          <ErrorAlert message={byCategory.error} />
+          {byCategory.isLoading && !byCategory.hasData && <Spinner className="d-flex justify-content-center py-4" />}
+          {byCategory.isEmpty && <p className="text-muted mb-0">{byCategory.emptyLabel}</p>}
+          {byCategory.rows.length > 0 && (
+            <div className="row g-4 align-items-center">
+              <div className="col-md-5">
+                <CategoryDonut
+                  slices={byCategory.slices}
+                  centerValue={byCategory.centerValue}
+                  centerLabel={byCategory.centerLabel}
+                  ariaLabel={byCategory.chartLabel}
+                  onActiveChange={byCategory.setActiveId}
+                />
+              </div>
+              <div className="col-md-7">
+                <CategoryBreakdownList rows={byCategory.rows} onActiveChange={byCategory.setActiveId} />
+                {byCategory.otherNote && <div className="small text-muted mt-2">{byCategory.otherNote}</div>}
+              </div>
+            </div>
+          )}
+        </DashboardSection>
+      </div>
 
       <ErrorAlert message={upcoming.error} className="mt-4" />
       {upcoming.hasRecurring && (

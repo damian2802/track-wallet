@@ -1,0 +1,60 @@
+.category-donut {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+/* Start the ring at 12 o'clock and go clockwise. */
+.category-donut__svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.category-donut__track {
+  fill: none;
+  stroke: var(--bs-light-bg-subtle, #f0efec);
+  stroke-width: 14;
+}
+
+.category-donut__slice {
+  fill: none;
+  stroke: var(--slice-color);
+  stroke-width: 14;
+  cursor: pointer;
+  transition: opacity 0.15s, stroke-width 0.15s;
+}
+
+.category-donut__slice--active {
+  stroke-width: 17;
+}
+
+.category-donut__slice--dimmed {
+  opacity: 0.35;
+}
+
+/* The total (or the hovered slice) sits in the hole. */
+.category-donut__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  padding: 22%;
+}
+
+.category-donut__value {
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.category-donut__label {
+  font-size: 0.8rem;
+  color: var(--bs-secondary-color);
+}
