@@ -50,6 +50,7 @@ describe("POST /api/transactions/data with saving", () => {
       category_type: "SAVING",
       fuel: null,
       saving: { account_id: asnb.id, account_name: "ASNB", is_withdrawal: false },
+      maintenance: null,
       recurring_id: null,
     });
     expect(await listTransactions(user)).toEqual([res.body]);

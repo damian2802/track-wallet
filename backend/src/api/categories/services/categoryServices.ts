@@ -20,7 +20,7 @@ const DEFAULT_CATEGORIES: { name: string; type: CategoryType; key: CategoryKey |
   { name: "Food & Drinks", type: "EXPENSE", key: null },
   { name: "Travel & Transport", type: "EXPENSE", key: null },
   { name: "Fuel", type: "EXPENSE", key: "FUEL" },
-  { name: "Car Maintenance", type: "EXPENSE", key: null },
+  { name: "Car Maintenance", type: "EXPENSE", key: "MAINTENANCE" },
   { name: "Personal Care", type: "EXPENSE", key: null },
 ];
 

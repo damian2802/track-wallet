@@ -235,45 +235,66 @@ export const getAllFuelStats = async (req: Request, res: Response) => {
   }
 };
 
-export const getFuelLogs = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
+// The car id and cursor of a fill or maintenance history request.
+const parseLogsQuery = (req: Request): { id: number; dto: GetFuelLogsDto } | { error: string } => {
   const id = Number(req.params.id);
   const { limit: rawLimit, last_id: rawLastId, last_transaction_date } = req.query;
+
+  if (!isPositiveInt(id)) return { error: "Invalid car id" };
+
+  const limit = rawLimit === undefined ? DEFAULT_LIMIT : Number(rawLimit);
+  if (!isPositiveInt(limit)) return { error: "Invalid limit" };
+
+  if ((rawLastId === undefined) !== (last_transaction_date === undefined)) {
+    return { error: "last_id and last_transaction_date must be sent together" };
+  }
+
+  const last_id = rawLastId === undefined ? undefined : Number(rawLastId);
+  if (last_id !== undefined && !isPositiveInt(last_id)) return { error: "Invalid last_id" };
+  if (last_transaction_date !== undefined && !isValidDate(last_transaction_date)) {
+    return { error: "Invalid last_transaction_date" };
+  }
+
+  return {
+    id,
+    dto: {
+      last_id,
+      last_transaction_date: last_transaction_date as string | undefined,
+      limit: Math.min(limit, MAX_LIMIT),
+    },
+  };
+};
+
+export const getFuelLogs = async (req: Request, res: Response) => {
+  const user_id = req.user?.id;
 
   if (!user_id) {
     return res.status(400).json({ message: "Session error, retry again" });
   }
-  if (!isPositiveInt(id)) {
-    return res.status(400).json({ message: "Invalid car id" });
-  }
-
-  const limit = rawLimit === undefined ? DEFAULT_LIMIT : Number(rawLimit);
-  if (!isPositiveInt(limit)) {
-    return res.status(400).json({ message: "Invalid limit" });
-  }
-
-  if ((rawLastId === undefined) !== (last_transaction_date === undefined)) {
-    return res.status(400).json({ message: "last_id and last_transaction_date must be sent together" });
-  }
-
-  const last_id = rawLastId === undefined ? undefined : Number(rawLastId);
-  if (last_id !== undefined && !isPositiveInt(last_id)) {
-    return res.status(400).json({ message: "Invalid last_id" });
-  }
-  if (last_transaction_date !== undefined && !isValidDate(last_transaction_date)) {
-    return res.status(400).json({ message: "Invalid last_transaction_date" });
-  }
-
-  const dto: GetFuelLogsDto = {
-    last_id,
-    last_transaction_date: last_transaction_date as string | undefined,
-    limit: Math.min(limit, MAX_LIMIT),
-  };
+  const parsed = parseLogsQuery(req);
+  if ("error" in parsed) return res.status(400).json({ message: parsed.error });
 
   try {
-    const result = await service.getFuelLogs(user_id, id, dto);
+    const result = await service.getFuelLogs(user_id, parsed.id, parsed.dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "getFuelLogs", "Failed to get fuel fills");
+  }
+};
+
+export const getMaintenanceLogs = async (req: Request, res: Response) => {
+  const user_id = req.user?.id;
+
+  if (!user_id) {
+    return res.status(400).json({ message: "Session error, retry again" });
+  }
+  const parsed = parseLogsQuery(req);
+  if ("error" in parsed) return res.status(400).json({ message: parsed.error });
+
+  try {
+    const result = await service.getMaintenanceLogs(user_id, parsed.id, parsed.dto);
+    res.status(200).json(result);
+  } catch (err) {
+    return sendError(res, err, "getMaintenanceLogs", "Failed to get maintenance");
   }
 };

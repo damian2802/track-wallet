@@ -33,6 +33,11 @@ const EMPTY: FuelStats = {
   avg_rm_per_l: null,
   last_rm_per_l: null,
   full_tank_cost: null,
+  maintenance_count: 0,
+  maintenance_cost: 0,
+  last_maintenance_date: null,
+  last_maintenance_km: null,
+  total_rm_per_km: null,
 };
 
 describe("GET /api/vehicles/:id/fuel-stats", () => {
@@ -70,6 +75,11 @@ describe("GET /api/vehicles/:id/fuel-stats", () => {
       avg_rm_per_l: 2.008, // RM 150.60 / 75 L
       last_rm_per_l: 2.04, // F4: RM 30.60 / 15 L
       full_tank_cost: 81.6, // 40 L x 2.04
+      maintenance_count: 0,
+      maintenance_cost: 0,
+      last_maintenance_date: null,
+      last_maintenance_km: null,
+      total_rm_per_km: 0.232,
     });
   });
 
@@ -93,6 +103,11 @@ describe("GET /api/vehicles/:id/fuel-stats", () => {
       avg_rm_per_l: 2,
       last_rm_per_l: 2,
       full_tank_cost: 80,
+      maintenance_count: 0,
+      maintenance_cost: 0,
+      last_maintenance_date: null,
+      last_maintenance_km: null,
+      total_rm_per_km: 0.185,
     });
     expect(november.body).toEqual({
       fill_count: 1,
@@ -105,6 +120,11 @@ describe("GET /api/vehicles/:id/fuel-stats", () => {
       avg_rm_per_l: 2.04,
       last_rm_per_l: 2.04,
       full_tank_cost: 81.6,
+      maintenance_count: 0,
+      maintenance_cost: 0,
+      last_maintenance_date: null,
+      last_maintenance_km: null,
+      total_rm_per_km: null,
     });
     expect(december.body).toEqual(EMPTY);
   });
@@ -200,6 +220,11 @@ describe("GET /api/vehicles/fuel-stats", () => {
       avg_rm_per_l: 2.004,
       last_rm_per_l: 2.04, // the newest fill of any car (Axia F4)
       full_tank_cost: null,
+      maintenance_count: 0,
+      maintenance_cost: 0,
+      last_maintenance_date: null,
+      last_maintenance_km: null,
+      total_rm_per_km: 0.318,
     });
     expect(october.body).toMatchObject({ fill_count: 5, avg_km_per_l: 12.5, rm_per_km: 0.16 }); // 500 km / 40 L
   });

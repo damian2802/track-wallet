@@ -13,5 +13,6 @@ router.put("/:id", requireAuth, controller.updateVehicle);
 router.delete("/:id", requireAuth, controller.deleteVehicle);
 router.get("/:id/fuel-stats", requireAuth, controller.getFuelStats);
 router.get("/:id/fuel-logs", requireAuth, controller.getFuelLogs);
+router.get("/:id/maintenance-logs", requireAuth, controller.getMaintenanceLogs);
 
 export default router;

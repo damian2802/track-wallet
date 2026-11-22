@@ -8,6 +8,7 @@ import {
   FuelStats,
   GetFuelLogsDto,
   GetFuelLogsResponse,
+  GetMaintenanceLogsResponse,
   UpdateVehicleDto,
   Vehicle,
 } from "@project/shared-types/vehicles";
@@ -50,10 +51,14 @@ export const updateVehicle = async (user_id: string, dto: UpdateVehicleDto): Pro
 export const deleteVehicle = async (user_id: string, id: number): Promise<DeleteVehicleResponse> => {
   const existing = await getVehicleById(user_id, id);
 
-  const count = existing.fuel_log_count;
-  if (count > 0) {
-    const noun = count === 1 ? "fuel fill" : "fuel fills";
-    throw new HttpError(409, `This car has ${count} ${noun}. Archive it instead`);
+  const fills = existing.fuel_log_count;
+  const services = existing.maintenance_count;
+  if (fills > 0 || services > 0) {
+    const parts = [
+      fills > 0 ? `${fills} ${fills === 1 ? "fuel fill" : "fuel fills"}` : null,
+      services > 0 ? `${services} ${services === 1 ? "maintenance" : "maintenances"}` : null,
+    ].filter(Boolean);
+    throw new HttpError(409, `This car has ${parts.join(" and ")}. Archive it instead`);
   }
 
   const result = await repo.deleteVehicle(user_id, id);
@@ -149,11 +154,12 @@ const groupByVehicle = (fills: Fill[]) => {
   return [...groups.values()];
 };
 
-/** Stats over `fills` (oldest first, one or more cars), for one month or all time. */
+/** Stats over `fills` and `maintenance` (oldest first, one or more cars), for one month or all time. */
 export const calculateFuelStats = (
   fills: Fill[],
   month: string | undefined,
-  tank_capacity_l: number | null
+  tank_capacity_l: number | null,
+  maintenance: repo.MaintenanceRow[] = []
 ): FuelStats => {
   const inPeriod = (f: Fill) => month === undefined || f.month === month;
   const period = fills.filter(inPeriod);
@@ -191,6 +197,10 @@ export const calculateFuelStats = (
   const last = period[period.length - 1];
   const last_rm_per_l = last ? round(last.amount / last.liters, 3) : null;
 
+  const services = maintenance.filter((m) => month === undefined || m.month === month);
+  const maintenance_cost = round(sum(services.map((m) => Number(m.amount))), 2);
+  const lastService = services[services.length - 1];
+
   return {
     fill_count: period.length,
     total_liters: round(total_liters, 3),
@@ -203,22 +213,31 @@ export const calculateFuelStats = (
     last_rm_per_l,
     full_tank_cost:
       tank_capacity_l !== null && last_rm_per_l !== null ? round(tank_capacity_l * last_rm_per_l, 2) : null,
+    maintenance_count: services.length,
+    maintenance_cost,
+    last_maintenance_date: lastService?.day ?? null,
+    last_maintenance_km: lastService?.odometer_km == null ? null : Number(lastService.odometer_km),
+    // Everything the car cost over the km logged on its fills.
+    total_rm_per_km: total_km > 0 ? round((total_cost + maintenance_cost) / total_km, 3) : null,
   };
 };
 
 export const getFuelStats = async (user_id: string, vehicle_id: number, month?: string): Promise<FuelStats> => {
   const vehicle = await getVehicleById(user_id, vehicle_id);
-  const fills = (await repo.getFills(user_id, vehicle_id)).map(toFill);
+  const [fillRows, maintenance] = await Promise.all([
+    repo.getFills(user_id, vehicle_id),
+    repo.getMaintenanceRows(user_id, vehicle_id),
+  ]);
   const capacity = vehicle.tank_capacity_l === null ? null : Number(vehicle.tank_capacity_l);
 
-  return calculateFuelStats(fills, month, capacity);
+  return calculateFuelStats(fillRows.map(toFill), month, capacity, maintenance);
 };
 
 // All the user's cars together (no full-tank cost: tank sizes differ).
 export const getAllFuelStats = async (user_id: string, month?: string): Promise<FuelStats> => {
-  const fills = (await repo.getFills(user_id, null)).map(toFill);
+  const [fillRows, maintenance] = await Promise.all([repo.getFills(user_id, null), repo.getMaintenanceRows(user_id, null)]);
 
-  return calculateFuelStats(fills, month, null);
+  return calculateFuelStats(fillRows.map(toFill), month, null, maintenance);
 };
 
 export const getFuelLogs = async (
@@ -245,4 +264,13 @@ export const getFuelLogs = async (
   });
 
   return { rows, nextCursor: page.nextCursor };
+};
+
+export const getMaintenanceLogs = async (
+  user_id: string,
+  vehicle_id: number,
+  dto: GetFuelLogsDto
+): Promise<GetMaintenanceLogsResponse> => {
+  await getVehicleById(user_id, vehicle_id);
+  return repo.getMaintenanceLogs(user_id, vehicle_id, dto);
 };

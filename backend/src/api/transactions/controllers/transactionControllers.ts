@@ -8,7 +8,7 @@ import {
   TransactionFilters,
   UpdateUserTransactionsDto,
 } from "@project/shared-types/transactions";
-import { FuelPayload, TRIP_KM_MAX } from "@project/shared-types/vehicles";
+import { FuelPayload, MaintenancePayload, ODOMETER_KM_MAX, TRIP_KM_MAX } from "@project/shared-types/vehicles";
 import { SavingPayload } from "@project/shared-types/savingAccounts";
 import { CATEGORY_TYPES, CategoryType } from "@project/shared-types/categories";
 
@@ -66,6 +66,30 @@ const parseFuel = (raw: unknown): { value: FuelPayload | undefined } | { error: 
 };
 
 // Validates the optional `saving` object and builds a SavingPayload field by field.
+const ODOMETER_MESSAGE = `Odometer must be 0 to ${ODOMETER_KM_MAX} km with at most 1 decimal`;
+
+// Validates the optional `maintenance` object and builds a MaintenancePayload field by field.
+const parseMaintenance = (raw: unknown): { value: MaintenancePayload | undefined } | { error: string } => {
+  if (raw === undefined) return { value: undefined };
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return { error: "Invalid maintenance details" };
+
+  const { vehicle_id, odometer_km } = raw as Record<string, unknown>;
+  if (typeof vehicle_id !== "number" || !isPositiveInt(vehicle_id)) return { error: "Invalid car" };
+  if (
+    odometer_km !== undefined &&
+    odometer_km !== null &&
+    (typeof odometer_km !== "number" ||
+      !Number.isFinite(odometer_km) ||
+      odometer_km < 0 ||
+      odometer_km > ODOMETER_KM_MAX ||
+      !hasMaxDecimals(odometer_km, 1))
+  ) {
+    return { error: ODOMETER_MESSAGE };
+  }
+
+  return { value: { vehicle_id, odometer_km: odometer_km as number | null | undefined } };
+};
+
 const parseSaving = (raw: unknown): { value: SavingPayload | undefined } | { error: string } => {
   if (raw === undefined) return { value: undefined };
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return { error: "Invalid account details" };
@@ -224,7 +248,7 @@ export const getUserTransactions = async (req: Request, res: Response) => {
 
 export const addUserTransactions = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
-  const { category_id, description, amount, transaction_date, fuel, saving } = req.body ?? {};
+  const { category_id, description, amount, transaction_date, fuel, saving, maintenance } = req.body ?? {};
 
   if (!user_id) {
     return res.status(400).json({ message: "Session error, retry again" });
@@ -247,6 +271,10 @@ export const addUserTransactions = async (req: Request, res: Response) => {
     return res.status(400).json({ message: parsedFuel.error });
   }
   const parsedSaving = parseSaving(saving);
+  const parsedMaintenance = parseMaintenance(maintenance);
+  if ("error" in parsedMaintenance) {
+    return res.status(400).json({ message: parsedMaintenance.error });
+  }
   if ("error" in parsedSaving) {
     return res.status(400).json({ message: parsedSaving.error });
   }
@@ -257,6 +285,7 @@ export const addUserTransactions = async (req: Request, res: Response) => {
     amount: Number(amount),
     transaction_date,
     fuel: parsedFuel.value,
+    maintenance: parsedMaintenance.value,
     saving: parsedSaving.value,
   };
 
@@ -271,7 +300,7 @@ export const addUserTransactions = async (req: Request, res: Response) => {
 export const updateUserTransactions = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
   const id = Number(req.params.id);
-  const { category_id, description, amount, transaction_date, fuel, saving } = req.body ?? {};
+  const { category_id, description, amount, transaction_date, fuel, saving, maintenance } = req.body ?? {};
 
   if (!user_id) {
     return res.status(400).json({ message: "Session error, retry again" });
@@ -296,10 +325,14 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
     return res.status(400).json({ message: parsedFuel.error });
   }
   const parsedSaving = parseSaving(saving);
+  const parsedMaintenance = parseMaintenance(maintenance);
+  if ("error" in parsedMaintenance) {
+    return res.status(400).json({ message: parsedMaintenance.error });
+  }
   if ("error" in parsedSaving) {
     return res.status(400).json({ message: parsedSaving.error });
   }
-  if ([category_id, description, amount, transaction_date, fuel, saving].every((v) => v === undefined)) {
+  if ([category_id, description, amount, transaction_date, fuel, saving, maintenance].every((v) => v === undefined)) {
     return res.status(400).json({ message: "Nothing to update" });
   }
 
@@ -310,6 +343,7 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
     amount: amount === undefined ? undefined : Number(amount),
     transaction_date,
     fuel: parsedFuel.value,
+    maintenance: parsedMaintenance.value,
     saving: parsedSaving.value,
   };
 

@@ -1,6 +1,6 @@
 // Types for the transactions module (backend/src/api/transactions).
 import type { CategoryType } from "../categories/index.ts";
-import type { FuelInfo, FuelPayload } from "../vehicles/index.ts";
+import type { FuelInfo, FuelPayload, MaintenanceInfo, MaintenancePayload } from "../vehicles/index.ts";
 import type { SavingInfo, SavingPayload } from "../savingAccounts/index.ts";
 
 // Filters for GET /api/transactions/data, all optional and combined with AND.
@@ -19,7 +19,7 @@ export interface TransactionFilters {
   recurring?: boolean;
   /** Only the deposits/withdrawals linked to this saving account. */
   saving_account_id?: number;
-  /** Only the fuel fills of this car. */
+  /** Only this car's fuel fills and maintenance. */
   vehicle_id?: number;
 }
 
@@ -45,6 +45,8 @@ export interface AddUserTransactionsDto {
   transaction_date: string;
   /** Required when the category is the Fuel category, rejected otherwise. */
   fuel?: FuelPayload;
+  /** Required when the category is Car Maintenance, rejected otherwise. */
+  maintenance?: MaintenancePayload;
   /** Only for SAVING categories; without it a saving is an unlinked deposit. */
   saving?: SavingPayload;
 }
@@ -61,6 +63,11 @@ export interface UpdateUserTransactionsDto {
     * deletes its fuel details.
     */
    fuel?: FuelPayload;
+   /**
+    * Required when the transaction becomes a Car Maintenance one, rejected
+    * otherwise. Moving it to another category deletes the link to the car.
+    */
+   maintenance?: MaintenancePayload;
    /**
     * Only for SAVING categories. Omit it to keep the saved account and
     * direction. Moving a transaction away from a SAVING category clears them.
@@ -82,6 +89,8 @@ export interface Transaction {
   category_type: CategoryType | null;
   /** Set only for fuel transactions (category key FUEL). */
   fuel: FuelInfo | null;
+  /** Set only for Car Maintenance transactions (category key MAINTENANCE). */
+  maintenance: MaintenanceInfo | null;
   /** Set for every transaction in a SAVING category, null otherwise. */
   saving: SavingInfo | null;
   /** The recurring item this transaction was added from, null when typed in by hand. */

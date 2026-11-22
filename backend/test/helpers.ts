@@ -30,6 +30,8 @@ export interface TestUser {
   savingCategoryId: string;
   /** The default "Fuel" category (category_key FUEL). */
   fuelCategoryId: string;
+  /** The default "Car Maintenance" category (category_key MAINTENANCE). */
+  maintenanceCategoryId: string;
 }
 
 export const authHeader = (user: { token: string }) => ({ Authorization: `Bearer ${user.token}` });
@@ -61,7 +63,8 @@ export async function createUser(name = "Test User"): Promise<TestUser> {
   const expense = categories.find((c) => c.category_name === "Food & Drinks");
   const saving = categories.find((c) => c.category_name === "Saving");
   const fuel = categories.find((c) => c.category_key === "FUEL");
-  if (!income || !expense || !saving || !fuel) throw new Error("default categories were not created");
+  const maintenance = categories.find((c) => c.category_key === "MAINTENANCE");
+  if (!income || !expense || !saving || !fuel || !maintenance) throw new Error("default categories were not created");
 
   return {
     id,
@@ -72,6 +75,7 @@ export async function createUser(name = "Test User"): Promise<TestUser> {
     expenseCategoryId: expense.id,
     savingCategoryId: saving.id,
     fuelCategoryId: fuel.id,
+    maintenanceCategoryId: maintenance.id,
   };
 }
 
@@ -286,4 +290,32 @@ export async function addRecurring(user: TestUser, input: RecurringInput = {}): 
     throw new Error(`addRecurring failed: ${res.status} ${JSON.stringify(res.body)}`);
   }
   return res.body as RecurringTransaction;
+}
+
+export interface MaintenanceInput {
+  amount?: number;
+  transaction_date?: string;
+  description?: string;
+  odometer_km?: number | null;
+}
+
+/** Adds a Car Maintenance transaction for the car through the API; defaults to a RM 250 "Service" on 2026-11-09. */
+export async function addMaintenance(user: TestUser, vehicle: Vehicle, input: MaintenanceInput = {}): Promise<Transaction> {
+  const { amount = 250, transaction_date = "2026-11-09", description = "Service", odometer_km } = input;
+
+  const res = await request(app)
+    .post("/api/transactions/data")
+    .set(authHeader(user))
+    .send({
+      category_id: user.maintenanceCategoryId,
+      description,
+      amount,
+      transaction_date,
+      maintenance: { vehicle_id: Number(vehicle.id), ...(odometer_km === undefined ? {} : { odometer_km }) },
+    });
+
+  if (res.status !== 200) {
+    throw new Error(`addMaintenance failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body as Transaction;
 }

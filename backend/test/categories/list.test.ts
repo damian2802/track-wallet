@@ -20,7 +20,7 @@ describe("GET /api/categories", () => {
     expect(res.status).toBe(200);
     const summary = (res.body as Category[]).map((c) => [c.category_name, c.category_type, c.default_value, c.category_key]);
     expect(summary).toEqual([
-      ["Car Maintenance", "EXPENSE", true, null],
+      ["Car Maintenance", "EXPENSE", true, "MAINTENANCE"],
       ["Debt", "EXPENSE", true, null],
       ["Food & Drinks", "EXPENSE", true, null],
       ["Fuel", "EXPENSE", true, "FUEL"],
