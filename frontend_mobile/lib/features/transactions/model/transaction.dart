@@ -1,6 +1,7 @@
 // frontend_mobile\lib\features\transactions\model\transaction.dart
 import '../../../shared/utils/format.dart';
 import '../../categories/model/category.dart';
+import 'transaction_filters.dart';
 
 /// `fuel` on a transaction (FuelInfo in shared-types).
 class FuelInfo {
@@ -205,18 +206,23 @@ class TransactionCursor {
 }
 
 class TransactionPage {
-  const TransactionPage({required this.transactions, required this.nextCursor});
+  const TransactionPage({required this.transactions, required this.nextCursor, this.summary});
   final List<Transaction> transactions;
   final TransactionCursor? nextCursor;
+
+  /// Totals of everything that matches the filters; only on the first page.
+  final TransactionSummary? summary;
 
   factory TransactionPage.fromJson(Map<String, dynamic> json) {
     final rows = json['rows'] as List<dynamic>? ?? [];
     final cursorJson = json['nextCursor'] as Map<String, dynamic>?;
+    final summaryJson = json['summary'] as Map<String, dynamic>?;
     return TransactionPage(
       transactions: rows
           .map((row) => Transaction.fromJson(row as Map<String, dynamic>))
           .toList(),
       nextCursor: cursorJson == null ? null : TransactionCursor.fromJson(cursorJson),
+      summary: summaryJson == null ? null : TransactionSummary.fromJson(summaryJson),
     );
   }
 }
