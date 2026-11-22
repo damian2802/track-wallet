@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Category, DeleteCategoryResponse } from "@project/shared-types/categories";
 import { deleteCategory } from "../api/categoriesApi";
-import { transactionCountLabel, type DeleteChoice } from "../utils/categoryView";
+import { usageLabel, type DeleteChoice } from "../utils/categoryView";
 import { CATEGORY_TYPE_LABELS } from "../../../shared/utils/categoryTypes";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 
@@ -16,8 +16,10 @@ export function useCategoryDelete(
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState("");
 
+  // Recurring items move or get deleted together with the transactions.
   const count = target?.transaction_count ?? 0;
-  const hasTransactions = count > 0;
+  const recurringCount = target?.recurring_count ?? 0;
+  const hasTransactions = count > 0 || recurringCount > 0;
 
   // Transactions can only move to another category of the same type.
   const moveOptions = target
@@ -58,7 +60,7 @@ export function useCategoryDelete(
     }
   };
 
-  const countLabel = transactionCountLabel(count);
+  const countLabel = usageLabel(count, recurringCount);
   const typeLabel = target ? CATEGORY_TYPE_LABELS[target.category_type].toLowerCase() : "";
 
   return {
@@ -85,7 +87,9 @@ export function useCategoryDelete(
       ? "Delete category"
       : choice === "delete"
         ? `Delete category and ${countLabel}`
-        : "Move transactions and delete",
+        : count > 0
+          ? "Move transactions and delete"
+          : "Move and delete",
     handleStartDelete,
     handleConfirmDelete,
   };

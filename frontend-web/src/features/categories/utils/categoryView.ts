@@ -11,6 +11,15 @@ export type DeleteChoice = "" | "move" | "delete";
 export const transactionCountLabel =(count: number) =>
   `${count} ${count === 1 ? "transaction" : "transactions"}`;
 
+/** "3 transactions", "1 recurring item", "3 transactions and 1 recurring item"; "" when both are 0. */
+export const usageLabel = (transactions: number, recurring: number) =>
+  [
+    transactions > 0 ? transactionCountLabel(transactions) : null,
+    recurring > 0 ? `${recurring} ${recurring === 1 ? "recurring item" : "recurring items"}` : null,
+  ]
+    .filter(Boolean)
+    .join(" and ");
+
 // A category with its display values ready to render.
 export interface CategoryView extends Category {
   countLabel: string;
@@ -26,7 +35,10 @@ export const toCategoryGroups = (categories: Category[]): CategoryGroupView[] =>
   groupByType(
     categories.map((c) => ({
       ...c,
-      countLabel: transactionCountLabel(c.transaction_count),
+      countLabel:
+        c.recurring_count > 0
+          ? usageLabel(c.transaction_count, c.recurring_count)
+          : transactionCountLabel(c.transaction_count),
       canDelete: !c.default_value,
     }))
   ).map((group) => ({
@@ -43,12 +55,16 @@ const byName = (a: Category, b: Category) =>
 export const placeInList = (list: Category[], saved: Category) =>
   [...list.filter((c) => c.id !== saved.id), saved].sort(byName);
 
-// Removes the deleted category; moved transactions now count for the target.
+// Removes the deleted category; moved transactions and recurring items now count for the target.
 export const applyDeletion = (list: Category[], deleted: DeleteCategoryResponse) =>
   list
     .filter((c) => c.id !== deleted.category_id)
     .map((c) =>
       c.id === deleted.reassigned_to
-        ? { ...c, transaction_count: c.transaction_count + deleted.moved_transaction_ids.length }
+        ? {
+            ...c,
+            transaction_count: c.transaction_count + deleted.moved_transaction_ids.length,
+            recurring_count: c.recurring_count + deleted.moved_recurring_ids.length,
+          }
         : c
     );

@@ -4,6 +4,7 @@ import "../styles/Sidebar.css";
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/transactions", label: "Transactions" },
+  { to: "/recurring", label: "Recurring" },
   { to: "/categories", label: "Categories" },
   { to: "/vehicles", label: "Vehicles" },
   { to: "/accounts", label: "Accounts" },

@@ -4,7 +4,7 @@ import type { TransactionFormValues } from "../utils/transactionForm";
 import type { FuelFormView } from "../utils/fuelForm";
 import type { SavingFormView } from "../utils/savingForm";
 import type { CategoryGroup } from "../../../shared/utils/categoryTypes";
-import CategoryOptions from "./CategoryOptions";
+import CategoryOptions from "../../../shared/components/CategoryOptions";
 import FuelFields from "./FuelFields";
 import SavingFields from "./SavingFields";
 
