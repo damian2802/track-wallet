@@ -4,6 +4,7 @@ import '../../../core/network/api_client.dart';
 import '../../recurring/model/recurring_item.dart';
 import '../../saving_accounts/model/saving_account.dart';
 import '../../vehicles/model/vehicle.dart';
+import '../model/category_breakdown.dart';
 import '../model/dashboard_data.dart';
 
 class DashboardApi {
@@ -42,6 +43,15 @@ class DashboardApi {
       queryParameters: {'days': days},
     );
     return UpcomingRecurring.fromJson(response.data ?? {});
+  }
+
+  /// Expenses or income per category; [month] is "YYYY-MM-DD" (any day), null for all time.
+  Future<CategoryBreakdown> getCategoryBreakdown({required String type, String? month}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/dashboard/categories',
+      queryParameters: {'type': type, 'month': ?month},
+    );
+    return CategoryBreakdown.fromJson(response.data ?? {});
   }
 
   /// All cars together; month is "YYYY-MM", null for all time.
