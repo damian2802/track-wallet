@@ -14,6 +14,7 @@ class TransactionTile extends StatelessWidget {
     required this.subtitle,
     required this.amountLabel,
     required this.kind,
+    required this.isRecurring,
     required this.onTap,
     required this.onConfirmDelete,
     required this.onDismissed,
@@ -24,6 +25,9 @@ class TransactionTile extends StatelessWidget {
   final String subtitle;
   final String amountLabel;
   final CategoryKind kind;
+
+  /// Shows a repeat icon for transactions added by a recurring item.
+  final bool isRecurring;
   final VoidCallback onTap;
   final Future<bool> Function() onConfirmDelete;
   final VoidCallback onDismissed;
@@ -53,7 +57,18 @@ class TransactionTile extends StatelessWidget {
         child: ListTile(
           onTap: onTap,
           leading: CategoryKindIcon(kind: kind),
-          title: Text(title),
+          title: Row(
+            children: [
+              Flexible(child: Text(title)),
+              if (isRecurring) ...[
+                const SizedBox(width: 6),
+                Tooltip(
+                  message: 'Added automatically by a recurring item',
+                  child: Icon(Icons.event_repeat, size: 16, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ],
+          ),
           subtitle: Text(subtitle),
           trailing: Text(
             amountLabel,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../shared/widget/submit_button.dart';
+import '../../categories/widget/category_dropdown.dart';
 import 'fuel_fields.dart';
 import 'saving_fields.dart';
 
@@ -61,36 +62,11 @@ class TransactionForm extends StatelessWidget {
           children: [
             Text(title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 20),
-            DropdownButtonFormField<int>(
-              initialValue: categoryId,
-              decoration: const InputDecoration(
-                labelText: 'Category',
-              ),
-              items: [
-                for (final option in categoryOptions)
-                  option.id == null
-                      ? DropdownMenuItem<int>(
-                          enabled: false,
-                          child: Text(
-                            option.label,
-                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
-                          ),
-                        )
-                      : DropdownMenuItem<int>(
-                          value: option.id,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 12),
-                            child: Text(option.label),
-                          ),
-                        ),
-              ],
-              // Show the picked category without the heading indent.
-              selectedItemBuilder: (context) => [
-                for (final option in categoryOptions) Text(option.label),
-              ],
-              onChanged: isSubmitting ? null : onCategoryChanged,
+            CategoryDropdown(
+              options: categoryOptions,
+              value: categoryId,
+              onChanged: onCategoryChanged,
+              enabled: !isSubmitting,
               validator: categoryValidator,
             ),
             if (fuelFields != null) ...[

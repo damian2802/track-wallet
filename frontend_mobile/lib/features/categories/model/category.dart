@@ -22,6 +22,7 @@ class Category {
     required this.type,
     required this.isDefault,
     required this.transactionCount,
+    this.recurringCount = 0,
     this.key,
   });
 
@@ -30,6 +31,9 @@ class Category {
   final String type;
   final bool isDefault;
   final int transactionCount;
+
+  /// How many recurring items use the category.
+  final int recurringCount;
 
   /// Marks special default categories (CATEGORY_KEYS in shared-types): only 'FUEL' for now.
   final String? key;
@@ -45,6 +49,7 @@ class Category {
       type: json['category_type'] as String,
       isDefault: json['default_value'] as bool? ?? false,
       transactionCount: (json['transaction_count'] as num?)?.toInt() ?? 0,
+      recurringCount: (json['recurring_count'] as num?)?.toInt() ?? 0,
       key: json['category_key'] as String?,
     );
   }
@@ -57,12 +62,16 @@ class CategoryDeletion {
     required this.reassignedTo,
     required this.movedTransactionIds,
     required this.deletedTransactionIds,
+    this.movedRecurringIds = const [],
+    this.deletedRecurringIds = const [],
   });
 
   final int categoryId;
   final int? reassignedTo;
   final List<int> movedTransactionIds;
   final List<int> deletedTransactionIds;
+  final List<int> movedRecurringIds;
+  final List<int> deletedRecurringIds;
 
   static List<int> _ids(Object? value) =>
       [for (final id in (value as List<dynamic>? ?? [])) int.parse(id.toString())];
@@ -74,6 +83,8 @@ class CategoryDeletion {
       reassignedTo: reassignedTo == null ? null : int.parse(reassignedTo.toString()),
       movedTransactionIds: _ids(json['moved_transaction_ids']),
       deletedTransactionIds: _ids(json['deleted_transaction_ids']),
+      movedRecurringIds: _ids(json['moved_recurring_ids']),
+      deletedRecurringIds: _ids(json['deleted_recurring_ids']),
     );
   }
 }

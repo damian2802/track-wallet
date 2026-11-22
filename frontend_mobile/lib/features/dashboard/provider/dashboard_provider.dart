@@ -3,6 +3,9 @@ import 'package:flutter/foundation.dart';
 import '../../../core/network/api_error.dart';
 import '../../../shared/utils/format.dart';
 import '../../../shared/widget/stat_grid.dart';
+import '../../categories/model/category.dart';
+import '../../recurring/model/recurring_item.dart';
+import '../../recurring/utils/recurring_view.dart';
 import '../../saving_accounts/model/saving_account.dart';
 import '../../saving_accounts/utils/account_view.dart';
 import '../../vehicles/model/vehicle.dart';
@@ -11,6 +14,8 @@ import '../api/dashboard_api.dart';
 import '../model/dashboard_data.dart';
 
 enum DashboardStatus { initial, loading, loaded, error }
+
+const _upcomingDays = 7;
 
 /// The dashboard: totals for the picked month, plus an Accounts section
 /// (always up to today) and a Vehicles section (all cars, picked month).
@@ -27,6 +32,8 @@ class DashboardProvider extends ChangeNotifier {
   List<SavingAccount> _accounts = [];
   bool _hasVehicles = false;
   FuelStats? _fuelStats;
+  UpcomingRecurring? _upcoming;
+  String? _upcomingError;
   String? _sectionsError;
 
   // Getters
@@ -61,8 +68,44 @@ class DashboardProvider extends ChangeNotifier {
   List<StatItem> get fuelItems =>
       _fuelStats == null ? const [] : fuelStatItems(_fuelStats!, isAllCars: true, tankKnown: false);
 
-  /// Totals and both sections. Used on open and on pull-to-refresh.
-  Future<void> loadDashboardData() => Future.wait([_loadTotals(), _loadSections()]);
+  /// Shown once something repeats: due in the next 7 days, plus this
+  /// month's recurring totals. Always from today, so it ignores the month filter.
+  bool get hasUpcoming => _upcoming?.hasAnything ?? false;
+  String? get upcomingError => _upcomingError;
+  String get upcomingNote => 'Next $_upcomingDays days';
+  String get upcomingEmptyLabel => 'Nothing due in the next $_upcomingDays days.';
+  List<StatItem> get upcomingTotalItems => _upcoming == null
+      ? const []
+      : [
+          (title: 'Recurring income', value: formatCurrency(_upcoming!.monthIncome), hint: 'This month'),
+          (title: 'Recurring expenses', value: formatCurrency(_upcoming!.monthExpense), hint: 'This month'),
+          (title: 'Recurring savings', value: formatCurrency(_upcoming!.monthSaving), hint: 'This month'),
+        ];
+  List<({int id, String title, String subtitle, String amountLabel, CategoryKind kind})> get upcomingRows => [
+        for (final i in _upcoming?.items ?? const <UpcomingItem>[])
+          (
+            id: i.recurringId,
+            title: i.description,
+            subtitle: '${formatDay(i.dueDate)} · ${i.categoryName}',
+            amountLabel: formatCurrency(i.amount),
+            kind: categoryKindOf(i.categoryType),
+          ),
+      ];
+
+  /// Totals and the sections. Used on open and on pull-to-refresh.
+  Future<void> loadDashboardData() => Future.wait([_loadTotals(), _loadSections(), _loadUpcoming()]);
+
+  // Loaded on its own, so a failure here can't hide the Accounts and Vehicles sections.
+  Future<void> _loadUpcoming() async {
+    _upcomingError = null;
+    try {
+      _upcoming = await _api.getUpcomingRecurring(days: _upcomingDays);
+    } catch (error) {
+      _upcoming = null;
+      _upcomingError = messageFromError(error, fallback: 'Unable to load upcoming recurring items.');
+    }
+    notifyListeners();
+  }
 
   Future<void> _loadTotals() async {
     _status = DashboardStatus.loading;

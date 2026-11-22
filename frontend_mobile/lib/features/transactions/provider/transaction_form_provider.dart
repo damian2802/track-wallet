@@ -77,14 +77,7 @@ class TransactionFormProvider extends ChangeNotifier {
 
   /// Dropdown entries grouped by type. An entry with a null id is a group
   /// heading (Income / Expense / Saving), shown but not selectable.
-  List<({int? id, String label})> get categoryOptions => [
-        for (final type in categoryTypes)
-          if (_categories.any((c) => c.type == type)) ...[
-            (id: null, label: categoryTypeLabel(type)),
-            for (final c in _categories)
-              if (c.type == type) (id: c.id, label: c.name),
-          ],
-      ];
+  List<({int? id, String label})> get categoryOptions => categoryOptionsFor(_categories);
 
   // ---- fuel ----
 

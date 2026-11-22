@@ -10,6 +10,7 @@ class TransactionView {
     required this.subtitle,
     required this.amountLabel,
     required this.kind,
+    required this.isRecurring,
   });
 
   final Transaction transaction;
@@ -17,6 +18,9 @@ class TransactionView {
   final String subtitle;
   final String amountLabel;
   final CategoryKind kind;
+
+  /// Added automatically by a recurring item.
+  final bool isRecurring;
 }
 
 /// "Axia · 25.501 L · full · 330 km" for a fuel transaction.
@@ -45,4 +49,5 @@ TransactionView toTransactionView(Transaction t) => TransactionView(
       // expenses and savings take from it.
       amountLabel: '${t.isIncome || t.isWithdrawal ? '+' : '-'} ${formatCurrency(t.amount)}',
       kind: t.kind,
+      isRecurring: t.recurringId != null,
     );

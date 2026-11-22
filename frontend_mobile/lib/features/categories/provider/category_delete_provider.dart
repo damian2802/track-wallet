@@ -35,8 +35,9 @@ class CategoryDeleteProvider extends ChangeNotifier {
   bool get isDeleting => _isDeleting;
   String? get errorMessage => _errorMessage;
 
-  bool get hasTransactions => target.transactionCount > 0;
-  String get _countLabel => transactionCountLabel(target.transactionCount);
+  // Recurring items move or get deleted together with the transactions.
+  bool get hasTransactions => target.transactionCount > 0 || target.recurringCount > 0;
+  String get _countLabel => usageLabel(target.transactionCount, target.recurringCount);
 
   String get title => 'Delete "${target.name}"?';
   String get message => hasTransactions

@@ -63,6 +63,7 @@ class Transaction {
     required this.categoryType,
     required this.fuel,
     required this.saving,
+    this.recurringId,
   });
 
   final int id;
@@ -79,6 +80,9 @@ class Transaction {
   /// Set only for transactions in a SAVING category.
   final SavingInfo? saving;
 
+  /// The recurring item this transaction was added from, null when typed in by hand.
+  final int? recurringId;
+
   bool get isIncome => categoryType == 'INCOME';
   bool get isWithdrawal => saving?.isWithdrawal ?? false;
   CategoryKind get kind => categoryKindOf(categoryType);
@@ -93,6 +97,7 @@ class Transaction {
         categoryType: categoryType,
         fuel: fuel,
         saving: saving,
+        recurringId: recurringId,
       );
 
   factory Transaction.fromJson(Map<String, dynamic> json) {
@@ -108,6 +113,7 @@ class Transaction {
       categoryType: json['category_type'] as String?,
       fuel: fuel == null ? null : FuelInfo.fromJson(fuel as Map<String, dynamic>),
       saving: saving == null ? null : SavingInfo.fromJson(saving as Map<String, dynamic>),
+      recurringId: json['recurring_id'] == null ? null : int.parse(json['recurring_id'].toString()),
     );
   }
 }
