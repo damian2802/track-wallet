@@ -1,7 +1,9 @@
 import FuelLogTable from "../components/FuelLogTable";
+import MaintenanceLogTable from "../components/MaintenanceLogTable";
 import VehicleForm from "../components/VehicleForm";
 import VehicleList from "../components/VehicleList";
 import { useFuelLogs } from "../hooks/useFuelLogs";
+import { useMaintenanceLogs } from "../hooks/useMaintenanceLogs";
 import { useFuelStats } from "../hooks/useFuelStats";
 import { useVehicleEditor } from "../hooks/useVehicleEditor";
 import { useVehicleList } from "../hooks/useVehicleList";
@@ -20,6 +22,11 @@ export default function VehiclesLayout() {
   const stats = useFuelStats(list.selected, list.selectedVehicle);
   const fills = useFuelLogs(list.selectedVehicleId);
   const { scrollRef, sentinelRef } = useInfiniteScroll(fills.loadMore, fills.canLoadMore);
+  const services = useMaintenanceLogs(list.selectedVehicleId);
+  const { scrollRef: servicesScrollRef, sentinelRef: servicesSentinelRef } = useInfiniteScroll(
+    services.loadMore,
+    services.canLoadMore
+  );
 
   return (
     <div>
@@ -89,6 +96,21 @@ export default function VehiclesLayout() {
                   )}
                   <div ref={sentinelRef} className="text-center py-2">
                     {fills.isLoading && <Spinner />}
+                  </div>
+                </div>
+
+                <h6 className="mt-4 mb-2">Maintenance</h6>
+                <ErrorAlert message={services.error} />
+                <div ref={servicesScrollRef} className="vehicles-layout__fills border rounded overflow-y-auto">
+                  {services.isEmpty ? (
+                    <p className="text-muted p-3 mb-0">
+                      No maintenance yet. Add a transaction in the Car Maintenance category and pick this car.
+                    </p>
+                  ) : (
+                    <MaintenanceLogTable rows={services.rows} />
+                  )}
+                  <div ref={servicesSentinelRef} className="text-center py-2">
+                    {services.isLoading && <Spinner />}
                   </div>
                 </div>
               </>

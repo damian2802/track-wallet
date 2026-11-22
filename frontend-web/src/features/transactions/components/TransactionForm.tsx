@@ -3,16 +3,19 @@ import type { Category } from "@project/shared-types/categories";
 import type { TransactionFormValues } from "../utils/transactionForm";
 import type { FuelFormView } from "../utils/fuelForm";
 import type { SavingFormView } from "../utils/savingForm";
+import type { MaintenanceFormView } from "../utils/maintenanceForm";
 import type { CategoryGroup } from "../../../shared/utils/categoryTypes";
 import CategoryOptions from "../../../shared/components/CategoryOptions";
 import FuelFields from "./FuelFields";
 import SavingFields from "./SavingFields";
+import MaintenanceFields from "./MaintenanceFields";
 
 interface Props {
   categoryGroups: CategoryGroup<Category>[];
   values: TransactionFormValues;
   fuel: FuelFormView;
   saving: SavingFormView;
+  maintenance: MaintenanceFormView;
   isSaving: boolean;
   error: string;
   onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
@@ -25,6 +28,7 @@ export default function TransactionForm({
   values,
   fuel,
   saving,
+  maintenance,
   isSaving,
   error,
   onChange,
@@ -91,6 +95,7 @@ export default function TransactionForm({
 
       {fuel.isFuel && <FuelFields fuel={fuel} values={values} onChange={onChange} />}
       {saving.isSaving && <SavingFields saving={saving} values={values} onChange={onChange} />}
+      {maintenance.isMaintenance && <MaintenanceFields maintenance={maintenance} values={values} onChange={onChange} />}
 
       {error && <div className="col-12 text-danger small">{error}</div>}
     </form>

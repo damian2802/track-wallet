@@ -156,7 +156,13 @@ export const matchesFilters = (t: Transaction, q: TransactionFilters): boolean =
   if (q.max_amount !== undefined && amount > q.max_amount) return false;
   if (q.recurring !== undefined && (t.recurring_id !== null) !== q.recurring) return false;
   if (q.saving_account_id !== undefined && t.saving?.account_id !== String(q.saving_account_id)) return false;
-  if (q.vehicle_id !== undefined && t.fuel?.vehicle_id !== String(q.vehicle_id)) return false;
+  if (
+    q.vehicle_id !== undefined &&
+    t.fuel?.vehicle_id !== String(q.vehicle_id) &&
+    t.maintenance?.vehicle_id !== String(q.vehicle_id)
+  ) {
+    return false;
+  }
   return true;
 };
 

@@ -27,7 +27,8 @@ export default function TransactionsLayout() {
     categories.fuelCategoryId,
     cars.vehicles,
     categories.savingCategoryIds,
-    accounts.accounts
+    accounts.accounts,
+    categories.maintenanceCategoryId
   );
   const editor = useTransactionEditor(
     list.placeTransaction,
@@ -37,7 +38,8 @@ export default function TransactionsLayout() {
     categories.fuelCategoryId,
     cars.vehicles,
     categories.savingCategoryIds,
-    accounts.accounts
+    accounts.accounts,
+    categories.maintenanceCategoryId
   );
   const { scrollRef, sentinelRef } = useInfiniteScroll(list.loadMore, list.canLoadMore);
 
@@ -94,6 +96,7 @@ export default function TransactionsLayout() {
             values: editor.editForm,
             fuel: editor.fuel,
             saving: editor.saving,
+            maintenance: editor.maintenance,
             isSaving: editor.isSaving,
             isDeleting: editor.isDeleting,
             onChange: editor.handleEditFormChange,
@@ -120,6 +123,7 @@ export default function TransactionsLayout() {
             values={addTx.addForm}
             fuel={addTx.fuel}
             saving={addTx.saving}
+            maintenance={addTx.maintenance}
             isSaving={addTx.isSaving}
             error={addTx.error}
             onChange={addTx.handleAddFormChange}

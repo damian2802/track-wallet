@@ -5,6 +5,7 @@ import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import { addUserTransactions } from "../api/transactionsApi";
 import { emptyTransactionForm, toTransactionPayload, validateTransactionForm } from "../utils/transactionForm";
 import { fuelFormView } from "../utils/fuelForm";
+import { maintenanceFormView } from "../utils/maintenanceForm";
 import { savingFormView } from "../utils/savingForm";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 
@@ -15,7 +16,8 @@ export function useAddTransaction(
   fuelCategoryId: string | null,
   vehicles: Vehicle[],
   savingCategoryIds: string[],
-  accounts: SavingAccount[]
+  accounts: SavingAccount[],
+  maintenanceCategoryId: string | null
 ) {
   const [addForm, setAddForm] = useState(emptyTransactionForm);
   const [isSaving, setIsSaving] = useState(false);
@@ -23,6 +25,7 @@ export function useAddTransaction(
 
   const fuel = fuelFormView(addForm, fuelCategoryId, vehicles, null, false);
   const saving = savingFormView(addForm, savingCategoryIds, accounts, null);
+  const maintenance = maintenanceFormView(addForm, maintenanceCategoryId, vehicles, null);
 
   const handleAddFormChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -34,7 +37,7 @@ export function useAddTransaction(
   const handleAddTransaction = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const validationError = validateTransactionForm(addForm, fuel, saving);
+    const validationError = validateTransactionForm(addForm, fuel, saving, maintenance);
     if (validationError) {
       setError(validationError);
       return;
@@ -43,13 +46,13 @@ export function useAddTransaction(
     setIsSaving(true);
     setError("");
     try {
-      const payload = toTransactionPayload(addForm, fuel, saving);
+      const payload = toTransactionPayload(addForm, fuel, saving, maintenance);
       const created = await addUserTransactions(payload);
       placeTransaction(created);
       if (payload.fuel?.previous_trip_km !== undefined && fuel.previousFillId) {
         setFuelTripKm(fuel.previousFillId, payload.fuel.previous_trip_km);
       }
-      if (payload.fuel) loadVehicles();
+      if (payload.fuel || payload.maintenance) loadVehicles();
       setAddForm(emptyTransactionForm());
     } catch (err) {
       setError(getErrorMessage(err, "Failed to add transaction"));
@@ -58,5 +61,5 @@ export function useAddTransaction(
     }
   };
 
-  return { addForm, fuel, saving, isSaving, error, handleAddFormChange, handleAddTransaction };
+  return { addForm, fuel, saving, maintenance, isSaving, error, handleAddFormChange, handleAddTransaction };
 }

@@ -1,7 +1,8 @@
 import type { AddUserTransactionsDto, Transaction } from "@project/shared-types/transactions";
-import type { FuelPayload } from "@project/shared-types/vehicles";
+import type { FuelPayload, MaintenancePayload } from "@project/shared-types/vehicles";
 import type { SavingPayload } from "@project/shared-types/savingAccounts";
 import type { FuelFormView } from "./fuelForm";
+import type { MaintenanceFormView } from "./maintenanceForm";
 import type { SavingFormView } from "./savingForm";
 
 // UI-only shape for the add/edit forms (string-based, as the inputs produce).
@@ -19,6 +20,9 @@ export interface TransactionFormValues {
   // Only used when a Saving category is picked.
   direction: "DEPOSIT" | "WITHDRAW";
   saving_account_id: string; // "" = not linked to an account
+  // Only used when the Car Maintenance category is picked.
+  maintenance_vehicle_id: string; // "" until a car is picked (auto-picked when there's one)
+  odometer_km: string; // "" = not typed in
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -36,6 +40,8 @@ export const emptyTransactionForm = (): TransactionFormValues => ({
   previous_trip_km: "",
   direction: "DEPOSIT",
   saving_account_id: "",
+  maintenance_vehicle_id: "",
+  odometer_km: "",
 });
 
 export const valuesFromTransaction = (t: Transaction): TransactionFormValues => ({
@@ -50,6 +56,8 @@ export const valuesFromTransaction = (t: Transaction): TransactionFormValues => 
   previous_trip_km: "",
   direction: t.saving?.is_withdrawal ? "WITHDRAW" : "DEPOSIT",
   saving_account_id: t.saving?.account_id ?? "",
+  maintenance_vehicle_id: t.maintenance?.vehicle_id ?? "",
+  odometer_km: t.maintenance?.odometer_km == null ? "" : String(Number(t.maintenance.odometer_km)),
 });
 
 const isKm = (s: string) => s !== "" && Number.isFinite(Number(s)) && Number(s) >= 0;
@@ -58,7 +66,8 @@ const isKm = (s: string) => s !== "" && Number.isFinite(Number(s)) && Number(s) 
 export const validateTransactionForm = (
   v: TransactionFormValues,
   fuel: FuelFormView,
-  saving: SavingFormView
+  saving: SavingFormView,
+  maintenance: MaintenanceFormView
 ): string | null => {
   if (v.category_id === "") return "Please select a category";
   if (!v.amount || Number(v.amount) <= 0) return "Please enter a valid amount";
@@ -76,6 +85,12 @@ export const validateTransactionForm = (
     }
     if (fuel.showTripKm && v.trip_km !== "" && !isKm(v.trip_km)) return "Km must be 0 or more";
   }
+
+  if (maintenance.isMaintenance) {
+    if (maintenance.noVehicles) return "Add a car on the Vehicles page first";
+    if (maintenance.vehicleId === "") return "Please pick the car";
+    if (v.odometer_km !== "" && !isKm(v.odometer_km)) return "The odometer must be 0 or more km";
+  }
   return null;
 };
 
@@ -89,6 +104,12 @@ const toFuelPayload = (v: TransactionFormValues, fuel: FuelFormView): FuelPayloa
     fuel.previousKmLabel && v.previous_trip_km !== "" ? Number(v.previous_trip_km) : undefined,
 });
 
+// An empty odometer saves no reading (and on edit clears the saved one).
+const toMaintenancePayload = (v: TransactionFormValues, maintenance: MaintenanceFormView): MaintenancePayload => ({
+  vehicle_id: Number(maintenance.vehicleId),
+  odometer_km: v.odometer_km === "" ? null : Number(v.odometer_km),
+});
+
 const toSavingPayload = (v: TransactionFormValues): SavingPayload => ({
   account_id: v.saving_account_id === "" ? null : Number(v.saving_account_id),
   is_withdrawal: v.direction === "WITHDRAW",
@@ -97,7 +118,8 @@ const toSavingPayload = (v: TransactionFormValues): SavingPayload => ({
 export const toTransactionPayload = (
   v: TransactionFormValues,
   fuel: FuelFormView,
-  saving: SavingFormView
+  saving: SavingFormView,
+  maintenance: MaintenanceFormView
 ): AddUserTransactionsDto => ({
   category_id: Number(v.category_id),
   description: v.description,
@@ -105,4 +127,5 @@ export const toTransactionPayload = (
   transaction_date: v.transaction_date,
   fuel: fuel.isFuel ? toFuelPayload(v, fuel) : undefined,
   saving: saving.isSaving ? toSavingPayload(v) : undefined,
+  maintenance: maintenance.isMaintenance ? toMaintenancePayload(v, maintenance) : undefined,
 });

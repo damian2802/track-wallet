@@ -4,6 +4,7 @@ import type {
   DeleteVehicleResponse,
   FuelStats,
   GetFuelLogsResponse,
+  GetMaintenanceLogsResponse,
   UpdateVehicleDto,
   Vehicle,
 } from "@project/shared-types/vehicles";
@@ -45,5 +46,13 @@ export const getAllFuelStats = async (month?: string): Promise<FuelStats> => {
 
 export const getFuelLogs = async (id: string, cursor: TransactionCursor | null): Promise<GetFuelLogsResponse> => {
   const res = await api.get(`${vehiclesUrl}/${id}/fuel-logs`, { params: cursor ?? {} });
+  return res.data;
+};
+
+export const getMaintenanceLogs = async (
+  id: string,
+  cursor: TransactionCursor | null
+): Promise<GetMaintenanceLogsResponse> => {
+  const res = await api.get(`${vehiclesUrl}/${id}/maintenance-logs`, { params: cursor ?? {} });
   return res.data;
 };

@@ -175,7 +175,7 @@ export default function TransactionFilterBar({
             </select>
           </div>
           <div className="col-6 col-md-3">
-            <label className="form-label small mb-0" htmlFor="filter-car">Car (fuel)</label>
+            <label className="form-label small mb-0" htmlFor="filter-car">Car</label>
             <select id="filter-car" name="carId" className="form-select form-select-sm" value={values.carId} onChange={onChange}>
               <option value="">Any</option>
               {carOptions.map((o) => (
