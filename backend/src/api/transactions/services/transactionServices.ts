@@ -23,14 +23,7 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
     await vehicleService.getVehicleById(user_id, dto.vehicle_id);
   }
 
-  // The totals of the whole filtered list come with the first page only.
-  const isFirstPage = dto.last_id === undefined;
-  const [page, summary] = await Promise.all([
-    repo.getUserTransactions(user_id, dto),
-    isFirstPage ? repo.getTransactionSummary(user_id, dto) : null,
-  ]);
-
-  return { ...page, summary };
+  return repo.getUserTransactions(user_id, dto);
 };
 
 export const getUserTransactionById = async (user_id: string, id: number): Promise<Transaction> => {

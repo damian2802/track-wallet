@@ -1,5 +1,5 @@
 import { CATEGORY_TYPES, type CategoryType } from "@project/shared-types/categories";
-import type { Transaction, TransactionFilters, TransactionSummary } from "@project/shared-types/transactions";
+import type { Transaction, TransactionFilters } from "@project/shared-types/transactions";
 import { CATEGORY_TYPE_LABELS } from "../../../shared/utils/categoryTypes";
 import { formatAmount } from "../../../shared/utils/format";
 
@@ -164,26 +164,6 @@ export const matchesFilters = (t: Transaction, q: TransactionFilters): boolean =
     return false;
   }
   return true;
-};
-
-/** Adds (sign 1) or removes (sign -1) a transaction's amount in the summary. */
-export const adjustSummary = (s: TransactionSummary, t: Transaction, sign: 1 | -1): TransactionSummary => {
-  const amount = Number(t.amount) * sign;
-  return {
-    count: s.count + sign,
-    income: t.category_type === "INCOME" ? s.income + amount : s.income,
-    expense: t.category_type === "EXPENSE" ? s.expense + amount : s.expense,
-    saving: t.category_type === "SAVING" ? s.saving + (t.saving?.is_withdrawal ? -amount : amount) : s.saving,
-  };
-};
-
-/** "23 transactions · RM 1,240.50 out · RM 4,000.00 in · RM 300.00 saved" (zero parts left out). */
-export const summaryLabel = (s: TransactionSummary): string => {
-  const parts = [`${s.count} transaction${s.count === 1 ? "" : "s"}`];
-  if (s.expense !== 0) parts.push(`${formatAmount(s.expense)} out`);
-  if (s.income !== 0) parts.push(`${formatAmount(s.income)} in`);
-  if (s.saving !== 0) parts.push(`${formatAmount(s.saving)} saved`);
-  return parts.join(" · ");
 };
 
 export interface FilterChip {

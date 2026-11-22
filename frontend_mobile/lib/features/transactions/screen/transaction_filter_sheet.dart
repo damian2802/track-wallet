@@ -46,6 +46,7 @@ class TransactionFilterSheet extends StatelessWidget {
         onCarChanged: form.setVehicleId,
         onReset: form.handleReset,
         onApply: () => _apply(context, form),
+        onClose: () => Navigator.pop(context),
       ),
     );
   }

@@ -73,7 +73,6 @@ export default function TransactionsLayout() {
       <div className="mb-2">
         <FilterChips
           chips={filterBar.chips}
-          summaryLabel={list.summaryLabel}
           onRemove={(chip) => filterBar.handleRemoveChip(chip.without)}
           onClearAll={filterBar.handleClearAll}
         />

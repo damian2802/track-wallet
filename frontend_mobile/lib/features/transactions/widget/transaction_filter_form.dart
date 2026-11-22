@@ -34,6 +34,7 @@ class TransactionFilterForm extends StatelessWidget {
     required this.onCarChanged,
     required this.onReset,
     required this.onApply,
+    required this.onClose,
   });
 
   final GlobalKey<FormState> formKey;
@@ -64,6 +65,7 @@ class TransactionFilterForm extends StatelessWidget {
   final ValueChanged<int?> onCarChanged;
   final VoidCallback onReset;
   final VoidCallback onApply;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -71,20 +73,28 @@ class TransactionFilterForm extends StatelessWidget {
 
     return Form(
       key: formKey,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text('Filter transactions', style: theme.textTheme.titleLarge)),
-                TextButton(onPressed: onReset, child: const Text('Reset')),
-              ],
-            ),
-            const SizedBox(height: 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header stays put while the filters below scroll.
+          Row(
+            children: [
+              Expanded(child: Text('Filter transactions', style: theme.textTheme.titleLarge)),
+              TextButton(onPressed: onReset, child: const Text('Reset')),
+              IconButton(onPressed: onClose, icon: const Icon(Icons.close), tooltip: 'Close'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             DropdownButtonFormField<String?>(
               initialValue: type,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Type'),
               items: [for (final o in typeOptions) DropdownMenuItem<String?>(value: o.value, child: Text(o.label))],
               onChanged: onTypeChanged,
@@ -108,6 +118,7 @@ class TransactionFilterForm extends StatelessWidget {
             const SizedBox(height: 16),
             DropdownButtonFormField<FilterPeriod>(
               initialValue: period,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Dates'),
               items: [for (final o in periodOptions) DropdownMenuItem(value: o.value, child: Text(o.label))],
               onChanged: onPeriodChanged,
@@ -151,6 +162,7 @@ class TransactionFilterForm extends StatelessWidget {
             const SizedBox(height: 16),
             DropdownButtonFormField<FilterSource>(
               initialValue: source,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Added'),
               items: [for (final o in sourceOptions) DropdownMenuItem(value: o.value, child: Text(o.label))],
               onChanged: onSourceChanged,
@@ -181,8 +193,11 @@ class TransactionFilterForm extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             FilledButton(onPressed: onApply, child: const Text('Apply filters')),
-          ],
-        ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

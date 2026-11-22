@@ -2,13 +2,12 @@ import type { FilterChip } from "../utils/transactionFilters";
 
 interface FilterChipsProps {
   chips: FilterChip[];
-  summaryLabel: string;
   onRemove: (chip: FilterChip) => void;
   onClearAll: () => void;
 }
 
-// The active filters as removable chips, "Clear all", and what the filtered list adds up to.
-export default function FilterChips({ chips, summaryLabel, onRemove, onClearAll }: FilterChipsProps) {
+// The active filters as removable chips, and "Clear all".
+export default function FilterChips({ chips, onRemove, onClearAll }: FilterChipsProps) {
   return (
     <div className="d-flex flex-wrap align-items-center gap-2">
       {chips.map((chip) => (
@@ -27,7 +26,6 @@ export default function FilterChips({ chips, summaryLabel, onRemove, onClearAll 
           Clear all
         </button>
       )}
-      {summaryLabel && <span className="small text-muted ms-auto">{summaryLabel}</span>}
     </div>
   );
 }

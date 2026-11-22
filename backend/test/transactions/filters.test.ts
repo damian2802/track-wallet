@@ -24,19 +24,6 @@ const descriptions = (res: { body: unknown }) =>
   (res.body as GetUserTransactionsResponse).rows.map((t: Transaction) => t.description);
 
 describe("GET /api/transactions/data filters", () => {
-  it("returns the summary of everything on the first page", async () => {
-    const user = await createUser();
-    await addTransaction(user, { category_id: user.incomeCategoryId, amount: 4000 });
-    await addTransaction(user, { amount: 12.5 });
-    await addTransaction(user, { amount: 7.5 });
-    await addSaving(user, null, { amount: 300 });
-
-    const res = await list(user);
-
-    expect(res.status).toBe(200);
-    expect((res.body as GetUserTransactionsResponse).summary).toEqual({ count: 4, income: 4000, expense: 20, saving: 300 });
-  });
-
   it("q searches the description, case-insensitive, and ignores an empty search", async () => {
     const user = await createUser();
     await addTransaction(user, { description: "Grab to KLCC", transaction_date: "2026-11-02" });
@@ -58,7 +45,7 @@ describe("GET /api/transactions/data filters", () => {
     expect(descriptions(await list(user, { q: "a_b" }))).toEqual(["a_b"]);
   });
 
-  it("type keeps one category type, with its summary", async () => {
+  it("type keeps one category type", async () => {
     const user = await createUser();
     await addTransaction(user, { category_id: user.incomeCategoryId, amount: 4000, description: "Salary" });
     await addTransaction(user, { amount: 12.5, description: "Lunch" });
@@ -66,7 +53,6 @@ describe("GET /api/transactions/data filters", () => {
     const res = await list(user, { type: "INCOME" });
 
     expect(descriptions(res)).toEqual(["Salary"]);
-    expect((res.body as GetUserTransactionsResponse).summary).toEqual({ count: 1, income: 4000, expense: 0, saving: 0 });
   });
 
   it("category_ids keeps any of the listed categories", async () => {
@@ -147,10 +133,9 @@ describe("GET /api/transactions/data filters", () => {
     const res = await list(user, { saving_account_id: asnb.id, from: "2026-11-01" });
 
     expect(descriptions(res)).toEqual(["ASNB Nov"]);
-    expect((res.body as GetUserTransactionsResponse).summary).toMatchObject({ count: 1, saving: 300 });
   });
 
-  it("combines filters with AND, and pages through the matches once with a full summary", async () => {
+  it("combines filters with AND, and pages through the matches once", async () => {
     const user = await createUser();
     for (let day = 1; day <= 5; day++) {
       await addTransaction(user, { description: `Grab ${day}`, amount: 10, transaction_date: `2026-11-0${day}` });
@@ -164,12 +149,10 @@ describe("GET /api/transactions/data filters", () => {
     let cursor = (first.body as GetUserTransactionsResponse).nextCursor;
     while (cursor) {
       const next = await list(user, { ...filters, ...cursor });
-      expect((next.body as GetUserTransactionsResponse).summary).toBeNull();
       seen.push(...descriptions(next));
       cursor = (next.body as GetUserTransactionsResponse).nextCursor;
     }
 
-    expect((first.body as GetUserTransactionsResponse).summary).toEqual({ count: 5, income: 0, expense: 50, saving: 0 });
     expect(seen).toEqual(["Grab 5", "Grab 4", "Grab 3", "Grab 2", "Grab 1"]);
   });
 
@@ -182,7 +165,6 @@ describe("GET /api/transactions/data filters", () => {
     const res = await list(owner, { category_ids: `${owner.expenseCategoryId},${other.expenseCategoryId}` });
 
     expect(descriptions(res)).toEqual(["Mine"]);
-    expect((res.body as GetUserTransactionsResponse).summary).toMatchObject({ count: 1 });
   });
 
   it("returns 404 for another user's car", async () => {

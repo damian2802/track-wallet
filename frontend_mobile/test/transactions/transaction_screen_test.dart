@@ -10,7 +10,7 @@ import 'package:track_wallet_mobile/features/transactions/screen/transaction_scr
 import 'transaction_filters_test.dart' show fakeDio, txJson;
 
 void main() {
-  testWidgets('a filtered list fits a phone: search, filter badge, chips and summary', (tester) async {
+  testWidgets('a filtered list fits a phone: search, filter badge and chips, no totals line', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340); // 360 x 780 logical
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -18,7 +18,6 @@ void main() {
     final (dio, _) = fakeDio({
       'rows': [txJson(), txJson(id: 2, description: 'Grab food', date: '2026-11-04T00:00:00.000Z')],
       'nextCursor': null,
-      'summary': {'count': 2, 'income': 0, 'expense': 25, 'saving': 0},
     });
     final provider = TransactionProvider(transactionApi: TransactionApi(dio: dio));
     await tester.runAsync(
@@ -34,9 +33,37 @@ void main() {
     expect(find.text('"grab"'), findsOneWidget);
     expect(find.text('This month'), findsOneWidget);
     expect(find.text('Clear all'), findsOneWidget);
-    expect(find.text('2 transactions · RM 25.00 out'), findsOneWidget);
+    expect(find.textContaining('transactions ·'), findsNothing);
     expect(find.text('Grab food'), findsOneWidget);
     // The badge on the filter button counts the chips.
     expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('the filter sheet closes with its close button, leaving the filters alone', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final (dio, _) = fakeDio({'rows': [txJson()], 'nextCursor': null});
+    final provider = TransactionProvider(transactionApi: TransactionApi(dio: dio));
+    await tester.runAsync(() => provider.applyFilters(const TransactionFilters(type: 'EXPENSE')));
+
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: provider,
+      child: MaterialApp(theme: AppTheme.light, home: const TransactionScreen()),
+    ));
+    await tester.pump();
+
+    await tester.tap(find.byIcon(Icons.filter_list));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1)); // sheet slides up
+    expect(find.text('Filter transactions'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1)); // sheet slides down
+
+    expect(find.text('Filter transactions'), findsNothing);
+    expect(provider.filters, const TransactionFilters(type: 'EXPENSE'));
   });
 }

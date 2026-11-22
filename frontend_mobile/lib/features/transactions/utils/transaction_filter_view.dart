@@ -33,14 +33,6 @@ class FilterChipView {
   final bool clearsSearch;
 }
 
-/// `23 transactions · RM 1240.50 out · RM 4000.00 in` (zero parts left out).
-String transactionSummaryLabel(TransactionSummary s) => [
-      '${s.count} transaction${s.count == 1 ? '' : 's'}',
-      if (s.expense != 0) '${formatCurrency(s.expense)} out',
-      if (s.income != 0) '${formatCurrency(s.income)} in',
-      if (s.saving != 0) '${formatCurrency(s.saving)} saved',
-    ].join(' · ');
-
 List<FilterChipView> filterChips(
   TransactionFilters f, {
   required List<Category> categories,

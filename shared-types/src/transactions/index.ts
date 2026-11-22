@@ -29,15 +29,6 @@ export interface GetUserTransactionsDto extends TransactionFilters {
   limit: number;
 }
 
-// What the whole filtered list adds up to (not just the page). saving =
-// deposits - withdrawals.
-export interface TransactionSummary {
-  count: number;
-  income: number;
-  expense: number;
-  saving: number;
-}
-
 export interface AddUserTransactionsDto {
   category_id: number;
   description: string;
@@ -107,8 +98,6 @@ export interface TransactionCursor {
 export interface GetUserTransactionsResponse {
   rows: Transaction[];
   nextCursor: TransactionCursor | null;
-  /** Totals of everything that matches the filters; only on the first page (no cursor), null after. */
-  summary: TransactionSummary | null;
 }
 
 // Response for DELETE /api/transactions/data/:id.

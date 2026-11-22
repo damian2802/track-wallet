@@ -282,8 +282,7 @@ describe("GET /api/transactions/data?saving_account_id", () => {
       .query({ saving_account_id: asnb.id, limit: 2, ...first.nextCursor })).body as GetUserTransactionsResponse;
 
     expect(first.rows).toEqual([saved[2], saved[1]]);
-    // Later pages carry no summary (it comes with the first page).
-    expect(second).toEqual({ rows: [saved[0]], nextCursor: null, summary: null });
+    expect(second).toEqual({ rows: [saved[0]], nextCursor: null });
   });
 
   it("returns 404 for another user's account", async () => {

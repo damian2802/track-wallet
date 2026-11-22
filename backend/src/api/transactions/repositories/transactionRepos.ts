@@ -4,7 +4,6 @@ import {
   AddUserTransactionsDto,
   GetUserTransactionsDto,
   TransactionFilters,
-  TransactionSummary,
   UpdateUserTransactionsDto,
 } from "@project/shared-types/transactions";
 
@@ -143,32 +142,6 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
     : null;
 
   return { rows, nextCursor };
-};
-
-// What everything matching the filters adds up to, across all pages.
-export const getTransactionSummary = async (
-  user_id: string,
-  filters: TransactionFilters
-): Promise<TransactionSummary> => {
-  const params: Param[] = [user_id];
-  const filter = filterConditions(filters, params);
-
-  const result = await getPool().query(`
-    SELECT
-      COUNT(*)::int AS count,
-      COALESCE(SUM(t.amount) FILTER (WHERE c.category_type = 'INCOME'), 0) AS income,
-      COALESCE(SUM(t.amount) FILTER (WHERE c.category_type = 'EXPENSE'), 0) AS expense,
-      COALESCE(SUM(CASE WHEN t.is_withdrawal THEN -t.amount ELSE t.amount END)
-        FILTER (WHERE c.category_type = 'SAVING'), 0) AS saving
-    FROM transactions t
-    LEFT JOIN categories c ON t.category_id = c.id
-    LEFT JOIN fuel_logs f ON f.transaction_id = t.id
-    LEFT JOIN maintenance_logs m ON m.transaction_id = t.id
-    WHERE t.user_id = $1
-      ${filter}`, params);
-
-  const row = result.rows[0];
-  return { count: row.count, income: Number(row.income), expense: Number(row.expense), saving: Number(row.saving) };
 };
 
 export const getUserTransactionById = async (user_id: string, id: number) => {

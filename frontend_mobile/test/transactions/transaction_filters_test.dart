@@ -99,7 +99,7 @@ void main() {
     });
   });
 
-  test('chips and the summary label', () {
+  test('chips', () {
     const f = TransactionFilters(query: 'grab', categoryIds: [3], period: FilterPeriod.lastMonth, maxAmount: 50);
     final chips = filterChips(
       f,
@@ -111,33 +111,27 @@ void main() {
     expect(chips.map((c) => c.label).toList(), ['"grab"', 'Food', 'Last month', '≤ RM 50.00']);
     expect(chips.first.clearsSearch, isTrue);
     expect(chips[1].without.categoryIds, isEmpty);
-    expect(
-      transactionSummaryLabel(const TransactionSummary(count: 3, income: 4000, expense: 32.5, saving: 0)),
-      '3 transactions · RM 32.50 out · RM 4000.00 in',
-    );
   });
 
   group('TransactionProvider', () {
-    test('sends the filters and keeps the summary from the first page', () async {
+    test('sends the filters', () async {
       final (dio, sent) = fakeDio({
         'rows': [txJson()],
         'nextCursor': null,
-        'summary': {'count': 1, 'income': 0, 'expense': 12.5, 'saving': 0},
       });
       final provider = TransactionProvider(transactionApi: TransactionApi(dio: dio));
 
       await provider.applyFilters(const TransactionFilters(type: 'EXPENSE', minAmount: 10));
 
       expect(sent.last, {'limit': 20, 'type': 'EXPENSE', 'min_amount': 10.0});
-      expect(provider.summaryLabel, '1 transaction · RM 12.50 out');
+      expect(provider.transactions, hasLength(1));
       expect(provider.isFiltered, isTrue);
     });
 
-    test('a saved transaction that no longer matches drops out, and the summary follows', () async {
+    test('a saved transaction that no longer matches drops out', () async {
       final (dio, _) = fakeDio({
         'rows': [txJson()],
         'nextCursor': null,
-        'summary': {'count': 1, 'income': 0, 'expense': 12.5, 'saving': 0},
       });
       final provider = TransactionProvider(transactionApi: TransactionApi(dio: dio));
       await provider.applyFilters(const TransactionFilters(query: 'grab'));
@@ -145,11 +139,10 @@ void main() {
       provider.replaceTransaction(Transaction.fromJson(txJson(description: 'Lunch')));
 
       expect(provider.transactions, isEmpty);
-      expect(provider.summaryLabel, '0 transactions');
     });
 
     test('clearing the filters empties the search box and reloads unfiltered', () async {
-      final (dio, sent) = fakeDio({'rows': [], 'nextCursor': null, 'summary': {'count': 0, 'income': 0, 'expense': 0, 'saving': 0}});
+      final (dio, sent) = fakeDio({'rows': [], 'nextCursor': null});
       final provider = TransactionProvider(transactionApi: TransactionApi(dio: dio));
       await provider.applyFilters(const TransactionFilters(query: 'grab'));
       final version = provider.searchFieldVersion;

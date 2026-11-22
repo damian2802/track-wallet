@@ -13,7 +13,7 @@ class TransactionApi {
   final Dio _dio;
   static const _url = '/api/transactions';
 
-  /// One page of the (filtered) list; the first page also carries the summary.
+  /// One page of the (filtered) list.
   /// [filters] are query parameters from TransactionFilters.toQuery.
   Future<TransactionPage> getTransactions({
     TransactionCursor? cursor,

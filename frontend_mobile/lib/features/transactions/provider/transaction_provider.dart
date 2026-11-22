@@ -27,7 +27,6 @@ class TransactionProvider extends ChangeNotifier {
   TransactionCursor? _cursor;
   bool _isLoadingMore = false;
   TransactionFilters _filters = TransactionFilters.none;
-  TransactionSummary? _summary;
   Timer? _searchTimer;
   int _searchFieldVersion = 0;
   int _requestId = 0;
@@ -48,7 +47,6 @@ class TransactionProvider extends ChangeNotifier {
 
   /// Changes when a chip or "Clear all" empties the search, so the search box resets.
   int get searchFieldVersion => _searchFieldVersion;
-  String get summaryLabel => _summary == null ? '' : transactionSummaryLabel(_summary!);
   String get emptyLabel => isFiltered ? 'No transactions match these filters.' : 'No transactions yet. Add your first one.';
   List<Category> get categories => List.unmodifiable(_categories);
   List<SavingAccount> get accounts => List.unmodifiable(_accounts);
@@ -113,7 +111,6 @@ class TransactionProvider extends ChangeNotifier {
       if (id != _requestId) return;
       _transactions = page.transactions;
       _cursor = page.nextCursor;
-      _summary = page.summary;
     } catch (error) {
       if (id == _requestId) _errorMessage = messageFromError(error, fallback: 'Unable to load transactions.');
     } finally {
@@ -163,13 +160,8 @@ class TransactionProvider extends ChangeNotifier {
   // sorts after the last loaded one while more pages exist, it's left out:
   // paging will load it later.
   void _place(Transaction saved) {
-    final before = _transactions.where((t) => t.id == saved.id).firstOrNull;
     final rest = _transactions.where((t) => t.id != saved.id).toList();
     final matches = _filters.matches(saved, DateTime.now());
-    if (_summary != null) {
-      final withoutOld = before == null ? _summary! : _summary!.adjust(before, -1);
-      _summary = matches ? withoutOld.adjust(saved, 1) : withoutOld;
-    }
     // A saved transaction that no longer matches the filters drops out.
     if (!matches) {
       _transactions = rest;
@@ -212,8 +204,6 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   void removeTransaction(int id) {
-    final removed = _transactions.where((t) => t.id == id).firstOrNull;
-    if (removed != null && _summary != null) _summary = _summary!.adjust(removed, -1);
     _transactions = _transactions.where((transaction) => transaction.id != id).toList();
     notifyListeners();
   }

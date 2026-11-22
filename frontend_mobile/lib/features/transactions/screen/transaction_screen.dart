@@ -133,12 +133,11 @@ class TransactionScreen extends StatelessWidget {
         // Infinite scroll: the provider loads the next page near the bottom.
         child: Column(
           children: [
-            if (provider.chips.isNotEmpty || provider.summaryLabel.isNotEmpty)
+            if (provider.chips.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: FilterChipsBar(
                   chips: [for (final c in provider.chips) (key: c.key, label: c.label)],
-                  summaryLabel: provider.summaryLabel,
                   onRemove: (key) => provider.handleRemoveChip(provider.chips.firstWhere((c) => c.key == key)),
                   onClearAll: provider.handleClearFilters,
                 ),

@@ -19,7 +19,7 @@ describe("GET /api/transactions/data", () => {
     const res = await getPage(user);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ rows: [], nextCursor: null, summary: { count: 0, income: 0, expense: 0, saving: 0 } });
+    expect(res.body).toEqual({ rows: [], nextCursor: null });
   });
 
   it("returns newest first, breaking date ties by newest id", async () => {

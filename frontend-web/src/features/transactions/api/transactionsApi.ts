@@ -14,7 +14,7 @@ import api from "../../../lib/api";
 
 const transactionUrl = '/api/transactions';
 
-// One page of the (filtered) list. The first page (no cursor) also carries the summary.
+// One page of the (filtered) list.
 export const getTransactions = async (
   cursor?: TransactionCursor | null,
   filters: TransactionFilters = {}

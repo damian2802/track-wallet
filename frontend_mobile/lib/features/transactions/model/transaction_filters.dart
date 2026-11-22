@@ -116,33 +116,3 @@ class TransactionFilters {
     return true;
   }
 }
-
-/// What the whole filtered list adds up to (TransactionSummary in shared-types).
-class TransactionSummary {
-  const TransactionSummary({required this.count, required this.income, required this.expense, required this.saving});
-
-  final int count;
-  final double income;
-  final double expense;
-
-  /// Deposits minus withdrawals.
-  final double saving;
-
-  factory TransactionSummary.fromJson(Map<String, dynamic> json) => TransactionSummary(
-        count: (json['count'] as num? ?? 0).toInt(),
-        income: (json['income'] as num? ?? 0).toDouble(),
-        expense: (json['expense'] as num? ?? 0).toDouble(),
-        saving: (json['saving'] as num? ?? 0).toDouble(),
-      );
-
-  /// Adds (sign 1) or removes (sign -1) a transaction.
-  TransactionSummary adjust(Transaction t, int sign) {
-    final amount = t.amount * sign;
-    return TransactionSummary(
-      count: count + sign,
-      income: t.categoryType == 'INCOME' ? income + amount : income,
-      expense: t.categoryType == 'EXPENSE' ? expense + amount : expense,
-      saving: t.categoryType == 'SAVING' ? saving + (t.isWithdrawal ? -amount : amount) : saving,
-    );
-  }
-}
