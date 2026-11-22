@@ -70,7 +70,7 @@ class FuelDetailScreen extends StatelessWidget {
                     title: row.title,
                     subtitle: row.subtitle,
                     amountLabel: row.amountLabel,
-                    economyLabel: '',
+                    icon: Icons.build,
                   ),
                   const SizedBox(height: 8),
                 ],

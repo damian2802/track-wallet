@@ -56,7 +56,7 @@ List<StatItem> fuelStatItems(FuelStats s, {required bool isAllCars, required boo
         title: 'Maintenance',
         value: formatCurrency(s.maintenanceCost),
         hint: s.maintenanceCount == 0
-            ? 'Car Maintenance transactions'
+            ? 'None yet'
             : [
                 _plural(s.maintenanceCount, 'time'),
                 if (s.lastMaintenanceDate != null) 'last ${formatDate(DateTime.parse(s.lastMaintenanceDate!))}',
@@ -66,7 +66,7 @@ List<StatItem> fuelStatItems(FuelStats s, {required bool isAllCars, required boo
       (
         title: 'All costs per km',
         value: s.totalRmPerKm == null ? _dash : 'RM ${s.totalRmPerKm!.toStringAsFixed(3)}',
-        hint: 'Fuel + maintenance',
+        hint: 'Cost per km + maintenance',
       ),
       if (!isAllCars)
         (

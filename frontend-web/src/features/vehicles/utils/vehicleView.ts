@@ -92,7 +92,9 @@ export const toStatItems = (s: FuelStats, isAllCars: boolean, tankKnown: boolean
       value: formatAmount(s.maintenance_cost),
       hint:
         s.maintenance_count === 0
-          ? "Car Maintenance transactions for this car"
+          ? isAllCars
+            ? "No Car Maintenance transactions yet"
+            : "No Car Maintenance transactions for this car yet"
           : [
               plural(s.maintenance_count, "time"),
               s.last_maintenance_date ? `last ${s.last_maintenance_date}` : null,
@@ -105,7 +107,7 @@ export const toStatItems = (s: FuelStats, isAllCars: boolean, tankKnown: boolean
     {
       title: "All costs per km",
       value: s.total_rm_per_km === null ? DASH : `RM ${s.total_rm_per_km.toFixed(3)}`,
-      hint: "Fuel + maintenance over the km logged",
+      hint: "Cost per km + maintenance over the km logged",
       variant: "dark",
     }
   );

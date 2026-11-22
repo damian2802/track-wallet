@@ -79,7 +79,7 @@ describe("GET /api/vehicles/:id/fuel-stats", () => {
       maintenance_cost: 0,
       last_maintenance_date: null,
       last_maintenance_km: null,
-      total_rm_per_km: 0.232,
+      total_rm_per_km: 0.139, // no maintenance: same as rm_per_km
     });
   });
 
@@ -107,7 +107,7 @@ describe("GET /api/vehicles/:id/fuel-stats", () => {
       maintenance_cost: 0,
       last_maintenance_date: null,
       last_maintenance_km: null,
-      total_rm_per_km: 0.185,
+      total_rm_per_km: 0.133,
     });
     expect(november.body).toEqual({
       fill_count: 1,
@@ -124,7 +124,7 @@ describe("GET /api/vehicles/:id/fuel-stats", () => {
       maintenance_cost: 0,
       last_maintenance_date: null,
       last_maintenance_km: null,
-      total_rm_per_km: null,
+      total_rm_per_km: 0.145,
     });
     expect(december.body).toEqual(EMPTY);
   });
@@ -224,7 +224,7 @@ describe("GET /api/vehicles/fuel-stats", () => {
       maintenance_cost: 0,
       last_maintenance_date: null,
       last_maintenance_km: null,
-      total_rm_per_km: 0.318,
+      total_rm_per_km: 0.154,
     });
     expect(october.body).toMatchObject({ fill_count: 5, avg_km_per_l: 12.5, rm_per_km: 0.16 }); // 500 km / 40 L
   });

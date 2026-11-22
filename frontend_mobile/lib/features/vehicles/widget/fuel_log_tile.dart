@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// One fuel fill: date, liters, price per liter, km, cost and km/L.
+/// One row of a car's history: a fuel fill (date, liters, price per liter,
+/// km, cost and km/L) or a maintenance (with a wrench [icon]).
 class FuelLogTile extends StatelessWidget {
   const FuelLogTile({
     super.key,
     required this.title,
     required this.subtitle,
     required this.amountLabel,
-    required this.economyLabel,
+    this.economyLabel = '',
+    this.icon = Icons.local_gas_station,
   });
 
   final String title;
@@ -16,6 +18,7 @@ class FuelLogTile extends StatelessWidget {
 
   /// "14.00 km/L" on a fill that ends a full-to-full segment, "" otherwise.
   final String economyLabel;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +27,7 @@ class FuelLogTile extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
-        leading: const Icon(Icons.local_gas_station),
+        leading: Icon(icon),
         title: Text(title),
         subtitle: Text(subtitle),
         trailing: Column(

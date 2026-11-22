@@ -102,6 +102,36 @@ describe("maintenance in the car stats", () => {
     expect((await getStats(user, car.id)).body).toMatchObject({ maintenance_count: 3, maintenance_cost: 1199 });
   });
 
+  it("builds fuel + maintenance per km on the same fuel basis as rm_per_km", async () => {
+    const user = await createUser();
+    const car = await addVehicle(user);
+    // One full-to-full segment: 400 km on the RM 60 second fill. The first fill's
+    // RM 100 is fuel from before tracking, so it isn't in the per km figures.
+    await addFill(user, car, { transaction_date: "2026-11-01", amount: 100, liters: 50, is_full: true, trip_km: 400 });
+    await addFill(user, car, { transaction_date: "2026-11-10", amount: 60, liters: 30, is_full: true });
+
+    const before = await getStats(user, car.id);
+    await addMaintenance(user, car, { amount: 200, transaction_date: "2026-11-12" });
+    const after = await getStats(user, car.id);
+
+    expect(before.body).toMatchObject({ rm_per_km: 0.15, total_rm_per_km: 0.15 });
+    // 0.15 fuel + RM 200 / 400 km
+    expect(after.body).toMatchObject({ rm_per_km: 0.15, total_rm_per_km: 0.65 });
+  });
+
+  it("has no fuel + maintenance per km when maintenance has no km to spread over", async () => {
+    const user = await createUser();
+    const car = await addVehicle(user);
+    await addFill(user, car, { transaction_date: "2026-10-01", amount: 100, liters: 50, is_full: true, trip_km: 400 });
+    await addFill(user, car, { transaction_date: "2026-11-01", amount: 60, liters: 30, is_full: true });
+    await addMaintenance(user, car, { amount: 200, transaction_date: "2026-11-12" });
+
+    // November: the segment ends here (rm_per_km known) but no fill has km.
+    const res = await getStats(user, car.id, { month: "2026-11" });
+
+    expect(res.body).toMatchObject({ total_km: 0, rm_per_km: 0.15, maintenance_cost: 200, total_rm_per_km: null });
+  });
+
   it("totals every car's maintenance for all cars", async () => {
     const user = await createUser();
     const axia = await addVehicle(user, { name: "Axia" });
