@@ -40,6 +40,7 @@ class Category {
 
   CategoryKind get kind => categoryKindOf(type);
   bool get isFuel => key == 'FUEL';
+  bool get isMaintenance => key == 'MAINTENANCE';
   bool get isSaving => type == 'SAVING';
 
   factory Category.fromJson(Map<String, dynamic> json) {

@@ -49,10 +49,15 @@ class VehicleFormProvider extends ChangeNotifier {
   String get archiveHint => existing?.archived == true
       ? 'Archived cars are hidden from the fuel form.'
       : 'Archive a car you no longer use: it is hidden from the fuel form, its fills stay.';
-  bool get canDelete => isEditing && existing!.fuelLogCount == 0;
+  bool get canDelete => isEditing && existing!.fuelLogCount == 0 && existing!.maintenanceCount == 0;
   String get deleteHint {
     final fills = existing?.fuelLogCount ?? 0;
-    return fills == 0 ? '' : 'This car has $fills fill${fills == 1 ? '' : 's'}, so it can only be archived.';
+    final services = existing?.maintenanceCount ?? 0;
+    final history = [
+      if (fills > 0) '$fills fill${fills == 1 ? '' : 's'}',
+      if (services > 0) '$services maintenance',
+    ].join(' and ');
+    return history.isEmpty ? '' : 'This car has $history, so it can only be archived.';
   }
 
   void setFuelType(String? value) {

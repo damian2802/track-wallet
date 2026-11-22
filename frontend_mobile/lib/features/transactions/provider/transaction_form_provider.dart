@@ -26,7 +26,9 @@ class TransactionFormProvider extends ChangeNotifier {
     _date = existing?.date ?? DateTime.now();
     _categoryId = existing?.categoryId;
     final fuel = existing?.fuel;
-    _vehicleId = fuel?.vehicleId;
+    _vehicleId = fuel?.vehicleId ?? existing?.maintenance?.vehicleId;
+    final km = existing?.maintenance?.odometerKm;
+    odometerController.text = km == null ? '' : formatNumber(km);
     _isFull = fuel?.isFull ?? true; // usually filled to full
     litersController.text = fuel == null ? '' : formatNumber(fuel.liters);
     tripKmController.text = fuel?.tripKm == null ? '' : formatNumber(fuel!.tripKm!);
@@ -47,6 +49,7 @@ class TransactionFormProvider extends ChangeNotifier {
   final amountController = TextEditingController();
   final litersController = TextEditingController();
   final tripKmController = TextEditingController();
+  final odometerController = TextEditingController();
   final previousTripKmController = TextEditingController();
 
   List<Category> _categories = [];
@@ -84,9 +87,23 @@ class TransactionFormProvider extends ChangeNotifier {
   /// The Fuel category is picked (found by key, so a rename is fine).
   bool get isFuel => _categories.any((c) => c.id == _categoryId && c.isFuel);
 
-  // Active cars, plus the edited fill's own car even when it's archived.
-  List<Vehicle> get _pickable =>
-      [for (final v in _vehicles) if (!v.archived || v.id == existing?.fuel?.vehicleId) v];
+  // ---- maintenance ----
+
+  /// The Car Maintenance category is picked: it asks for the car (shared with fuel) and the odometer.
+  bool get isMaintenance => _categories.any((c) => c.id == _categoryId && c.isMaintenance);
+
+  String? validateOdometer(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final km = double.tryParse(text);
+    return km == null || km < 0 ? 'Enter 0 or more km' : null;
+  }
+
+  // Active cars, plus the edited fill's or maintenance's own car even when it's archived.
+  List<Vehicle> get _pickable => [
+        for (final v in _vehicles)
+          if (!v.archived || v.id == existing?.fuel?.vehicleId || v.id == existing?.maintenance?.vehicleId) v,
+      ];
 
   List<({int id, String label})> get vehicleOptions =>
       [for (final v in _pickable) (id: v.id, label: v.archived ? '${v.name} (archived)' : v.name)];
@@ -218,7 +235,7 @@ class TransactionFormProvider extends ChangeNotifier {
   /// Returns true when saved; on failure the message is in [errorMessage].
   Future<bool> handleSubmit() async {
     if (!formKey.currentState!.validate() || _categoryId == null) return false;
-    if (isFuel && (noVehicles || vehicleId == null)) {
+    if ((isFuel || isMaintenance) && (noVehicles || vehicleId == null)) {
       _errorMessage = noVehicles ? 'Add a car on the Vehicles screen first.' : 'Choose a car.';
       notifyListeners();
       return false;
@@ -253,6 +270,9 @@ class TransactionFormProvider extends ChangeNotifier {
               )
             : null,
         saving: isSaving ? SavingPayload(accountId: _accountId, isWithdrawal: _isWithdrawal) : null,
+        maintenance: isMaintenance
+            ? MaintenancePayload(vehicleId: vehicleId!, odometerKm: _kmOrNull(odometerController))
+            : null,
       );
       if (isEditing) {
         onUpdated(await _api.updateTransaction(existing!.id, payload));
@@ -283,6 +303,7 @@ class TransactionFormProvider extends ChangeNotifier {
     amountController.dispose();
     litersController.dispose();
     tripKmController.dispose();
+    odometerController.dispose();
     previousTripKmController.dispose();
     _disposed = true;
     super.dispose();

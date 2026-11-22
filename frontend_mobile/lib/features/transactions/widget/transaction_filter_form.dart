@@ -172,7 +172,7 @@ class TransactionFilterForm extends StatelessWidget {
                   child: DropdownButtonFormField<int?>(
                     initialValue: carId,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Car (fuel)'),
+                    decoration: const InputDecoration(labelText: 'Car'),
                     items: [for (final o in carOptions) DropdownMenuItem<int?>(value: o.id, child: Text(o.label))],
                     onChanged: onCarChanged,
                   ),

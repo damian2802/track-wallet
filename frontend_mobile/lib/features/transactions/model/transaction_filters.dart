@@ -112,7 +112,7 @@ class TransactionFilters {
     if (maxAmount != null && t.amount > maxAmount!) return false;
     if (source != FilterSource.any && (t.recurringId != null) != (source == FilterSource.recurring)) return false;
     if (savingAccountId != null && t.saving?.accountId != savingAccountId) return false;
-    if (vehicleId != null && t.fuel?.vehicleId != vehicleId) return false;
+    if (vehicleId != null && t.fuel?.vehicleId != vehicleId && t.maintenance?.vehicleId != vehicleId) return false;
     return true;
   }
 }
