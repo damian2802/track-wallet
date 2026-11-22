@@ -1,5 +1,8 @@
 import TransactionForm from "../components/TransactionForm";
 import TransactionTable from "../components/TransactionTable";
+import TransactionFilterBar from "../components/TransactionFilterBar";
+import FilterChips from "../components/FilterChips";
+import { useTransactionFilters } from "../hooks/useTransactionFilters";
 import { useAddTransaction } from "../hooks/useAddTransaction";
 import { useCategories } from "../hooks/useCategories";
 import { useInfiniteScroll } from "../../../shared/hooks/useInfiniteScroll";
@@ -12,10 +15,11 @@ import ErrorAlert from "../../../shared/components/ErrorAlert";
 import "../styles/TransactionsLayout.css";
 
 export default function TransactionsLayout() {
-  const list = useTransactions();
   const categories = useCategories();
   const cars = useVehicles();
   const accounts = useSavingAccounts();
+  const filterBar = useTransactionFilters(categories.categories, accounts.accounts, cars.vehicles);
+  const list = useTransactions(filterBar.queryFilters);
   const addTx = useAddTransaction(
     list.placeTransaction,
     list.setFuelTripKm,
@@ -41,7 +45,37 @@ export default function TransactionsLayout() {
     // Full-height column so the table flexes to fill space and the
     // "Add transaction" card is pinned to the bottom of the viewport.
     <div className="transactions-layout d-flex flex-column">
-      <h4 className="mb-4">Transactions</h4>
+      <h4 className="mb-3">Transactions</h4>
+
+      <div className="mb-2">
+        <TransactionFilterBar
+          values={filterBar.filters}
+          searchText={filterBar.searchText}
+          typeOptions={filterBar.typeOptions}
+          periodOptions={filterBar.periodOptions}
+          categoryGroups={filterBar.categoryGroups}
+          categoryButtonLabel={filterBar.categoryButtonLabel}
+          isCategoryMenuOpen={filterBar.isCategoryMenuOpen}
+          accountOptions={filterBar.accountOptions}
+          carOptions={filterBar.carOptions}
+          showCustomDates={filterBar.showCustomDates}
+          isMoreOpen={filterBar.isMoreOpen}
+          moreLabel={filterBar.moreLabel}
+          problem={filterBar.problem}
+          onChange={filterBar.handleFilterChange}
+          onToggleCategoryMenu={() => filterBar.setIsCategoryMenuOpen(!filterBar.isCategoryMenuOpen)}
+          onToggleCategory={filterBar.handleToggleCategory}
+          onToggleMore={() => filterBar.setIsMoreOpen(!filterBar.isMoreOpen)}
+        />
+      </div>
+      <div className="mb-2">
+        <FilterChips
+          chips={filterBar.chips}
+          summaryLabel={list.summaryLabel}
+          onRemove={(chip) => filterBar.handleRemoveChip(chip.without)}
+          onClearAll={filterBar.handleClearAll}
+        />
+      </div>
 
       <ErrorAlert message={list.error} />
       <ErrorAlert message={categories.error} />
@@ -74,6 +108,7 @@ export default function TransactionsLayout() {
         <div ref={sentinelRef} className="text-center py-3">
           {list.isLoading && <Spinner />}
           {list.showEndOfList && <span className="text-muted small">No more transactions</span>}
+          {list.emptyLabel && <span className="text-muted">{list.emptyLabel}</span>}
         </div>
       </div>
 
