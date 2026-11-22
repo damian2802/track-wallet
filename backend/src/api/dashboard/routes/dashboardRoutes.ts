@@ -6,5 +6,6 @@ import requireAuth from "../../../middleware/authMiddleware.js";
 const router: Router = express.Router();
 
 router.get("/", requireAuth, controller.getDashboardData);
+router.get("/categories", requireAuth, controller.getCategoryBreakdown);
 
 export default router;
