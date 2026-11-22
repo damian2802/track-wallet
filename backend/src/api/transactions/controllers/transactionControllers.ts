@@ -5,10 +5,12 @@ import { HttpError, errorMessage } from "../../../utils/httpError.js";
 import {
   AddUserTransactionsDto,
   GetUserTransactionsDto,
+  TransactionFilters,
   UpdateUserTransactionsDto,
 } from "@project/shared-types/transactions";
 import { FuelPayload, TRIP_KM_MAX } from "@project/shared-types/vehicles";
 import { SavingPayload } from "@project/shared-types/savingAccounts";
+import { CATEGORY_TYPES, CategoryType } from "@project/shared-types/categories";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -88,6 +90,86 @@ const sendError = (res: Response, err: unknown, fn: string, message: string) => 
   return res.status(500).json({ message });
 };
 
+const SEARCH_MAX_LENGTH = 100;
+const MAX_FILTER_CATEGORIES = 50;
+
+// A real calendar day written as YYYY-MM-DD.
+const isDay = (v: unknown): v is string => {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const date = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === v;
+};
+
+const parseAmountFilter = (v: unknown): number | null => {
+  const n = typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  return Number.isFinite(n) && n >= 0 && n <= MAX_AMOUNT && hasMaxDecimals(n, 2) ? n : null;
+};
+
+/**
+ * The list filters from the query string (all optional). saving_account_id is
+ * parsed with the cursor fields above, as before.
+ */
+const parseFilters = (query: Request["query"]): { value: TransactionFilters } | { error: string } => {
+  const { q, type, category_ids, from, to, min_amount, max_amount, recurring, vehicle_id } = query;
+  const value: TransactionFilters = {};
+
+  if (q !== undefined) {
+    if (typeof q !== "string" || q.trim().length > SEARCH_MAX_LENGTH) {
+      return { error: `Search must be at most ${SEARCH_MAX_LENGTH} characters` };
+    }
+    // An empty search means no search.
+    if (q.trim() !== "") value.q = q.trim();
+  }
+  if (type !== undefined) {
+    if (typeof type !== "string" || !(CATEGORY_TYPES as readonly string[]).includes(type)) {
+      return { error: "Type must be INCOME, EXPENSE or SAVING" };
+    }
+    value.type = type as CategoryType;
+  }
+  if (category_ids !== undefined) {
+    const ids = typeof category_ids === "string" ? category_ids.split(",").map((id) => Number(id.trim())) : [];
+    if (ids.length === 0 || ids.length > MAX_FILTER_CATEGORIES || !ids.every(isPositiveInt)) {
+      return { error: "category_ids must be a comma-separated list of category ids" };
+    }
+    value.category_ids = ids;
+  }
+  if (from !== undefined) {
+    if (!isDay(from)) return { error: "from must be a date (YYYY-MM-DD)" };
+    value.from = from;
+  }
+  if (to !== undefined) {
+    if (!isDay(to)) return { error: "to must be a date (YYYY-MM-DD)" };
+    value.to = to;
+  }
+  if (value.from !== undefined && value.to !== undefined && value.to < value.from) {
+    return { error: "to can't be before from" };
+  }
+  if (min_amount !== undefined) {
+    const n = parseAmountFilter(min_amount);
+    if (n === null) return { error: "min_amount must be 0 or more with at most 2 decimals" };
+    value.min_amount = n;
+  }
+  if (max_amount !== undefined) {
+    const n = parseAmountFilter(max_amount);
+    if (n === null) return { error: "max_amount must be 0 or more with at most 2 decimals" };
+    value.max_amount = n;
+  }
+  if (value.min_amount !== undefined && value.max_amount !== undefined && value.max_amount < value.min_amount) {
+    return { error: "max_amount can't be below min_amount" };
+  }
+  if (recurring !== undefined) {
+    if (recurring !== "true" && recurring !== "false") return { error: "recurring must be true or false" };
+    value.recurring = recurring === "true";
+  }
+  if (vehicle_id !== undefined) {
+    const id = Number(vehicle_id);
+    if (!isPositiveInt(id)) return { error: "Invalid vehicle_id" };
+    value.vehicle_id = id;
+  }
+
+  return { value };
+};
+
 export const getUserTransactions = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
   const { limit: rawLimit, last_id: rawLastId, last_transaction_date, saving_account_id: rawAccountId } = req.query;
@@ -118,7 +200,13 @@ export const getUserTransactions = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "Invalid last_transaction_date" });
   }
 
+  const filters = parseFilters(req.query);
+  if ("error" in filters) {
+    return res.status(400).json({ message: filters.error });
+  }
+
   const dto: GetUserTransactionsDto = {
+    ...filters.value,
     last_id,
     last_transaction_date: last_transaction_date as string | undefined,
     limit: Math.min(limit, MAX_LIMIT),

@@ -3,12 +3,39 @@ import type { CategoryType } from "../categories/index.ts";
 import type { FuelInfo, FuelPayload } from "../vehicles/index.ts";
 import type { SavingInfo, SavingPayload } from "../savingAccounts/index.ts";
 
-export interface GetUserTransactionsDto {
+// Filters for GET /api/transactions/data, all optional and combined with AND.
+export interface TransactionFilters {
+  /** Text in the description, case-insensitive. */
+  q?: string;
+  type?: CategoryType;
+  /** Any of these categories. */
+  category_ids?: number[];
+  /** First and last day to include, YYYY-MM-DD. */
+  from?: string;
+  to?: string;
+  min_amount?: number;
+  max_amount?: number;
+  /** true: only added by a recurring item; false: only typed in. */
+  recurring?: boolean;
+  /** Only the deposits/withdrawals linked to this saving account. */
+  saving_account_id?: number;
+  /** Only the fuel fills of this car. */
+  vehicle_id?: number;
+}
+
+export interface GetUserTransactionsDto extends TransactionFilters {
   last_id?: number;
   last_transaction_date?: string;
   limit: number;
-  /** Only the deposits/withdrawals linked to this saving account. */
-  saving_account_id?: number;
+}
+
+// What the whole filtered list adds up to (not just the page). saving =
+// deposits - withdrawals.
+export interface TransactionSummary {
+  count: number;
+  income: number;
+  expense: number;
+  saving: number;
 }
 
 export interface AddUserTransactionsDto {
@@ -71,6 +98,8 @@ export interface TransactionCursor {
 export interface GetUserTransactionsResponse {
   rows: Transaction[];
   nextCursor: TransactionCursor | null;
+  /** Totals of everything that matches the filters; only on the first page (no cursor), null after. */
+  summary: TransactionSummary | null;
 }
 
 // Response for DELETE /api/transactions/data/:id.

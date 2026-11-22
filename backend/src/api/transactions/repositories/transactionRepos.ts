@@ -3,6 +3,8 @@ import { getPool } from "../../../db/connection.js";
 import {
   AddUserTransactionsDto,
   GetUserTransactionsDto,
+  TransactionFilters,
+  TransactionSummary,
   UpdateUserTransactionsDto,
 } from "@project/shared-types/transactions";
 
@@ -57,15 +59,45 @@ const TRANSACTION_SELECT = `
   LEFT JOIN vehicles v ON v.id = f.vehicle_id
   LEFT JOIN saving_accounts sa ON sa.id = t.saving_account_id`;
 
-export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto) => {
-  const params: (string | number)[] = [user_id];
-  let filter = "";
-  let cursor = "";
+// A search for "50%" or "a_b" matches those characters literally.
+const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
 
-  if (dto.saving_account_id !== undefined) {
-    params.push(dto.saving_account_id);
-    filter = `AND t.saving_account_id = $${params.length} AND c.category_type = 'SAVING'`;
+/**
+ * The WHERE conditions for the filters (they follow `t.user_id = $1`), with
+ * every value pushed into `params`. Needs the aliases t (transactions),
+ * c (categories) and f (fuel_logs).
+ */
+const filterConditions = (filters: TransactionFilters, params: Param[]): string => {
+  const p = (value: Param) => {
+    params.push(value);
+    return `$${params.length}`;
+  };
+  const conditions: string[] = [];
+
+  if (filters.q !== undefined) conditions.push(`t.description ILIKE ${p(likePattern(filters.q))} ESCAPE '\\'`);
+  if (filters.type !== undefined) conditions.push(`c.category_type = ${p(filters.type)}`);
+  if (filters.category_ids !== undefined) {
+    conditions.push(`t.category_id = ANY(string_to_array(${p(filters.category_ids.join(","))}, ',')::bigint[])`);
   }
+  if (filters.from !== undefined) conditions.push(`t.transaction_date >= ${p(filters.from)}::date`);
+  if (filters.to !== undefined) conditions.push(`t.transaction_date < ${p(filters.to)}::date + 1`);
+  if (filters.min_amount !== undefined) conditions.push(`t.amount >= ${p(filters.min_amount)}`);
+  if (filters.max_amount !== undefined) conditions.push(`t.amount <= ${p(filters.max_amount)}`);
+  if (filters.recurring !== undefined) {
+    conditions.push(filters.recurring ? "t.recurring_id IS NOT NULL" : "t.recurring_id IS NULL");
+  }
+  if (filters.saving_account_id !== undefined) {
+    conditions.push(`t.saving_account_id = ${p(filters.saving_account_id)} AND c.category_type = 'SAVING'`);
+  }
+  if (filters.vehicle_id !== undefined) conditions.push(`f.vehicle_id = ${p(filters.vehicle_id)}`);
+
+  return conditions.map((condition) => `AND ${condition}`).join("\n      ");
+};
+
+export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto) => {
+  const params: Param[] = [user_id];
+  const filter = filterConditions(dto, params);
+  let cursor = "";
 
   if (dto.last_transaction_date !== undefined && dto.last_id !== undefined) {
     params.push(dto.last_transaction_date, dto.last_id);
@@ -91,6 +123,31 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
     : null;
 
   return { rows, nextCursor };
+};
+
+// What everything matching the filters adds up to, across all pages.
+export const getTransactionSummary = async (
+  user_id: string,
+  filters: TransactionFilters
+): Promise<TransactionSummary> => {
+  const params: Param[] = [user_id];
+  const filter = filterConditions(filters, params);
+
+  const result = await getPool().query(`
+    SELECT
+      COUNT(*)::int AS count,
+      COALESCE(SUM(t.amount) FILTER (WHERE c.category_type = 'INCOME'), 0) AS income,
+      COALESCE(SUM(t.amount) FILTER (WHERE c.category_type = 'EXPENSE'), 0) AS expense,
+      COALESCE(SUM(CASE WHEN t.is_withdrawal THEN -t.amount ELSE t.amount END)
+        FILTER (WHERE c.category_type = 'SAVING'), 0) AS saving
+    FROM transactions t
+    LEFT JOIN categories c ON t.category_id = c.id
+    LEFT JOIN fuel_logs f ON f.transaction_id = t.id
+    WHERE t.user_id = $1
+      ${filter}`, params);
+
+  const row = result.rows[0];
+  return { count: row.count, income: Number(row.income), expense: Number(row.expense), saving: Number(row.saving) };
 };
 
 export const getUserTransactionById = async (user_id: string, id: number) => {
