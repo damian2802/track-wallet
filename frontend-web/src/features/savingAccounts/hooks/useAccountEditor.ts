@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import type { SavingAccount } from "@project/shared-types";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import { addSavingAccount, deleteSavingAccount, updateSavingAccount } from "../api/savingAccountsApi";
 import {
   accountTypeOptions,

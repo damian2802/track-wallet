@@ -1,5 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import type { SavingAccount, Transaction, Vehicle } from "@project/shared-types";
+import type { Transaction } from "@project/shared-types/transactions";
+import type { Vehicle } from "@project/shared-types/vehicles";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import { addUserTransactions } from "../api/transactionsApi";
 import { emptyTransactionForm, toTransactionPayload, validateTransactionForm } from "../utils/transactionForm";
 import { fuelFormView } from "../utils/fuelForm";

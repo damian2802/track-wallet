@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { FuelLog, TransactionCursor } from "@project/shared-types";
+import type { TransactionCursor } from "@project/shared-types/transactions";
+import type { FuelLog } from "@project/shared-types/vehicles";
 import { getFuelLogs } from "../api/vehiclesApi";
 import { toFuelLogView } from "../utils/vehicleView";
 import { getErrorMessage } from "../../../lib/getErrorMessage";

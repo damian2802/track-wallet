@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { Category } from "@project/shared-types";
+import type { Category } from "@project/shared-types/categories";
 import { addCategory, addTransaction, app, authHeader, createUser, type TestUser } from "../helpers.js";
 
 const getCategories = (user: TestUser) => request(app).get("/api/categories").set(authHeader(user));
@@ -49,6 +49,7 @@ describe("GET /api/categories", () => {
       default_value: true,
       category_key: null,
       transaction_count: 2,
+      recurring_count: 0,
     });
     expect(salary?.transaction_count).toBe(0);
   });
@@ -67,6 +68,7 @@ describe("GET /api/categories", () => {
       default_value: false,
       category_key: null,
       transaction_count: 0,
+      recurring_count: 0,
     });
   });
 

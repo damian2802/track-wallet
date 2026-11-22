@@ -6,7 +6,7 @@ import {
   GetAccountValuationsDto,
   SavingAccountType,
   UpdateSavingAccountDto,
-} from "@project/shared-types";
+} from "@project/shared-types/savingAccounts";
 
 // An account with the raw sums the service turns into contributed / value / gain.
 export interface SavingAccountRow {

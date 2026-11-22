@@ -1,6 +1,10 @@
 // backend\src\api\transactions\repositories\transactionRepos.ts
 import { getPool } from "../../../db/connection.js";
-import { AddUserTransactionsDto, GetUserTransactionsDto, UpdateUserTransactionsDto } from "@project/shared-types";
+import {
+  AddUserTransactionsDto,
+  GetUserTransactionsDto,
+  UpdateUserTransactionsDto,
+} from "@project/shared-types/transactions";
 
 type Param = string | number | boolean | null;
 
@@ -45,7 +49,8 @@ const TRANSACTION_SELECT = `
       'account_id', t.saving_account_id::text,
       'account_name', sa.name,
       'is_withdrawal', t.is_withdrawal
-    ) ELSE NULL END AS saving
+    ) ELSE NULL END AS saving,
+    t.recurring_id
   FROM transactions t
   LEFT JOIN categories c ON t.category_id = c.id
   LEFT JOIN fuel_logs f ON f.transaction_id = t.id

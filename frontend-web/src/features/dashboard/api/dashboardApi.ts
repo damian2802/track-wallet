@@ -1,5 +1,8 @@
 // frontend-web\src\features\dashboard\api\dashboardApi.ts
-import type { FuelStats, GetDashboardDataResponse, SavingAccount, Vehicle } from "@project/shared-types";
+import type { GetDashboardDataResponse } from "@project/shared-types/dashboard";
+import type { FuelStats, Vehicle } from "@project/shared-types/vehicles";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
+import type { GetUpcomingRecurringResponse } from "@project/shared-types/recurring";
 import api from "../../../lib/api";
 
 const dashboardUrl = '/api/dashboard';
@@ -27,5 +30,11 @@ export const getVehicles = async (): Promise<Vehicle[]> => {
 // All cars together; month is "YYYY-MM", left out for all time.
 export const getAllFuelStats = async (month?: string): Promise<FuelStats> => {
   const res = await api.get("/api/vehicles/fuel-stats", { params: month ? { month } : undefined });
+  return res.data;
+};
+
+// Recurring items due in the next days and this month's recurring totals, from the recurring module.
+export const getUpcomingRecurring = async (days = 7): Promise<GetUpcomingRecurringResponse> => {
+  const res = await api.get("/api/recurring/upcoming", { params: { days } });
   return res.data;
 };

@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import type { Category, CategoryType } from "@project/shared-types";
+import type { Category, CategoryType } from "@project/shared-types/categories";
 import { addCategory, updateCategory } from "../api/categoriesApi";
 import { emptyCategoryForm, validateCategoryForm, valuesFromCategory } from "../utils/categoryForm";
 import { transactionCountLabel } from "../utils/categoryView";

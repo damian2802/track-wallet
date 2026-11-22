@@ -9,7 +9,7 @@ import {
   DeleteCategoryDto,
   DeleteCategoryResponse,
   UpdateCategoryDto,
-} from "@project/shared-types";
+} from "@project/shared-types/categories";
 
 const DEFAULT_CATEGORIES: { name: string; type: CategoryType; key: CategoryKey | null }[] = [
   { name: "Salary", type: "INCOME", key: null },
@@ -99,15 +99,20 @@ export const deleteCategory = async (user_id: string, dto: DeleteCategoryDto): P
   }
 
   const count = existing.transaction_count;
+  const recurringCount = existing.recurring_count;
   let reassign_to: number | undefined;
   let delete_transactions = false;
 
-  if (count > 0) {
+  if (count > 0 || recurringCount > 0) {
     if (dto.reassign_to === undefined && !dto.delete_transactions) {
-      const noun = count === 1 ? "transaction" : "transactions";
+      const parts: string[] = [];
+      if (count > 0) parts.push(`${count} ${count === 1 ? "transaction" : "transactions"}`);
+      if (recurringCount > 0) {
+        parts.push(`${recurringCount} ${recurringCount === 1 ? "recurring item" : "recurring items"}`);
+      }
       throw new HttpError(
         409,
-        `This category has ${count} ${noun}. Move them to another category or delete them too`
+        `This category has ${parts.join(" and ")}. Move them to another category or delete them too`
       );
     }
 
@@ -131,5 +136,7 @@ export const deleteCategory = async (user_id: string, dto: DeleteCategoryDto): P
     reassigned_to: reassign_to === undefined ? null : String(reassign_to),
     moved_transaction_ids: reassign_to === undefined ? [] : result.transaction_ids,
     deleted_transaction_ids: delete_transactions ? result.transaction_ids : [],
+    moved_recurring_ids: reassign_to === undefined ? [] : result.recurring_ids,
+    deleted_recurring_ids: delete_transactions ? result.recurring_ids : [],
   };
 };

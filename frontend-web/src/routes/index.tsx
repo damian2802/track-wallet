@@ -11,6 +11,7 @@ import TransactionsLayout from "../features/transactions/layouts/TransactionsLay
 import CategoriesLayout from "../features/categories/layouts/CategoriesLayout";
 import VehiclesLayout from "../features/vehicles/layouts/VehiclesLayout";
 import AccountsLayout from "../features/savingAccounts/layouts/AccountsLayout";
+import RecurringLayout from "../features/recurring/layouts/RecurringLayout";
 
 export default function AppRoutes() {
   return (
@@ -32,6 +33,7 @@ export default function AppRoutes() {
             <Route path="/categories" element={<CategoriesLayout />} />
             <Route path="/vehicles" element={<VehiclesLayout />} />
             <Route path="/accounts" element={<AccountsLayout />} />
+            <Route path="/recurring" element={<RecurringLayout />} />
           </Route>
         </Route>
 

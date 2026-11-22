@@ -1,4 +1,4 @@
-import type { Transaction } from "@project/shared-types";
+import type { Transaction } from "@project/shared-types/transactions";
 import { formatAmount } from "../../../shared/utils/format";
 import { CATEGORY_TYPE_TEXT_CLASS } from "../../../shared/utils/categoryTypes";
 
@@ -13,6 +13,8 @@ export interface TransactionView extends Transaction {
   fuelLabel: string;
   /** "Deposit · ASNB" / "Withdrawal · ASNB" for savings linked to an account, "" otherwise. */
   savingLabel: string;
+  /** Added automatically by a recurring item. */
+  isRecurring: boolean;
 }
 
 const savingLabel = (t: Transaction) => {
@@ -39,6 +41,7 @@ export const toTransactionView = (t: Transaction): TransactionView => ({
   amountClass: t.category_type ? CATEGORY_TYPE_TEXT_CLASS[t.category_type] : "",
   fuelLabel: fuelLabel(t),
   savingLabel: savingLabel(t),
+  isRecurring: t.recurring_id !== null,
 });
 
 // Sets the km on a fuel transaction (the previous fill gets it when the next

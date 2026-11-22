@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse } from "@project/shared-types";
+import type { GetUserTransactionsResponse } from "@project/shared-types/transactions";
 import { addTransaction, app, authHeader, createUser, type TestUser } from "../helpers.js";
 
 const getPage = (user: TestUser, query: Record<string, string | number> = {}) =>

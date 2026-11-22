@@ -10,12 +10,15 @@ import StatCards from "../../../shared/components/StatCards";
 import { useDashboard } from "../hooks/useDashboard";
 import { useDashboardAccounts } from "../hooks/useDashboardAccounts";
 import { useDashboardFuel } from "../hooks/useDashboardFuel";
+import { useDashboardUpcoming } from "../hooks/useDashboardUpcoming";
+import UpcomingList from "../components/UpcomingList";
 
 export default function DashboardLayout() {
   const { data: session } = useSession();
   const dashboard = useDashboard();
   const accounts = useDashboardAccounts();
   const fuel = useDashboardFuel(dashboard.selectedMonth);
+  const upcoming = useDashboardUpcoming();
 
   return (
     <div>
@@ -42,6 +45,18 @@ export default function DashboardLayout() {
         loading={dashboard.loading}
         error={dashboard.error}
       />
+
+      <ErrorAlert message={upcoming.error} className="mt-4" />
+      {upcoming.hasRecurring && (
+        <div className="mt-5">
+          <DashboardSection title="Upcoming" note={upcoming.note} linkTo="/recurring" linkLabel="All recurring">
+            <div className="mb-3">
+              <StatCards items={upcoming.totalItems} />
+            </div>
+            <UpcomingList items={upcoming.items} emptyLabel={upcoming.emptyLabel} />
+          </DashboardSection>
+        </div>
+      )}
 
       <ErrorAlert message={accounts.error} className="mt-4" />
       {accounts.hasAccounts && (

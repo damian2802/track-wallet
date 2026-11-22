@@ -25,6 +25,7 @@ describe("POST /api/categories", () => {
       default_value: false,
       category_key: null,
       transaction_count: 0,
+      recurring_count: 0,
     });
   });
 

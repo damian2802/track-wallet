@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { SavingAccount } from "@project/shared-types";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import { getSavingAccounts } from "../api/dashboardApi";
 import { toAccountItem, toTotalStatItems } from "../../savingAccounts/utils/accountView";
 import { getErrorMessage } from "../../../lib/getErrorMessage";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { FuelStats } from "@project/shared-types";
+import type { FuelStats } from "@project/shared-types/vehicles";
 import { getAllFuelStats, getVehicles } from "../api/dashboardApi";
 import { toStatItems } from "../../vehicles/utils/vehicleView";
 import { getErrorMessage } from "../../../lib/getErrorMessage";

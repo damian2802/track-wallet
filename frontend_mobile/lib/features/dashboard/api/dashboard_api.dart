@@ -1,6 +1,7 @@
 // frontend_mobile\lib\features\dashboard\api\dashboard_api.dart
 import 'package:dio/dio.dart';
 import '../../../core/network/api_client.dart';
+import '../../recurring/model/recurring_item.dart';
 import '../../saving_accounts/model/saving_account.dart';
 import '../../vehicles/model/vehicle.dart';
 import '../model/dashboard_data.dart';
@@ -31,6 +32,16 @@ class DashboardApi {
     final response = await _dio.get<List<dynamic>>('/api/vehicles');
     final rows = response.data ?? [];
     return rows.map((row) => Vehicle.fromJson(row as Map<String, dynamic>)).toList();
+  }
+
+  /// Recurring items due in the next [days] days and this month's recurring
+  /// totals, from the recurring module.
+  Future<UpcomingRecurring> getUpcomingRecurring({int days = 7}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/recurring/upcoming',
+      queryParameters: {'days': days},
+    );
+    return UpcomingRecurring.fromJson(response.data ?? {});
   }
 
   /// All cars together; month is "YYYY-MM", null for all time.

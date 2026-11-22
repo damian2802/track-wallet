@@ -10,7 +10,7 @@ import {
   GetFuelLogsResponse,
   UpdateVehicleDto,
   Vehicle,
-} from "@project/shared-types";
+} from "@project/shared-types/vehicles";
 
 export const getVehicles = async (user_id: string): Promise<Vehicle[]> =>
   repo.getVehicles(user_id);

@@ -1,11 +1,11 @@
 import type { ChangeEvent } from "react";
-import type { Category } from "@project/shared-types";
+import type { Category } from "@project/shared-types/categories";
 import type { TransactionFormValues } from "../utils/transactionForm";
 import type { FuelFormView } from "../utils/fuelForm";
 import type { SavingFormView } from "../utils/savingForm";
 import type { TransactionView } from "../utils/transactionView";
 import type { CategoryGroup } from "../../../shared/utils/categoryTypes";
-import CategoryOptions from "./CategoryOptions";
+import CategoryOptions from "../../../shared/components/CategoryOptions";
 import FuelFields from "./FuelFields";
 import SavingFields from "./SavingFields";
 import "../styles/TransactionRow.css";
@@ -54,6 +54,11 @@ export default function TransactionRow({
         <td {...clickable}>{t.categoryLabel}</td>
         <td {...clickable}>
           {t.descriptionLabel}
+          {t.isRecurring && (
+            <span className="badge text-bg-light border ms-2" title="Added automatically by a recurring item">
+              Recurring
+            </span>
+          )}
           {t.fuelLabel && <div className="small text-muted">{t.fuelLabel}</div>}
           {t.savingLabel && <div className="small text-muted">{t.savingLabel}</div>}
         </td>

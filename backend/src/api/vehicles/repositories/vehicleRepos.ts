@@ -1,6 +1,11 @@
 // backend\src\api\vehicles\repositories\vehicleRepos.ts
 import { getPool } from "../../../db/connection.js";
-import { AddVehicleDto, GetFuelLogsDto, UpdateVehicleDto, Vehicle } from "@project/shared-types";
+import {
+  AddVehicleDto,
+  GetFuelLogsDto,
+  UpdateVehicleDto,
+  Vehicle,
+} from "@project/shared-types/vehicles";
 
 // Timestamps built inside json_build_object are formatted like pg's own Date
 // output once JSON-encoded (2026-11-09T00:00:00.000Z), so dates look the same

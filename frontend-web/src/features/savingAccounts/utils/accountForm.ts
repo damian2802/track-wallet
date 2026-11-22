@@ -4,7 +4,7 @@ import {
   type AddSavingAccountDto,
   type SavingAccount,
   type SavingAccountType,
-} from "@project/shared-types";
+} from "@project/shared-types/savingAccounts";
 
 // UI-only shape for the add/edit account form.
 export interface AccountFormValues {

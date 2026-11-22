@@ -16,7 +16,11 @@
     "rootDir": "./src",
     "declaration": true,
     "declarationMap": true,
-    "sourceMap": true
+    "sourceMap": true,
+    // @project/shared-types imports its own files with ".ts" extensions (Node runs it
+    // without a build). The backend's own imports keep ".js", so this rewrites nothing here.
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]

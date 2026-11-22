@@ -1,14 +1,14 @@
 import type {
   AddUserTransactionsDto,
-  Category,
   DeleteUserTransactionsResponse,
   GetUserTransactionsResponse,
-  SavingAccount,
   Transaction,
   TransactionCursor,
   UpdateUserTransactionsDto,
-  Vehicle,
-} from "@project/shared-types";
+} from "@project/shared-types/transactions";
+import type { Category } from "@project/shared-types/categories";
+import type { Vehicle } from "@project/shared-types/vehicles";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import api from "../../../lib/api";
 
 const transactionUrl = '/api/transactions';

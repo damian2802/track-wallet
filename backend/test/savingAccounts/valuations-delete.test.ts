@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetAccountValuationsResponse } from "@project/shared-types";
+import type { GetAccountValuationsResponse } from "@project/shared-types/savingAccounts";
 import { addSaving, addSavingAccount, addValuation, app, authHeader, createUser, type TestUser } from "../helpers.js";
 
 const deleteValuation = (user: TestUser, accountId: string | number, valuationId: string | number) =>

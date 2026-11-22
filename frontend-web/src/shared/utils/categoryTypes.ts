@@ -1,4 +1,4 @@
-import { CATEGORY_TYPES, type CategoryType } from "@project/shared-types";
+import { CATEGORY_TYPES, type CategoryType } from "@project/shared-types/categories";
 
 export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = {
   INCOME: "Income",

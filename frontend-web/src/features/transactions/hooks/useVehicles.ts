@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Vehicle } from "@project/shared-types";
+import type { Vehicle } from "@project/shared-types/vehicles";
 import { getVehicles } from "../api/transactionsApi";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 

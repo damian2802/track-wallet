@@ -1,15 +1,14 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
+import type { Transaction } from "@project/shared-types/transactions";
+import type { Category, CategoryType } from "@project/shared-types/categories";
+import type { FuelType, Vehicle } from "@project/shared-types/vehicles";
 import type {
   AddAccountValuationResponse,
-  Category,
-  CategoryType,
-  FuelType,
   SavingAccount,
   SavingAccountType,
-  Transaction,
-  Vehicle,
-} from "@project/shared-types";
+} from "@project/shared-types/savingAccounts";
+import type { RecurringFrequency, RecurringTransaction } from "@project/shared-types/recurring";
 import app from "../src/app.js";
 
 export { app };
@@ -18,6 +17,8 @@ export { app };
 const TEST_PASSWORD = "Passw0rd123";
 
 export interface TestUser {
+  /** The better-auth user id, for calling services directly (the recurring scheduler). */
+  id: string;
   token: string;
   email: string;
   categories: Category[];
@@ -50,6 +51,8 @@ export async function createUser(name = "Test User"): Promise<TestUser> {
   }
   const token = signUp.headers["set-auth-token"];
   if (!token) throw new Error("sign-up response had no set-auth-token header");
+  const id = (signUp.body as { user?: { id?: string } }).user?.id;
+  if (!id) throw new Error("sign-up response had no user id");
 
   const res = await request(app).get("/api/categories").set(authHeader({ token }));
   const categories = res.body as Category[];
@@ -61,6 +64,7 @@ export async function createUser(name = "Test User"): Promise<TestUser> {
   if (!income || !expense || !saving || !fuel) throw new Error("default categories were not created");
 
   return {
+    id,
     token,
     email,
     categories,
@@ -245,4 +249,41 @@ export async function addValuation(
     throw new Error(`addValuation failed: ${res.status} ${JSON.stringify(res.body)}`);
   }
   return res.body as AddAccountValuationResponse;
+}
+
+export interface RecurringInput {
+  category_id?: string | number;
+  description?: string;
+  amount?: number;
+  frequency?: RecurringFrequency;
+  day_of_month?: number;
+  month_of_year?: number | null;
+  start_month?: string;
+  end_month?: string | null;
+  saving_account_id?: string | number | null;
+}
+
+/**
+ * Adds a recurring item through the API; defaults to "Umobile" RM 40 in the
+ * default expense category, monthly on the 5th from 2099-01 (far in the
+ * future, so its first date doesn't depend on the day the tests run).
+ */
+export async function addRecurring(user: TestUser, input: RecurringInput = {}): Promise<RecurringTransaction> {
+  const res = await request(app)
+    .post("/api/recurring")
+    .set(authHeader(user))
+    .send({
+      category_id: user.expenseCategoryId,
+      description: "Umobile",
+      amount: 40,
+      frequency: "MONTHLY",
+      day_of_month: 5,
+      start_month: "2099-01",
+      ...input,
+    });
+
+  if (res.status !== 200) {
+    throw new Error(`addRecurring failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body as RecurringTransaction;
 }

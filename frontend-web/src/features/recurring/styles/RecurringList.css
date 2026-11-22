@@ -1,0 +1,9 @@
+/* Keeps the description column from squeezing the amount on narrow screens. */
+.recurring-list__main {
+  min-width: 12rem;
+}
+
+/* Not active and ended items are shown faded. */
+.recurring-list__item--muted {
+  opacity: 0.7;
+}

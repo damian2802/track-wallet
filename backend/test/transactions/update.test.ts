@@ -29,6 +29,7 @@ describe("PUT /api/transactions/data/:id", () => {
       category_type: "INCOME",
       fuel: null,
       saving: null,
+      recurring_id: null,
     });
   });
 

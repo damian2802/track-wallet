@@ -1,4 +1,4 @@
-import type { Vehicle } from "@project/shared-types";
+import type { Vehicle } from "@project/shared-types/vehicles";
 import type { TransactionFormValues } from "./transactionForm";
 
 // What the fuel part of the add/edit form shows, worked out from the picked

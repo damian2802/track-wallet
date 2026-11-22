@@ -1,6 +1,12 @@
 // backend\src\api\categories\repositories\categoryRepos.ts
 import { getPool } from "../../../db/connection.js";
-import { AddCategoryDto, Category, CategoryKey, CategoryType, UpdateCategoryDto } from "@project/shared-types";
+import {
+  AddCategoryDto,
+  Category,
+  CategoryKey,
+  CategoryType,
+  UpdateCategoryDto,
+} from "@project/shared-types/categories";
 
 // Inserts the default categories for a new user (default_value = TRUE).
 export const insertCategories = async (
@@ -26,20 +32,19 @@ export const insertCategories = async (
 };
 
 // Small by nature (a user's own categories), so not paginated.
-const CATEGORY_SELECT = `
-  SELECT
-    c.id,
-    c.category_name,
-    c.category_type,
-    c.default_value,
-    c.category_key,
-    COUNT(t.id)::int AS transaction_count
-  FROM categories c
-  LEFT JOIN transactions t ON t.category_id = c.id AND t.user_id = c.user_id`;
-
 export const getCategories = async (user_id: string): Promise<Category[]> => {
   const result = await getPool().query(`
-    ${CATEGORY_SELECT}
+    SELECT
+      c.id,
+      c.category_name,
+      c.category_type,
+      c.default_value,
+      c.category_key,
+      COUNT(t.id)::int AS transaction_count,
+      (SELECT COUNT(*) FROM recurring_transactions r
+        WHERE r.category_id = c.id AND r.user_id = c.user_id)::int AS recurring_count
+    FROM categories c
+    LEFT JOIN transactions t ON t.category_id = c.id AND t.user_id = c.user_id
     WHERE c.user_id = $1
     GROUP BY c.id
     ORDER BY c.category_name, c.id`,
@@ -50,7 +55,17 @@ export const getCategories = async (user_id: string): Promise<Category[]> => {
 
 export const getCategoryById = async (user_id: string, id: number): Promise<Category | undefined> => {
   const result = await getPool().query(`
-    ${CATEGORY_SELECT}
+    SELECT
+      c.id,
+      c.category_name,
+      c.category_type,
+      c.default_value,
+      c.category_key,
+      COUNT(t.id)::int AS transaction_count,
+      (SELECT COUNT(*) FROM recurring_transactions r
+        WHERE r.category_id = c.id AND r.user_id = c.user_id)::int AS recurring_count
+    FROM categories c
+    LEFT JOIN transactions t ON t.category_id = c.id AND t.user_id = c.user_id
     WHERE c.user_id = $1
       AND c.id = $2
     GROUP BY c.id`,
@@ -129,18 +144,21 @@ export const updateCategory = async (user_id: string, dto: UpdateCategoryDto): P
 interface DeletedCategoryRow {
   category_id: string;
   transaction_ids: string[];
+  recurring_ids: string[];
 }
 
-// Deletes a non-default category. Its transactions are first moved to
-// `reassign_to`, or deleted when `delete_transactions` is set, in the same
-// statement so it all succeeds or fails together. The transactions FK
-// (NO ACTION) is checked at the end of the statement, after the move/delete.
+// Deletes a non-default category. Its transactions and recurring items are
+// first moved to `reassign_to`, or deleted when `delete_transactions` is set,
+// in the same statement so it all succeeds or fails together. The FKs from
+// transactions and recurring_transactions (NO ACTION) are checked at the end
+// of the statement, after the move/delete.
 export const deleteCategory = async (
   user_id: string,
   id: number,
   options: { reassign_to?: number; delete_transactions: boolean }
 ): Promise<DeletedCategoryRow | undefined> => {
   let transactionsStep = `SELECT NULL::bigint AS id WHERE FALSE`;
+  let recurringStep = `SELECT NULL::bigint AS id WHERE FALSE`;
   const params: (string | number)[] = [user_id, id];
 
   if (options.reassign_to !== undefined) {
@@ -150,15 +168,25 @@ export const deleteCategory = async (
         SET category_id = $3, updated_at = NOW()
         WHERE user_id = $1 AND category_id = $2
       RETURNING id`;
+    recurringStep = `
+      UPDATE recurring_transactions
+        SET category_id = $3, updated_at = NOW()
+        WHERE user_id = $1 AND category_id = $2
+      RETURNING id`;
   } else if (options.delete_transactions) {
     transactionsStep = `
       DELETE FROM transactions
+        WHERE user_id = $1 AND category_id = $2
+      RETURNING id`;
+    recurringStep = `
+      DELETE FROM recurring_transactions
         WHERE user_id = $1 AND category_id = $2
       RETURNING id`;
   }
 
   const result = await getPool().query(`
     WITH changed AS (${transactionsStep}),
+    changed_recurring AS (${recurringStep}),
     deleted AS (
       DELETE FROM categories
         WHERE user_id = $1 AND id = $2 AND default_value = FALSE
@@ -166,7 +194,8 @@ export const deleteCategory = async (
     )
     SELECT
       d.id AS category_id,
-      COALESCE((SELECT ARRAY_AGG(id ORDER BY id) FROM changed), '{}') AS transaction_ids
+      COALESCE((SELECT ARRAY_AGG(id ORDER BY id) FROM changed), '{}') AS transaction_ids,
+      COALESCE((SELECT ARRAY_AGG(id ORDER BY id) FROM changed_recurring), '{}') AS recurring_ids
     FROM deleted d`,
   params);
 

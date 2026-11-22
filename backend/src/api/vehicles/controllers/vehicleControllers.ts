@@ -12,7 +12,7 @@ import {
   UpdateVehicleDto,
   VEHICLE_NAME_MAX_LENGTH,
   VEHICLE_PLATE_MAX_LENGTH,
-} from "@project/shared-types";
+} from "@project/shared-types/vehicles";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;

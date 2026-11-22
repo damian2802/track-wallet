@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { FuelStats, Vehicle } from "@project/shared-types";
+import type { FuelStats, Vehicle } from "@project/shared-types/vehicles";
 import { getAllFuelStats, getFuelStats } from "../api/vehiclesApi";
 import { ALL_CARS, toStatItems, type VehicleSelection } from "../utils/vehicleView";
 import { currentMonth, formatMonth, shiftMonth } from "../../../shared/utils/month";

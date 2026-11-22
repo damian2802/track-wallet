@@ -8,6 +8,7 @@ import '../provider/dashboard_provider.dart';
 import '../widget/account_summary_list.dart';
 import '../widget/dashboard_section.dart';
 import '../widget/dashboard_summary.dart';
+import '../widget/upcoming_list.dart';
 import '../../../shared/widget/month_filter.dart';
 import '../../../shared/widget/stat_grid.dart';
 
@@ -66,6 +67,27 @@ class DashboardScreen extends StatelessWidget {
               const SizedBox(height: 16),
               Text(dashboard.sectionsError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ],
+            if (dashboard.upcomingError != null) ...[
+              const SizedBox(height: 16),
+              Text(dashboard.upcomingError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ],
+            if (dashboard.hasUpcoming) ...[
+              const SizedBox(height: 32),
+              DashboardSection(
+                title: 'Upcoming',
+                note: dashboard.upcomingNote,
+                actionLabel: 'All recurring',
+                onAction: () => Navigator.pushNamed(context, '/recurring'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    StatGrid(items: dashboard.upcomingTotalItems),
+                    const SizedBox(height: 8),
+                    UpcomingList(rows: dashboard.upcomingRows, emptyLabel: dashboard.upcomingEmptyLabel),
+                  ],
+                ),
+              ),
+            ],
             if (dashboard.hasAccounts) ...[
               const SizedBox(height: 32),
               DashboardSection(
@@ -101,6 +123,15 @@ class DashboardScreen extends StatelessWidget {
                 subtitle: const Text('View your income and expenses'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.pushNamed(context, '/transactions'),
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.event_repeat),
+                title: const Text('Recurring'),
+                subtitle: const Text('Bills, subscriptions and salary added automatically'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pushNamed(context, '/recurring'),
               ),
             ),
             Card(

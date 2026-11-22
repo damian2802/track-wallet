@@ -1,8 +1,7 @@
-import type { Category } from "@project/shared-types";
-import type { CategoryGroup } from "../../../shared/utils/categoryTypes";
+import type { CategoryGroup } from "../utils/categoryTypes";
 
 interface CategoryOptionsProps {
-  groups: CategoryGroup<Category>[];
+  groups: CategoryGroup<{ id: string; category_name: string }>[];
 }
 
 // <option>s for a category <select>, one <optgroup> per type.

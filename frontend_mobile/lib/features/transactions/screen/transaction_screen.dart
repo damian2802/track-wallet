@@ -128,6 +128,7 @@ class TransactionScreen extends StatelessWidget {
           subtitle: row.subtitle,
           amountLabel: row.amountLabel,
           kind: row.kind,
+          isRecurring: row.isRecurring,
           onTap: () => _openForm(context, existing: transaction),
           onConfirmDelete: () => _confirmDelete(context, transaction),
           onDismissed: () => provider.removeTransaction(transaction.id),

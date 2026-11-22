@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Category } from "@project/shared-types";
+import type { Category } from "@project/shared-types/categories";
 import { getUserCategories } from "../api/transactionsApi";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 import { groupByType } from "../../../shared/utils/categoryTypes";

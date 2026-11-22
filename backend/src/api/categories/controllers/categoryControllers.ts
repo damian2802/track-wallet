@@ -9,7 +9,7 @@ import {
   CategoryType,
   DeleteCategoryDto,
   UpdateCategoryDto,
-} from "@project/shared-types";
+} from "@project/shared-types/categories";
 
 const isPositiveInt = (n: number) => Number.isInteger(n) && n > 0;
 const isCategoryType = (v: unknown): v is CategoryType =>

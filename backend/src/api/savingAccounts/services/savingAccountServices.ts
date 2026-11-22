@@ -10,7 +10,7 @@ import {
   GetAccountValuationsResponse,
   SavingAccount,
   UpdateSavingAccountDto,
-} from "@project/shared-types";
+} from "@project/shared-types/savingAccounts";
 
 const round = (n: number, decimals: number) => {
   const factor = 10 ** decimals;

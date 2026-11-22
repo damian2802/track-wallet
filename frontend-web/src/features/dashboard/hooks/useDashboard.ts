@@ -1,7 +1,7 @@
 //frontend-web\src\features\dashboard\hooks\useDashboard.ts
 import { useEffect, useState } from "react";
 import { getDashboardData } from "../api/dashboardApi";
-import { GetDashboardDataResponse } from "@project/shared-types";
+import { GetDashboardDataResponse } from "@project/shared-types/dashboard";
 import { formatAmount } from "../../../shared/utils/format";
 import { getErrorMessage } from "../../../lib/getErrorMessage";
 import { currentMonth, formatMonth, shiftMonth, toApiMonth } from "../../../shared/utils/month";

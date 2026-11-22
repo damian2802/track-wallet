@@ -1,12 +1,12 @@
+import type { TransactionCursor } from "@project/shared-types/transactions";
 import type {
   AddVehicleDto,
   DeleteVehicleResponse,
   FuelStats,
   GetFuelLogsResponse,
-  TransactionCursor,
   UpdateVehicleDto,
   Vehicle,
-} from "@project/shared-types";
+} from "@project/shared-types/vehicles";
 import api from "../../../lib/api";
 
 const vehiclesUrl = "/api/vehicles";

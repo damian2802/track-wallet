@@ -9,7 +9,7 @@ import {
   SAVING_ACCOUNT_TYPES,
   SavingAccountType,
   UpdateSavingAccountDto,
-} from "@project/shared-types";
+} from "@project/shared-types/savingAccounts";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
