@@ -1,4 +1,4 @@
-import type { Transaction } from "@project/shared-types";
+import type { Transaction } from "@project/shared-types/transactions";
 import { formatAmount } from "../../../shared/utils/format";
 import { CATEGORY_TYPE_TEXT_CLASS } from "../../../shared/utils/categoryTypes";
 

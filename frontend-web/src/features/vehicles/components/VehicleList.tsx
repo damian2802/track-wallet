@@ -1,4 +1,4 @@
-import type { Vehicle } from "@project/shared-types";
+import type { Vehicle } from "@project/shared-types/vehicles";
 import type { VehicleItem } from "../utils/vehicleView";
 
 interface VehicleListProps {

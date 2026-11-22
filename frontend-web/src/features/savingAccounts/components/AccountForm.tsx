@@ -1,5 +1,8 @@
 import type { ChangeEvent, FormEvent } from "react";
-import { SAVING_ACCOUNT_NAME_MAX_LENGTH, type SavingAccountType } from "@project/shared-types";
+import {
+  SAVING_ACCOUNT_NAME_MAX_LENGTH,
+  type SavingAccountType,
+} from "@project/shared-types/savingAccounts";
 import type { AccountFormValues } from "../utils/accountForm";
 import ErrorAlert from "../../../shared/components/ErrorAlert";
 import SubmitButton from "../../../shared/components/SubmitButton";

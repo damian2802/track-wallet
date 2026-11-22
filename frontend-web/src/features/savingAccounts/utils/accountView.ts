@@ -1,4 +1,5 @@
-import type { AccountValuation, SavingAccount, Transaction } from "@project/shared-types";
+import type { Transaction } from "@project/shared-types/transactions";
+import type { AccountValuation, SavingAccount } from "@project/shared-types/savingAccounts";
 import type { StatItem } from "../../../shared/components/StatCards";
 import { formatAmount } from "../../../shared/utils/format";
 import { ACCOUNT_TYPE_LABELS } from "./accountForm";

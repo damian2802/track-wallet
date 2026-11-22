@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Category, DeleteCategoryResponse } from "@project/shared-types";
+import type { Category, DeleteCategoryResponse } from "@project/shared-types/categories";
 import { deleteCategory } from "../api/categoriesApi";
 import { transactionCountLabel, type DeleteChoice } from "../utils/categoryView";
 import { CATEGORY_TYPE_LABELS } from "../../../shared/utils/categoryTypes";

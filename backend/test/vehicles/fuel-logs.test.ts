@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetFuelLogsResponse } from "@project/shared-types";
+import type { GetFuelLogsResponse } from "@project/shared-types/vehicles";
 import { addFill, addTransaction, addVehicle, app, authHeader, createUser, TestUser } from "../helpers.js";
 
 const getPage = (user: TestUser, id: string, query: object = {}) =>

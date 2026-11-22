@@ -1,4 +1,4 @@
-import type { Category, DeleteCategoryResponse } from "@project/shared-types";
+import type { Category, DeleteCategoryResponse } from "@project/shared-types/categories";
 import {
   CATEGORY_TYPE_TEXT_CLASS,
   groupByType,

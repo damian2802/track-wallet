@@ -3,7 +3,7 @@ import type {
   Category,
   DeleteCategoryResponse,
   UpdateCategoryDto,
-} from "@project/shared-types";
+} from "@project/shared-types/categories";
 import api from "../../../lib/api";
 
 const categoryUrl = "/api/categories";

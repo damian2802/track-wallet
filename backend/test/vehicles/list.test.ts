@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { Vehicle } from "@project/shared-types";
+import type { Vehicle } from "@project/shared-types/vehicles";
 import { addFill, addVehicle, app, authHeader, createUser, TestUser } from "../helpers.js";
 
 const getVehicles = (user: TestUser) => request(app).get("/api/vehicles").set(authHeader(user));

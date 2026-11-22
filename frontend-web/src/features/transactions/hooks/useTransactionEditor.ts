@@ -1,5 +1,7 @@
 import { useState, type ChangeEvent } from "react";
-import type { SavingAccount, Transaction, Vehicle } from "@project/shared-types";
+import type { Transaction } from "@project/shared-types/transactions";
+import type { Vehicle } from "@project/shared-types/vehicles";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import { deleteUserTransactions, updateUserTransactions } from "../api/transactionsApi";
 import {
   emptyTransactionForm,

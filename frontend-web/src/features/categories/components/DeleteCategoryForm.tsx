@@ -1,4 +1,4 @@
-import type { Category } from "@project/shared-types";
+import type { Category } from "@project/shared-types/categories";
 import type { DeleteChoice } from "../utils/categoryView";
 import ErrorAlert from "../../../shared/components/ErrorAlert";
 

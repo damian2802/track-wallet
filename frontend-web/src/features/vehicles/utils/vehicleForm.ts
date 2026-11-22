@@ -7,7 +7,7 @@ import {
   type AddVehicleDto,
   type FuelType,
   type Vehicle,
-} from "@project/shared-types";
+} from "@project/shared-types/vehicles";
 
 // UI-only shape for the add/edit car form.
 export interface VehicleFormValues {

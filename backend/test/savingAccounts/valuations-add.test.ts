@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { SavingAccount } from "@project/shared-types";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import { addSaving, addSavingAccount, app, authHeader, createUser, type TestUser } from "../helpers.js";
 
 const VALUE_MESSAGE = "Value must be 0 to 9,999,999,999.99 with at most 2 decimals";

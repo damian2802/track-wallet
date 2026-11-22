@@ -4,12 +4,11 @@ import * as service from "../services/transactionServices.js";
 import { HttpError, errorMessage } from "../../../utils/httpError.js";
 import {
   AddUserTransactionsDto,
-  FuelPayload,
   GetUserTransactionsDto,
-  SavingPayload,
-  TRIP_KM_MAX,
   UpdateUserTransactionsDto,
-} from "@project/shared-types";
+} from "@project/shared-types/transactions";
+import { FuelPayload, TRIP_KM_MAX } from "@project/shared-types/vehicles";
+import { SavingPayload } from "@project/shared-types/savingAccounts";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;

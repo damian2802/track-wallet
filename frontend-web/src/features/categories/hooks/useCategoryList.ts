@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Category, DeleteCategoryResponse } from "@project/shared-types";
+import type { Category, DeleteCategoryResponse } from "@project/shared-types/categories";
 import { getCategories } from "../api/categoriesApi";
 import { applyDeletion, placeInList, toCategoryGroups } from "../utils/categoryView";
 import { getErrorMessage } from "../../../lib/getErrorMessage";

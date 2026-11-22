@@ -1,0 +1,79 @@
+// Types for the transactions module (backend/src/api/transactions).
+import type { CategoryType } from "../categories/index.ts";
+import type { FuelInfo, FuelPayload } from "../vehicles/index.ts";
+import type { SavingInfo, SavingPayload } from "../savingAccounts/index.ts";
+
+export interface GetUserTransactionsDto {
+  last_id?: number;
+  last_transaction_date?: string;
+  limit: number;
+  /** Only the deposits/withdrawals linked to this saving account. */
+  saving_account_id?: number;
+}
+
+export interface AddUserTransactionsDto {
+  category_id: number;
+  description: string;
+  amount: number;
+  transaction_date: string;
+  /** Required when the category is the Fuel category, rejected otherwise. */
+  fuel?: FuelPayload;
+  /** Only for SAVING categories; without it a saving is an unlinked deposit. */
+  saving?: SavingPayload;
+}
+
+export interface UpdateUserTransactionsDto {
+   id: number;
+   category_id?: number;
+   description?: string;
+   amount?: number;
+   transaction_date?: string;
+   /**
+    * Required when the transaction becomes a fuel transaction, rejected when
+    * the category isn't Fuel. Moving a fuel transaction to another category
+    * deletes its fuel details.
+    */
+   fuel?: FuelPayload;
+   /**
+    * Only for SAVING categories. Omit it to keep the saved account and
+    * direction. Moving a transaction away from a SAVING category clears them.
+    */
+   saving?: SavingPayload;
+}
+
+// Row returned by GET /api/transactions/data (transactions joined with
+// categories), and by create/update. The transaction id is exposed as
+// `transaction_id` so it can't be confused with the category id.
+// Ids are BIGINT columns, which pg returns as strings (like NUMERIC `amount`).
+export interface Transaction {
+  transaction_id: string;
+  category_id: string;
+  description: string;
+  amount: string;
+  transaction_date: string;
+  category_name: string | null;
+  category_type: CategoryType | null;
+  /** Set only for fuel transactions (category key FUEL). */
+  fuel: FuelInfo | null;
+  /** Set for every transaction in a SAVING category, null otherwise. */
+  saving: SavingInfo | null;
+  /** The recurring item this transaction was added from, null when typed in by hand. */
+  recurring_id: string | null;
+}
+
+// nextCursor in the response. last_id is the BIGINT id, sent back as a string.
+export interface TransactionCursor {
+  last_id: string;
+  last_transaction_date: string;
+}
+
+// Paginated response shape for GET /api/transactions/data.
+export interface GetUserTransactionsResponse {
+  rows: Transaction[];
+  nextCursor: TransactionCursor | null;
+}
+
+// Response for DELETE /api/transactions/data/:id.
+export interface DeleteUserTransactionsResponse {
+  transaction_id: string;
+}

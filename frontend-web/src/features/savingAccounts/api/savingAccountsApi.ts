@@ -1,15 +1,17 @@
 import type {
+  GetUserTransactionsResponse,
+  TransactionCursor,
+} from "@project/shared-types/transactions";
+import type {
   AddAccountValuationResponse,
   AddSavingAccountDto,
   DeleteAccountValuationResponse,
   DeleteSavingAccountResponse,
   GetAccountValuationsResponse,
-  GetUserTransactionsResponse,
   SavingAccount,
-  TransactionCursor,
   UpdateSavingAccountDto,
   ValuationCursor,
-} from "@project/shared-types";
+} from "@project/shared-types/savingAccounts";
 import api from "../../../lib/api";
 
 const accountsUrl = "/api/saving-accounts";

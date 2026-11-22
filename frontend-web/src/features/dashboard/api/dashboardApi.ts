@@ -1,5 +1,7 @@
 // frontend-web\src\features\dashboard\api\dashboardApi.ts
-import type { FuelStats, GetDashboardDataResponse, SavingAccount, Vehicle } from "@project/shared-types";
+import type { GetDashboardDataResponse } from "@project/shared-types/dashboard";
+import type { FuelStats, Vehicle } from "@project/shared-types/vehicles";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import api from "../../../lib/api";
 
 const dashboardUrl = '/api/dashboard';

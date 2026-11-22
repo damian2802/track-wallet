@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { Category } from "@project/shared-types";
+import type { Category } from "@project/shared-types/categories";
 import { addCategory, addTransaction, app, authHeader, createUser, type TestUser } from "../helpers.js";
 
 const putCategory = (user: TestUser, id: string, body: unknown) =>
@@ -33,6 +33,7 @@ describe("PUT /api/categories/:id", () => {
       default_value: false,
       category_key: null,
       transaction_count: 1,
+      recurring_count: 0,
     });
   });
 

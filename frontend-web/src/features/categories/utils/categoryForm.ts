@@ -1,4 +1,8 @@
-import { CATEGORY_NAME_MAX_LENGTH, type Category, type CategoryType } from "@project/shared-types";
+import {
+  CATEGORY_NAME_MAX_LENGTH,
+  type Category,
+  type CategoryType,
+} from "@project/shared-types/categories";
 
 // UI-only shape for the add/edit form.
 export interface CategoryFormValues {

@@ -1,5 +1,9 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import type { AccountValuation, SavingAccount, ValuationCursor } from "@project/shared-types";
+import type {
+  AccountValuation,
+  SavingAccount,
+  ValuationCursor,
+} from "@project/shared-types/savingAccounts";
 import { addValuation, deleteValuation, getValuations } from "../api/savingAccountsApi";
 import { emptyValuationForm, validateValuationForm } from "../utils/accountForm";
 import { toValuationView } from "../utils/accountView";

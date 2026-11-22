@@ -5,7 +5,7 @@ import {
   VEHICLE_NAME_MAX_LENGTH,
   VEHICLE_PLATE_MAX_LENGTH,
   type FuelType,
-} from "@project/shared-types";
+} from "@project/shared-types/vehicles";
 import type { VehicleFormValues } from "../utils/vehicleForm";
 import ErrorAlert from "../../../shared/components/ErrorAlert";
 import SubmitButton from "../../../shared/components/SubmitButton";

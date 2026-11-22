@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse, SavingAccount, Transaction } from "@project/shared-types";
+import type { GetUserTransactionsResponse, Transaction } from "@project/shared-types/transactions";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import {
   addSaving,
   addSavingAccount,
@@ -49,6 +50,7 @@ describe("POST /api/transactions/data with saving", () => {
       category_type: "SAVING",
       fuel: null,
       saving: { account_id: asnb.id, account_name: "ASNB", is_withdrawal: false },
+      recurring_id: null,
     });
     expect(await listTransactions(user)).toEqual([res.body]);
   });

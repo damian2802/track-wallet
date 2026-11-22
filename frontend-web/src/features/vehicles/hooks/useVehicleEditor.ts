@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import type { Vehicle } from "@project/shared-types";
+import type { Vehicle } from "@project/shared-types/vehicles";
 import { addVehicle, deleteVehicle, updateVehicle } from "../api/vehiclesApi";
 import { emptyVehicleForm, fuelTypeOptions, toVehiclePayload, validateVehicleForm, valuesFromVehicle } from "../utils/vehicleForm";
 import { getErrorMessage } from "../../../lib/getErrorMessage";

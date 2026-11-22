@@ -1,4 +1,4 @@
-import type { SavingAccount } from "@project/shared-types";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import type { TransactionFormValues } from "./transactionForm";
 
 // What the saving part of the add/edit form shows, worked out from the picked

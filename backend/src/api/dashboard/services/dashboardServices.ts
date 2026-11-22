@@ -1,6 +1,6 @@
 import * as repo from "../repositories/dashboardRepos.js";
 import * as savingAccountService from "../../savingAccounts/services/savingAccountServices.js";
-import { GetDashboardDataResponse } from "@project/shared-types";
+import { GetDashboardDataResponse } from "@project/shared-types/dashboard";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 

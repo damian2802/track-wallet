@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { SavingAccount } from "@project/shared-types";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import { addSaving, addSavingAccount, app, authHeader, createUser, type TestUser } from "../helpers.js";
 
 const putAccount = (user: TestUser, id: string | number, body: object) =>

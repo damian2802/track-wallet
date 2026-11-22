@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse, Transaction, Vehicle } from "@project/shared-types";
+import type { GetUserTransactionsResponse, Transaction } from "@project/shared-types/transactions";
+import type { Vehicle } from "@project/shared-types/vehicles";
 import { addFill, addTransaction, addVehicle, app, authHeader, createUser, TestUser } from "../helpers.js";
 
 const postTransaction = (user: TestUser, body: object) =>
@@ -51,6 +52,7 @@ describe("POST /api/transactions/data with fuel", () => {
         trip_km: null,
       },
       saving: null,
+      recurring_id: null,
     });
     expect(await listTransactions(user)).toEqual([res.body]);
   });
@@ -295,6 +297,7 @@ describe("PUT /api/transactions/data/:id with fuel", () => {
       category_type: "EXPENSE",
       fuel: { vehicle_id: mazda.id, vehicle_name: "Mazda", liters: "24.825", is_full: false, trip_km: "342.5" },
       saving: null,
+      recurring_id: null,
     });
     expect(await listTransactions(user)).toEqual([res.body]);
   });

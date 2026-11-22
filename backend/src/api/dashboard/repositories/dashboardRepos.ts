@@ -1,5 +1,5 @@
 import { getPool } from "../../../db/connection.js";
-import { CategoryType } from "@project/shared-types";
+import { CategoryType } from "@project/shared-types/categories";
 
 // Sum of the user's transactions of one category type, optionally for one
 // month. A withdrawal from a saving account counts as minus its amount.

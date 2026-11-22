@@ -7,15 +7,13 @@ import { HttpError } from "../../../utils/httpError.js";
 import {
   AddUserTransactionsDto,
   DeleteUserTransactionsResponse,
-  FuelInfo,
-  FuelPayload,
   GetUserTransactionsDto,
   GetUserTransactionsResponse,
-  SavingInfo,
-  SavingPayload,
   Transaction,
   UpdateUserTransactionsDto,
-} from "@project/shared-types";
+} from "@project/shared-types/transactions";
+import { FuelInfo, FuelPayload } from "@project/shared-types/vehicles";
+import { SavingInfo, SavingPayload } from "@project/shared-types/savingAccounts";
 
 export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto): Promise<GetUserTransactionsResponse> => {
   if (dto.saving_account_id !== undefined) {

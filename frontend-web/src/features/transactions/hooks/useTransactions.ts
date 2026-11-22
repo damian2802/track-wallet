@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Transaction, TransactionCursor } from "@project/shared-types";
+import type { Transaction, TransactionCursor } from "@project/shared-types/transactions";
 import { getTransactions } from "../api/transactionsApi";
 import { placeInList, toTransactionView, withTripKm } from "../utils/transactionView";
 import { getErrorMessage } from "../../../lib/getErrorMessage";

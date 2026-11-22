@@ -7,7 +7,17 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "strict": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    // Each src/<module>/index.ts is imported as "@project/shared-types/<module>"
+    // (package.json "exports", and "typesVersions" for the backend's tsc).
+    // The backend runs src/ directly with Node's TypeScript type stripping:
+    // relative imports end in ".ts" (rewritten to ".js" in dist/), type-only
+    // imports must say `import type`, and only erasable syntax is allowed
+    // (no enums or namespaces).
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true
   },
   "include": ["src/**/*"]
 }

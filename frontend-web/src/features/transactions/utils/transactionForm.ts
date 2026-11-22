@@ -1,4 +1,6 @@
-import type { AddUserTransactionsDto, FuelPayload, SavingPayload, Transaction } from "@project/shared-types";
+import type { AddUserTransactionsDto, Transaction } from "@project/shared-types/transactions";
+import type { FuelPayload } from "@project/shared-types/vehicles";
+import type { SavingPayload } from "@project/shared-types/savingAccounts";
 import type { FuelFormView } from "./fuelForm";
 import type { SavingFormView } from "./savingForm";
 

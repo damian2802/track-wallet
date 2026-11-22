@@ -1,4 +1,4 @@
-import type { SavingAccount } from "@project/shared-types";
+import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import type { AccountItem } from "../utils/accountView";
 import "../styles/AccountList.css";
 

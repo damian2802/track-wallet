@@ -29,10 +29,12 @@ import dashboardModule from "./api/dashboard/index.js";
 import categoriesModule from "./api/categories/index.js";
 import vehiclesModule from "./api/vehicles/index.js";
 import savingAccountsModule from "./api/savingAccounts/index.js";
+import recurringModule from "./api/recurring/index.js";
 transactionsModule(app);
 dashboardModule(app);
 categoriesModule(app);
 vehiclesModule(app);
 savingAccountsModule(app);
+recurringModule(app);
 
 export default app;

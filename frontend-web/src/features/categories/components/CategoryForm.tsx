@@ -1,5 +1,5 @@
 import type { ChangeEvent, FormEvent } from "react";
-import { CATEGORY_NAME_MAX_LENGTH, type CategoryType } from "@project/shared-types";
+import { CATEGORY_NAME_MAX_LENGTH, type CategoryType } from "@project/shared-types/categories";
 import type { CategoryFormValues } from "../utils/categoryForm";
 import ErrorAlert from "../../../shared/components/ErrorAlert";
 import SubmitButton from "../../../shared/components/SubmitButton";

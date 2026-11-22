@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Transaction, TransactionCursor } from "@project/shared-types";
+import type { Transaction, TransactionCursor } from "@project/shared-types/transactions";
 import { getAccountTransactions } from "../api/savingAccountsApi";
 import { toAccountTransactionView } from "../utils/accountView";
 import { getErrorMessage } from "../../../lib/getErrorMessage";

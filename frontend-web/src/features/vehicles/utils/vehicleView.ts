@@ -1,4 +1,4 @@
-import type { FuelLog, FuelStats, Vehicle } from "@project/shared-types";
+import type { FuelLog, FuelStats, Vehicle } from "@project/shared-types/vehicles";
 import { formatAmount } from "../../../shared/utils/format";
 import { FUEL_TYPE_LABELS } from "./vehicleForm";
 import type { StatItem } from "../../../shared/components/StatCards";

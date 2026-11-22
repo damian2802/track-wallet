@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import type { Category } from "@project/shared-types";
+import type { Category } from "@project/shared-types/categories";
 import type { TransactionFormValues } from "../utils/transactionForm";
 import type { FuelFormView } from "../utils/fuelForm";
 import type { SavingFormView } from "../utils/savingForm";

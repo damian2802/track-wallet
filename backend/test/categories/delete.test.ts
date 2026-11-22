@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { Category, GetUserTransactionsResponse } from "@project/shared-types";
-import { addCategory, addTransaction, app, authHeader, createUser, type TestUser } from "../helpers.js";
+import type { GetUserTransactionsResponse } from "@project/shared-types/transactions";
+import type { Category } from "@project/shared-types/categories";
+import type { RecurringTransaction } from "@project/shared-types/recurring";
+import { addCategory, addRecurring, addTransaction, app, authHeader, createUser, type TestUser } from "../helpers.js";
 
 const deleteCategory = (user: TestUser, id: string, query: Record<string, string> = {}) =>
   request(app).delete(`/api/categories/${id}`).set(authHeader(user)).query(query);
@@ -31,6 +33,8 @@ describe("DELETE /api/categories/:id", () => {
       reassigned_to: null,
       moved_transaction_ids: [],
       deleted_transaction_ids: [],
+      moved_recurring_ids: [],
+      deleted_recurring_ids: [],
     });
     expect((await listCategories(user)).map((c) => c.id)).not.toContain(created.id);
   });
@@ -97,6 +101,8 @@ describe("DELETE /api/categories/:id", () => {
       reassigned_to: user.expenseCategoryId,
       moved_transaction_ids: [first.transaction_id, second.transaction_id],
       deleted_transaction_ids: [],
+      moved_recurring_ids: [],
+      deleted_recurring_ids: [],
     });
 
     const rows = await listTransactions(user);
@@ -125,6 +131,8 @@ describe("DELETE /api/categories/:id", () => {
       reassigned_to: null,
       moved_transaction_ids: [],
       deleted_transaction_ids: [doomed.transaction_id],
+      moved_recurring_ids: [],
+      deleted_recurring_ids: [],
     });
     expect((await listTransactions(user)).map((r) => r.transaction_id)).toEqual([kept.transaction_id]);
   });
@@ -193,5 +201,95 @@ describe("DELETE /api/categories/:id", () => {
 
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ message });
+  });
+
+  describe("with recurring items", () => {
+    const listRecurring = async (user: TestUser) =>
+      (await request(app).get("/api/recurring").set(authHeader(user))).body as RecurringTransaction[];
+
+    it("counts a category with only recurring items as in use and returns 409", async () => {
+      const user = await createUser();
+      const created = await addCategory(user);
+      await addRecurring(user, { category_id: created.id });
+
+      const res = await deleteCategory(user, created.id);
+
+      expect(res.status).toBe(409);
+      expect(res.body).toEqual({
+        message: "This category has 1 recurring item. Move them to another category or delete them too",
+      });
+      expect(await listRecurring(user)).toHaveLength(1);
+    });
+
+    it("names both transactions and recurring items in the 409 message", async () => {
+      const user = await createUser();
+      const created = await addCategory(user);
+      await addTransaction(user, { category_id: created.id });
+      await addTransaction(user, { category_id: created.id });
+      await addRecurring(user, { category_id: created.id });
+      await addRecurring(user, { category_id: created.id });
+
+      const res = await deleteCategory(user, created.id);
+
+      expect(res.body).toEqual({
+        message: "This category has 2 transactions and 2 recurring items. Move them to another category or delete them too",
+      });
+    });
+
+    it("moves the recurring items with the transactions to reassign_to", async () => {
+      const user = await createUser();
+      const created = await addCategory(user);
+      const moved = await addTransaction(user, { category_id: created.id });
+      const item = await addRecurring(user, { category_id: created.id });
+      const other = await addRecurring(user);
+
+      const res = await deleteCategory(user, created.id, { reassign_to: user.expenseCategoryId });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        category_id: created.id,
+        reassigned_to: user.expenseCategoryId,
+        moved_transaction_ids: [moved.transaction_id],
+        deleted_transaction_ids: [],
+        moved_recurring_ids: [item.id],
+        deleted_recurring_ids: [],
+      });
+      const items = await listRecurring(user);
+      expect(items.find((r) => r.id === item.id)).toMatchObject({
+        category_id: user.expenseCategoryId,
+        category_name: "Food & Drinks",
+      });
+      expect(items.find((r) => r.id === other.id)).toEqual(other);
+    });
+
+    it("deletes the recurring items too when delete_transactions=true", async () => {
+      const user = await createUser();
+      const created = await addCategory(user);
+      const item = await addRecurring(user, { category_id: created.id });
+      const kept = await addRecurring(user);
+
+      const res = await deleteCategory(user, created.id, { delete_transactions: "true" });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        category_id: created.id,
+        reassigned_to: null,
+        moved_transaction_ids: [],
+        deleted_transaction_ids: [],
+        moved_recurring_ids: [],
+        deleted_recurring_ids: [item.id],
+      });
+      expect(await listRecurring(user)).toEqual([kept]);
+    });
+
+    it("shows recurring_count on the category", async () => {
+      const user = await createUser();
+      const created = await addCategory(user);
+      await addRecurring(user, { category_id: created.id });
+
+      const category = (await listCategories(user)).find((c) => c.id === created.id);
+
+      expect(category).toMatchObject({ transaction_count: 0, recurring_count: 1 });
+    });
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { AccountValuation, SavingAccount } from "@project/shared-types";
+import type { AccountValuation, SavingAccount } from "@project/shared-types/savingAccounts";
 import {
   addCategory,
   addSaving,
