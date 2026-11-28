@@ -101,7 +101,7 @@ export const addRecurring = async (
   // No back-fill: the first one is the first due date from today on.
   const next_run_date = nextDueDate(rule, today);
 
-  const saved = await repo.addRecurring(user_id, {
+  const row: repo.RecurringWrite = {
     category_id: dto.category_id,
     description: dto.description,
     amount: dto.amount,
@@ -113,7 +113,9 @@ export const addRecurring = async (
     next_run_date,
     active: true,
     saving_account_id,
-  });
+  };
+
+  const saved = await repo.addRecurring(user_id, row);
 
   return getRecurringById(user_id, Number(saved.id));
 };
@@ -172,7 +174,7 @@ export const updateRecurring = async (
     next_run_date = nextDueDate(rule, from);
   }
 
-  const saved = await repo.updateRecurring(user_id, dto.id, {
+  const row: repo.RecurringWrite = {
     category_id,
     description: dto.description ?? existing.description,
     amount: dto.amount ?? Number(existing.amount),
@@ -184,7 +186,9 @@ export const updateRecurring = async (
     next_run_date,
     active,
     saving_account_id,
-  });
+  };
+
+  const saved = await repo.updateRecurring(user_id, dto.id, row);
   if (!saved) throw new HttpError(404, "Recurring item not found");
 
   return getRecurringById(user_id, dto.id);
