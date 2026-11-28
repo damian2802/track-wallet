@@ -9,9 +9,9 @@ import {
   nextDueDate,
   toScheduleRule,
   todayInMalaysia,
-} from "@project/shared-types/recurring";
+} from "../../src/api/recurring/utils/schedule.js";
 
-// Pure date maths from shared-types (used by the scheduler and the forms), no
+// Pure date maths from src/api/recurring/utils/schedule.ts (the scheduler and the preview), no
 // database: the API tests build on these rules.
 
 const monthly = (day_of_month: number, start_month: string, end_month: string | null = null) =>

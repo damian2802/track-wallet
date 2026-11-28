@@ -1,18 +1,29 @@
 import {
-  MONTH_NAMES,
   RECURRING_DESCRIPTION_MAX_LENGTH,
   RECURRING_FREQUENCIES,
-  addDays,
-  listDueDates,
-  maxDaysInMonth,
-  toScheduleRule,
+  RECURRING_MAX_PAYMENTS,
   type AddRecurringDto,
+  type PreviewRecurringDto,
+  type PreviewRecurringResponse,
   type RecurringFrequency,
   type RecurringTransaction,
-  type ScheduleMonths,
   type UpdateRecurringDto,
 } from "@project/shared-types/recurring";
 import { formatDay } from "./recurringView";
+
+// The dates themselves (first date, how many, "after N payments" → end month) are worked
+// out by the backend (GET /api/recurring/preview), so the form shows what will really happen.
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** Today in the browser as YYYY-MM-DD, for the form's starting values and year list. */
+export const localToday = (now: Date = new Date()) => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
 
 /** How the item ends: never, in a month, or after a number of payments. */
 export type EndsChoice = "NEVER" | "ON" | "AFTER";
@@ -61,9 +72,6 @@ export const yearOptions = (today: string, ...usedYears: string[]) => {
 };
 
 const MAX_AMOUNT = 9_999_999_999.99;
-const MAX_PAYMENTS = 600; // 50 years of monthly payments
-// Enough dates to count any end month the form allows (monthly for 100 years).
-const MAX_DATES = 1200;
 
 /** `today` is YYYY-MM-DD: a new item starts this month, on today's day. */
 export const emptyRecurringForm = (today: string): RecurringFormValues => ({
@@ -106,15 +114,15 @@ const isWholeBetween = (v: string, min: number, max: number) => {
   return v.trim() !== "" && Number.isInteger(n) && n >= min && n <= max;
 };
 
-/** Only the schedule part; null when valid. Shared by the full check and the preview. */
+/**
+ * Only the schedule inputs being filled in; null when they are. Shared by the full
+ * check and the preview. Rules about the dates themselves (30 February...) come
+ * back from the preview.
+ */
 export const scheduleError = (v: RecurringFormValues): string | null => {
   if (!isWholeBetween(v.day_of_month, 1, 31)) return "Please pick a day";
   if (v.frequency === "YEARLY") {
     if (!isWholeBetween(v.month_of_year, 1, 12)) return "Please pick a month";
-    const maxDays = maxDaysInMonth(Number(v.month_of_year));
-    if (Number(v.day_of_month) > maxDays) return `${MONTH_NAMES[Number(v.month_of_year) - 1]} has only ${maxDays} days`;
-  }
-  if (v.frequency === "YEARLY") {
     if (!isYear(v.start_year)) return "Please pick the year it starts";
     if (v.ends === "ON") {
       if (!isYear(v.end_year)) return "Please pick the year it ends";
@@ -127,8 +135,8 @@ export const scheduleError = (v: RecurringFormValues): string | null => {
       if (v.end_month < v.start_month) return "The end month can't be before the start month";
     }
   }
-  if (v.ends === "AFTER" && !isWholeBetween(v.payments, 1, MAX_PAYMENTS)) {
-    return `Number of payments must be 1 to ${MAX_PAYMENTS}`;
+  if (v.ends === "AFTER" && !isWholeBetween(v.payments, 1, RECURRING_MAX_PAYMENTS)) {
+    return `Number of payments must be 1 to ${RECURRING_MAX_PAYMENTS}`;
   }
   return null;
 };
@@ -149,46 +157,45 @@ export const validateRecurringForm = (v: RecurringFormValues): string | null => 
 };
 
 /**
- * The date the next transaction would be worked out from, like the backend:
- * today for a new item; for an edit, today but never a date already added.
+ * The schedule part of the payload. A yearly item's years become months: January
+ * of the start year to December of the end year, so whole years count. "After N
+ * payments" sends the end month the preview worked out for it (`paymentsEndMonth`).
  */
-const fromDate = (today: string, editing: RecurringTransaction | null) => {
-  if (editing === null || editing.last_run_date === null) return today;
-  const afterLastRun = addDays(editing.last_run_date, 1);
-  return afterLastRun > today ? afterLastRun : today;
-};
-
-/**
- * The schedule to send. A yearly item's years become months: January of the
- * start year to December of the end year, so whole years count.
- * "After N payments" becomes the month of the Nth date from now on (null when
- * there's no date at all, which the summary explains).
- */
-const toScheduleMonths = (v: RecurringFormValues, from: string): ScheduleMonths => {
+const toScheduleFields = (v: RecurringFormValues, paymentsEndMonth: string | null) => {
   const isYearly = v.frequency === "YEARLY";
-  const base: ScheduleMonths = {
+  return {
     frequency: v.frequency,
     day_of_month: Number(v.day_of_month),
     month_of_year: isYearly ? Number(v.month_of_year) : null,
     start_month: isYearly ? `${v.start_year}-01` : v.start_month,
-    end_month: v.ends !== "ON" ? null : isYearly ? `${v.end_year}-12` : v.end_month,
+    end_month:
+      v.ends === "AFTER" ? paymentsEndMonth : v.ends === "ON" ? (isYearly ? `${v.end_year}-12` : v.end_month) : null,
   };
-  if (v.ends !== "AFTER") return base;
+};
 
-  const dates = listDueDates(toScheduleRule(base), from, Number(v.payments));
-  return { ...base, end_month: dates.length === 0 ? null : dates[dates.length - 1].slice(0, 7) };
+/**
+ * The preview request for the current inputs, or null while they aren't filled in.
+ * `editing` makes it start after the dates that item already added.
+ */
+export const toPreviewQuery = (v: RecurringFormValues, editing: RecurringTransaction | null): PreviewRecurringDto | null => {
+  if (scheduleError(v) !== null) return null;
+  return {
+    ...(editing ? { id: Number(editing.id) } : {}),
+    ...toScheduleFields(v, null),
+    ...(v.ends === "AFTER" ? { payments: Number(v.payments) } : {}),
+  };
 };
 
 /** `isSavingCategory`: a saving account is only sent for a Saving category. */
 export const toAddPayload = (
   v: RecurringFormValues,
   isSavingCategory: boolean,
-  today: string
+  paymentsEndMonth: string | null
 ): AddRecurringDto => ({
   category_id: Number(v.category_id),
   description: v.description.trim(),
   amount: Number(v.amount),
-  ...toScheduleMonths(v, fromDate(today, null)),
+  ...toScheduleFields(v, paymentsEndMonth),
   saving_account_id: isSavingCategory && v.saving_account_id !== "" ? Number(v.saving_account_id) : null,
 });
 
@@ -196,13 +203,13 @@ export const toUpdatePayload = (
   editing: RecurringTransaction,
   v: RecurringFormValues,
   isSavingCategory: boolean,
-  today: string
+  paymentsEndMonth: string | null
 ): UpdateRecurringDto => ({
   id: Number(editing.id),
   category_id: Number(v.category_id),
   description: v.description.trim(),
   amount: Number(v.amount),
-  ...toScheduleMonths(v, fromDate(today, editing)),
+  ...toScheduleFields(v, paymentsEndMonth),
   saving_account_id: isSavingCategory && v.saving_account_id !== "" ? Number(v.saving_account_id) : null,
 });
 
@@ -212,32 +219,34 @@ const joinDates = (dates: string[]) => {
 };
 
 /**
- * What will happen, worked out with the same rules as the backend scheduler:
+ * What will happen, from the backend's preview:
  * "3 transactions: 12 Dec 2026, 12 Jan 2027 and 12 Feb 2027, then it ends."
- * "" while the schedule isn't valid yet.
+ * "" until the preview for the current inputs is in.
  */
-export const scheduleSummary = (v: RecurringFormValues, today: string, editing: RecurringTransaction | null): string => {
-  if (scheduleError(v) !== null) return "";
-  const text = summaryText(v, today, editing);
+export const scheduleSummary = (
+  v: RecurringFormValues,
+  preview: PreviewRecurringResponse | null,
+  editing: RecurringTransaction | null
+): string => {
+  if (preview === null) return "";
+  const text = summaryText(v, preview, editing);
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-const summaryText = (v: RecurringFormValues, today: string, editing: RecurringTransaction | null): string => {
-
-  const from = fromDate(today, editing);
-  const schedule = toScheduleMonths(v, from);
+const summaryText = (
+  v: RecurringFormValues,
+  { dates, count, last_date }: PreviewRecurringResponse,
+  editing: RecurringTransaction | null
+): string => {
   const prefix = editing ? "From now on: " : "";
   const every = v.frequency === "MONTHLY" ? "every month" : "every year";
 
-  if (v.ends === "NEVER") {
-    const [first] = listDueDates(toScheduleRule(schedule), from, 1);
-    return `${prefix}first on ${formatDay(first)}, then ${every}.`;
+  if (count === null) {
+    return dates.length === 0 ? `${prefix}no date left.` : `${prefix}first on ${formatDay(dates[0])}, then ${every}.`;
   }
+  if (count === 0 || last_date === null) return `${prefix}no transaction will be added: there's no date left before it ends.`;
 
-  const dates = listDueDates(toScheduleRule(schedule), from, MAX_DATES);
-  if (dates.length === 0) return `${prefix}no transaction will be added: there's no date left before it ends.`;
-
-  const count = `${dates.length} transaction${dates.length === 1 ? "" : "s"}`;
-  if (dates.length <= 4) return `${prefix}${count}: ${joinDates(dates)}, then it ends.`;
-  return `${prefix}${count}, from ${formatDay(dates[0])} to ${formatDay(dates[dates.length - 1])}, then it ends.`;
+  const label = `${count} transaction${count === 1 ? "" : "s"}`;
+  if (count <= dates.length) return `${prefix}${label}: ${joinDates(dates)}, then it ends.`;
+  return `${prefix}${label}, from ${formatDay(dates[0])} to ${formatDay(last_date)}, then it ends.`;
 };

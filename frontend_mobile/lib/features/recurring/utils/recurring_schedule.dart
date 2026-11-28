@@ -1,7 +1,7 @@
 // frontend_mobile\lib\features\recurring\utils\recurring_schedule.dart
 //
-// Dart copy of shared-types/src/recurring/schedule.ts, which the backend
-// scheduler uses. Keep the two in step (test/recurring/recurring_schedule_test.dart
+// Dart copy of backend/src/api/recurring/utils/schedule.ts, which the backend
+// scheduler uses (the web form asks GET /api/recurring/preview instead). Keep the two in step (test/recurring/recurring_schedule_test.dart
 // mirrors backend/test/recurring/schedule.test.ts). Dates are `YYYY-MM-DD` and
 // months `YYYY-MM` strings, which sort and compare correctly as plain text.
 

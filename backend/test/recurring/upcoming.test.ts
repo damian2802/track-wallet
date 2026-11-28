@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import { todayInMalaysia, type AddRecurringDto } from "@project/shared-types/recurring";
+import type { AddRecurringDto } from "@project/shared-types/recurring";
+import { todayInMalaysia } from "../../src/api/recurring/utils/schedule.js";
 import { addRecurring, app, authHeader, createUser, setToday, type TestUser } from "../helpers.js";
 import * as recurringService from "../../src/api/recurring/services/recurringServices.js";
 

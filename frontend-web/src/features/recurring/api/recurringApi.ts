@@ -1,6 +1,8 @@
 import type {
   AddRecurringDto,
   DeleteRecurringResponse,
+  PreviewRecurringDto,
+  PreviewRecurringResponse,
   RecurringTransaction,
   UpdateRecurringDto,
 } from "@project/shared-types/recurring";
@@ -12,6 +14,15 @@ const recurringUrl = "/api/recurring";
 
 export const getRecurring = async (): Promise<RecurringTransaction[]> => {
   const res = await api.get(recurringUrl);
+  return res.data;
+};
+
+// The dates a schedule would be added on, worked out by the backend (nulls are left out of the query).
+export const previewRecurring = async (
+  dto: PreviewRecurringDto,
+  signal?: AbortSignal
+): Promise<PreviewRecurringResponse> => {
+  const res = await api.get(`${recurringUrl}/preview`, { params: dto, signal });
   return res.data;
 };
 

@@ -9,7 +9,8 @@ import type {
   SavingAccountType,
 } from "@project/shared-types/savingAccounts";
 import { vi } from "vitest";
-import { todayInMalaysia, type RecurringFrequency, type RecurringTransaction } from "@project/shared-types/recurring";
+import type { RecurringFrequency, RecurringTransaction } from "@project/shared-types/recurring";
+import { todayInMalaysia } from "../src/api/recurring/utils/schedule.js";
 import app from "../src/app.js";
 import * as recurringService from "../src/api/recurring/services/recurringServices.js";
 

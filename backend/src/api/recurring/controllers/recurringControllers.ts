@@ -5,6 +5,7 @@ import { sendError } from "../../../utils/httpError.js";
 import { parse } from "../../../utils/validation.js";
 import {
   addRecurringSchema,
+  previewQuerySchema,
   recurringIdSchema,
   updateRecurringSchema,
   upcomingQuerySchema,
@@ -36,6 +37,21 @@ export const getUpcomingRecurring = async (req: Request, res: Response) => {
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "getUpcomingRecurring", "Failed to get upcoming recurring items");
+  }
+};
+
+export const previewRecurring = async (req: Request, res: Response) => {
+  const user_id = req.user?.id;
+  if (!user_id) {
+    return res.status(400).json({ message: "Session error, retry again" });
+  }
+
+  try {
+    const dto = parse(previewQuerySchema, req.query);
+    const result = await service.previewRecurring(user_id, dto);
+    res.status(200).json(result);
+  } catch (err) {
+    return sendError(res, err, "previewRecurring", "Failed to work out the dates");
   }
 };
 

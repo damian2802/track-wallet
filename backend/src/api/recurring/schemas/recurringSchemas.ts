@@ -1,6 +1,10 @@
 // backend\src\api\recurring\schemas\recurringSchemas.ts
 import { z } from "zod";
-import { RECURRING_DESCRIPTION_MAX_LENGTH, RECURRING_FREQUENCIES } from "@project/shared-types/recurring";
+import {
+  RECURRING_DESCRIPTION_MAX_LENGTH,
+  RECURRING_FREQUENCIES,
+  RECURRING_MAX_PAYMENTS,
+} from "@project/shared-types/recurring";
 import { hasAnyField, id, inRange, number, numeric, trimmedName } from "../../../utils/validation.js";
 
 // recurring_transactions.amount is NUMERIC(12,2).
@@ -21,9 +25,11 @@ const categoryId = id("Invalid category");
 const description = trimmedName("Invalid description", DESCRIPTION_MESSAGE, RECURRING_DESCRIPTION_MAX_LENGTH);
 const amount = numeric(AMOUNT_MESSAGE, (n) => n > 0 && inRange(0, MAX_AMOUNT, 2)(n));
 const frequency = z.enum(RECURRING_FREQUENCIES, "Frequency must be MONTHLY or YEARLY");
-const dayOfMonth = number("Day must be a whole number from 1 to 31", isWholeBetween(1, 31));
+const DAY_MESSAGE = "Day must be a whole number from 1 to 31";
+const MONTH_MESSAGE = "Month must be a whole number from 1 to 12";
+const dayOfMonth = number(DAY_MESSAGE, isWholeBetween(1, 31));
 // null for a monthly item.
-const monthOfYear = number("Month must be a whole number from 1 to 12", isWholeBetween(1, 12)).nullable();
+const monthOfYear = number(MONTH_MESSAGE, isWholeBetween(1, 12)).nullable();
 const startMonth = z.string("Start month must be YYYY-MM").regex(MONTH_PATTERN, "Start month must be YYYY-MM");
 // null means no end.
 const endMonth = z.string("End month must be YYYY-MM").regex(MONTH_PATTERN, "End month must be YYYY-MM").nullable();
@@ -54,6 +60,24 @@ export const addRecurringSchema = z
     saving_account_id: savingAccountId.default(null),
   })
   .refine(noMonthOnMonthly, MONTH_ON_MONTHLY);
+
+// The query string of GET /preview: the schedule fields as strings. Leaving out
+// month_of_year / end_month means null; payments (ends after N) can't come with end_month.
+export const previewQuerySchema = z
+  .object({
+    id: recurringIdSchema.optional(),
+    frequency,
+    day_of_month: numeric(DAY_MESSAGE, isWholeBetween(1, 31)),
+    month_of_year: numeric(MONTH_MESSAGE, isWholeBetween(1, 12)).nullable().default(null),
+    start_month: startMonth,
+    end_month: endMonth.default(null),
+    payments: numeric(
+      `Number of payments must be 1 to ${RECURRING_MAX_PAYMENTS}`,
+      isWholeBetween(1, RECURRING_MAX_PAYMENTS),
+    ).optional(),
+  })
+  .refine(noMonthOnMonthly, MONTH_ON_MONTHLY)
+  .refine((q) => q.payments === undefined || q.end_month === null, "Send either end_month or payments, not both");
 
 export const updateRecurringSchema = z
   .object({

@@ -6,16 +6,21 @@ import { HttpError, errorMessage } from "../../../utils/httpError.js";
 import {
   addDays,
   dueDateInMonth,
+  listDueDates,
   nextDueDate,
   toScheduleRule,
   maxDaysInMonth,
   MONTH_NAMES,
   type ScheduleMonths,
   todayInMalaysia,
+} from "../utils/schedule.js";
+import {
   AddRecurringDto,
   DeleteRecurringResponse,
   GetUpcomingRecurringDto,
   GetUpcomingRecurringResponse,
+  PreviewRecurringDto,
+  PreviewRecurringResponse,
   RecurringTransaction,
   UpdateRecurringDto,
 } from "@project/shared-types/recurring";
@@ -80,6 +85,55 @@ const checkSchedule = (s: ScheduleMonths): number | null => {
     throw new HttpError(400, `${MONTH_NAMES[s.month_of_year - 1]} has only ${maxDays} days`);
   }
   return s.month_of_year;
+};
+
+// The date an existing item's next run is worked out from: today, but never a date it already added.
+const firstRunFrom = (last_run_date: string | null, today: string) => {
+  if (last_run_date === null) return today;
+  const afterLastRun = addDays(last_run_date, 1);
+  return afterLastRun > today ? afterLastRun : today;
+};
+
+// Enough dates to count any end month the form allows (monthly for 100 years).
+const MAX_PREVIEW_DATES = 1200;
+const PREVIEW_SHOWN_DATES = 4;
+
+/**
+ * The dates an item set up like `dto` would be added on, with the same rules
+ * as create/update and the scheduler: from today for a new item, and for an
+ * edit (`dto.id`) from today but never a date already added.
+ */
+export const previewRecurring = async (
+  user_id: string,
+  dto: PreviewRecurringDto
+): Promise<PreviewRecurringResponse> => {
+  const today = todayInMalaysia();
+  const existing = dto.id === undefined ? null : await getRecurringById(user_id, dto.id);
+  const from = existing === null ? today : firstRunFrom(existing.last_run_date, today);
+
+  const schedule: ScheduleMonths = {
+    frequency: dto.frequency,
+    day_of_month: dto.day_of_month,
+    month_of_year: dto.month_of_year,
+    start_month: dto.start_month,
+    end_month: dto.end_month,
+  };
+  const month_of_year = checkSchedule(schedule);
+  const rule = toScheduleRule({ ...schedule, month_of_year });
+
+  if (dto.payments === undefined && dto.end_month === null) {
+    const dates = listDueDates(rule, from, 1);
+    return { dates, count: null, last_date: null, end_month: null };
+  }
+
+  const all = listDueDates(rule, from, dto.payments ?? MAX_PREVIEW_DATES);
+  const last_date = all.length === 0 ? null : all[all.length - 1];
+  return {
+    dates: all.slice(0, PREVIEW_SHOWN_DATES),
+    count: all.length,
+    last_date,
+    end_month: dto.payments === undefined ? dto.end_month : last_date === null ? null : last_date.slice(0, 7),
+  };
 };
 
 export const addRecurring = async (user_id: string, dto: AddRecurringDto): Promise<RecurringTransaction> => {
@@ -162,10 +216,7 @@ export const updateRecurring = async (user_id: string, dto: UpdateRecurringDto):
 
   let next_run_date = existing.next_run_date;
   if (scheduleChanged || reactivated) {
-    // From today, but never a date that was already added.
-    const afterLastRun = existing.last_run_date === null ? today : addDays(existing.last_run_date, 1);
-    const from = afterLastRun > today ? afterLastRun : today;
-    next_run_date = nextDueDate(rule, from);
+    next_run_date = nextDueDate(rule, firstRunFrom(existing.last_run_date, today));
   }
 
   const row: repo.RecurringWrite = {

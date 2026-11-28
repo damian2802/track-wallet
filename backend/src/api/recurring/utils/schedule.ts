@@ -1,7 +1,9 @@
-// Date maths for recurring items, used by the backend scheduler and by the
-// web/mobile forms (to preview the dates). Dates are YYYY-MM-DD and months
-// YYYY-MM strings, which sort and compare correctly as plain text.
-import type { RecurringFrequency } from "./index.ts";
+// backend\src\api\recurring\utils\schedule.ts
+// Date maths for recurring items: the scheduler, create/update and the form
+// preview (GET /api/recurring/preview) all use it. Dates are YYYY-MM-DD and
+// months YYYY-MM strings, which sort and compare correctly as plain text.
+// The mobile app has a Dart copy (frontend_mobile/lib/features/recurring/utils/recurring_schedule.dart).
+import type { RecurringFrequency } from "@project/shared-types/recurring";
 
 // An item's schedule with its months turned into dates: start_date is the 1st
 // of the start month, end_date the last day of the end month (null = no end).
