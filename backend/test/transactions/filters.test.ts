@@ -11,6 +11,8 @@ import {
   app,
   authHeader,
   createUser,
+  runSchedulerOn,
+  setToday,
   type TestUser,
 } from "../helpers.js";
 import * as recurringService from "../../src/api/recurring/services/recurringServices.js";
@@ -92,6 +94,7 @@ describe("GET /api/transactions/data filters", () => {
   it("recurring keeps only transactions added by a recurring item, or only typed-in ones", async () => {
     const user = await createUser();
     await addTransaction(user, { description: "Typed in", transaction_date: "2026-11-01" });
+    setToday("2026-11-01");
     await recurringService.addRecurring(
       user.id,
       {
@@ -105,9 +108,8 @@ describe("GET /api/transactions/data filters", () => {
         end_month: null,
         saving_account_id: null,
       },
-      "2026-11-01"
     );
-    await recurringService.createDueTransactions("2026-11-05");
+    await runSchedulerOn("2026-11-05");
 
     expect(descriptions(await list(user, { recurring: "true" }))).toEqual(["Umobile"]);
     expect(descriptions(await list(user, { recurring: "false" }))).toEqual(["Typed in"]);

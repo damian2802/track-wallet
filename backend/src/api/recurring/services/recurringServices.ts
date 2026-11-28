@@ -82,11 +82,8 @@ const checkSchedule = (s: ScheduleMonths): number | null => {
   return s.month_of_year;
 };
 
-export const addRecurring = async (
-  user_id: string,
-  dto: AddRecurringDto,
-  today: string = todayInMalaysia()
-): Promise<RecurringTransaction> => {
+export const addRecurring = async (user_id: string, dto: AddRecurringDto): Promise<RecurringTransaction> => {
+  const today = todayInMalaysia();
   const schedule: ScheduleMonths = {
     frequency: dto.frequency,
     day_of_month: dto.day_of_month,
@@ -120,11 +117,8 @@ export const addRecurring = async (
   return getRecurringById(user_id, Number(saved.id));
 };
 
-export const updateRecurring = async (
-  user_id: string,
-  dto: UpdateRecurringDto,
-  today: string = todayInMalaysia()
-): Promise<RecurringTransaction> => {
+export const updateRecurring = async (user_id: string, dto: UpdateRecurringDto): Promise<RecurringTransaction> => {
+  const today = todayInMalaysia();
   const existing = await getRecurringById(user_id, dto.id);
 
   const category_id = dto.category_id ?? Number(existing.category_id);
@@ -203,9 +197,9 @@ export const deleteRecurring = async (user_id: string, id: number): Promise<Dele
 
 export const getUpcomingRecurring = async (
   user_id: string,
-  dto: GetUpcomingRecurringDto,
-  today: string = todayInMalaysia()
+  dto: GetUpcomingRecurringDto
 ): Promise<GetUpcomingRecurringResponse> => {
+  const today = todayInMalaysia();
   const all = await repo.getRecurring(user_id);
   const active = all.filter((r) => r.active);
   const lastDay = addDays(today, dto.days - 1);
@@ -250,7 +244,8 @@ const MAX_PASSES = 600;
  * and more than once: a date is only ever added once. One failing item is
  * logged and skipped, not stopping the others. Returns how many were added.
  */
-export const createDueTransactions = async (today: string = todayInMalaysia()): Promise<number> => {
+export const createDueTransactions = async (): Promise<number> => {
+  const today = todayInMalaysia();
   let created = 0;
   const failed = new Set<string>();
 

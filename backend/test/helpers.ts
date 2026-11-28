@@ -8,10 +8,24 @@ import type {
   SavingAccount,
   SavingAccountType,
 } from "@project/shared-types/savingAccounts";
-import type { RecurringFrequency, RecurringTransaction } from "@project/shared-types/recurring";
+import { vi } from "vitest";
+import { todayInMalaysia, type RecurringFrequency, type RecurringTransaction } from "@project/shared-types/recurring";
 import app from "../src/app.js";
+import * as recurringService from "../src/api/recurring/services/recurringServices.js";
 
 export { app };
+
+/**
+ * Pins "today" (YYYY-MM-DD) for the recurring services until the test ends or
+ * setToday is called again. See setup/clock.ts; every test starts on the real date.
+ */
+export const setToday = (day: string) => vi.mocked(todayInMalaysia).mockReturnValue(day);
+
+/** Runs the recurring scheduler as on `day` (the hourly job in src/jobs runs it on the real date). */
+export const runSchedulerOn = (day: string) => {
+  setToday(day);
+  return recurringService.createDueTransactions();
+};
 
 // Meets the password rules in src/lib/password-validation-plugin.ts.
 const TEST_PASSWORD = "Passw0rd123";

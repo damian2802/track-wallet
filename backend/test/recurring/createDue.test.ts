@@ -2,29 +2,27 @@ import { describe, expect, it } from "vitest";
 import request from "supertest";
 import type { GetUserTransactionsResponse, Transaction } from "@project/shared-types/transactions";
 import type { AddRecurringDto, RecurringTransaction } from "@project/shared-types/recurring";
-import { addSavingAccount, app, authHeader, createUser, type TestUser } from "../helpers.js";
+import { addSavingAccount, app, authHeader, createUser, runSchedulerOn, setToday, type TestUser } from "../helpers.js";
 import * as recurringService from "../../src/api/recurring/services/recurringServices.js";
 
-// The scheduler (createDueTransactions) is called with fixed dates, the way the
+// The scheduler runs on fixed dates (runSchedulerOn / setToday pin "today"), the way the
 // hourly job in src/jobs/recurringJob.ts calls it with today's date.
 
-const add = (user: TestUser, dto: Partial<AddRecurringDto>, today: string) =>
-  recurringService.addRecurring(
-    user.id,
-    {
-      category_id: Number(user.expenseCategoryId),
-      description: "Umobile",
-      amount: 40,
-      frequency: "MONTHLY",
-      day_of_month: 5,
-      month_of_year: null,
-      start_month: "2026-01",
-      end_month: null,
-      saving_account_id: null,
-      ...dto,
-    },
-    today
-  );
+const add = (user: TestUser, dto: Partial<AddRecurringDto>, today: string) => {
+  setToday(today);
+  return recurringService.addRecurring(user.id, {
+    category_id: Number(user.expenseCategoryId),
+    description: "Umobile",
+    amount: 40,
+    frequency: "MONTHLY",
+    day_of_month: 5,
+    month_of_year: null,
+    start_month: "2026-01",
+    end_month: null,
+    saving_account_id: null,
+    ...dto,
+  });
+};
 
 const transactionsOf = async (user: TestUser): Promise<Transaction[]> => {
   const res = await request(app).get("/api/transactions/data").query({ limit: 100 }).set(authHeader(user));
@@ -43,7 +41,7 @@ describe("createDueTransactions (recurring scheduler)", () => {
     const user = await createUser();
     await add(user, {}, "2026-11-01");
 
-    const created = await recurringService.createDueTransactions("2026-11-04");
+    const created = await runSchedulerOn("2026-11-04");
 
     expect(created).toBe(0);
     expect(await transactionsOf(user)).toEqual([]);
@@ -53,7 +51,7 @@ describe("createDueTransactions (recurring scheduler)", () => {
     const user = await createUser();
     const item = await add(user, {}, "2026-11-01");
 
-    const created = await recurringService.createDueTransactions("2026-11-05");
+    const created = await runSchedulerOn("2026-11-05");
 
     expect(created).toBe(1);
     const rows = await transactionsOf(user);
@@ -79,11 +77,11 @@ describe("createDueTransactions (recurring scheduler)", () => {
     const user = await createUser();
     await add(user, {}, "2026-11-01");
 
-    await recurringService.createDueTransactions("2026-11-05");
-    const again = await recurringService.createDueTransactions("2026-11-05");
+    await runSchedulerOn("2026-11-05");
+    const again = await runSchedulerOn("2026-11-05");
     const overlapping = await Promise.all([
-      recurringService.createDueTransactions("2026-11-05"),
-      recurringService.createDueTransactions("2026-11-05"),
+      runSchedulerOn("2026-11-05"),
+      runSchedulerOn("2026-11-05"),
     ]);
 
     expect(again).toBe(0);
@@ -95,7 +93,7 @@ describe("createDueTransactions (recurring scheduler)", () => {
     const user = await createUser();
     const item = await add(user, {}, "2026-08-01");
 
-    const created = await recurringService.createDueTransactions("2026-11-22");
+    const created = await runSchedulerOn("2026-11-22");
 
     expect(created).toBe(4);
     expect(days(await transactionsOf(user))).toEqual(["2026-08-05", "2026-09-05", "2026-10-05", "2026-11-05"]);
@@ -106,7 +104,7 @@ describe("createDueTransactions (recurring scheduler)", () => {
     const user = await createUser();
     await add(user, { day_of_month: 31 }, "2026-01-01");
 
-    await recurringService.createDueTransactions("2026-05-01");
+    await runSchedulerOn("2026-05-01");
 
     expect(days(await transactionsOf(user))).toEqual(["2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30"]);
   });
@@ -115,7 +113,7 @@ describe("createDueTransactions (recurring scheduler)", () => {
     const user = await createUser();
     await add(user, { frequency: "YEARLY", day_of_month: 29, month_of_year: 2, start_month: "2028-01" }, "2028-01-01");
 
-    await recurringService.createDueTransactions("2030-12-31");
+    await runSchedulerOn("2030-12-31");
 
     expect(days(await transactionsOf(user))).toEqual(["2028-02-29", "2029-02-28", "2030-02-28"]);
   });
@@ -124,7 +122,7 @@ describe("createDueTransactions (recurring scheduler)", () => {
     const user = await createUser();
     const item = await add(user, { end_month: "2026-10" }, "2026-08-01");
 
-    await recurringService.createDueTransactions("2026-12-31");
+    await runSchedulerOn("2026-12-31");
 
     expect(days(await transactionsOf(user))).toEqual(["2026-08-05", "2026-09-05", "2026-10-05"]);
     expect(await itemOf(user, item.id)).toMatchObject({ last_run_date: "2026-10-05", next_run_date: null });
@@ -133,9 +131,10 @@ describe("createDueTransactions (recurring scheduler)", () => {
   it("skips not active items", async () => {
     const user = await createUser();
     const item = await add(user, {}, "2026-11-01");
-    await recurringService.updateRecurring(user.id, { id: Number(item.id), active: false }, "2026-11-01");
+    setToday("2026-11-01");
+    await recurringService.updateRecurring(user.id, { id: Number(item.id), active: false });
 
-    const created = await recurringService.createDueTransactions("2026-12-31");
+    const created = await runSchedulerOn("2026-12-31");
 
     expect(created).toBe(0);
     expect(await transactionsOf(user)).toEqual([]);
@@ -150,7 +149,7 @@ describe("createDueTransactions (recurring scheduler)", () => {
       "2026-11-01"
     );
 
-    await recurringService.createDueTransactions("2026-11-05");
+    await runSchedulerOn("2026-11-05");
 
     const rows = await transactionsOf(user);
     expect(rows).toHaveLength(1);
@@ -164,13 +163,13 @@ describe("createDueTransactions (recurring scheduler)", () => {
   it("uses the item's current amount and category after an edit", async () => {
     const user = await createUser();
     const item = await add(user, {}, "2026-11-01");
+    setToday("2026-11-01");
     await recurringService.updateRecurring(
       user.id,
       { id: Number(item.id), amount: 45, category_id: Number(user.incomeCategoryId) },
-      "2026-11-01"
     );
 
-    await recurringService.createDueTransactions("2026-11-05");
+    await runSchedulerOn("2026-11-05");
 
     expect(await transactionsOf(user)).toEqual([
       expect.objectContaining({ amount: "45.00", category_id: user.incomeCategoryId, category_type: "INCOME" }),
@@ -183,7 +182,7 @@ describe("createDueTransactions (recurring scheduler)", () => {
     await add(owner, { description: "Mine" }, "2026-11-01");
     await add(other, { description: "Theirs" }, "2026-11-01");
 
-    await recurringService.createDueTransactions("2026-11-05");
+    await runSchedulerOn("2026-11-05");
 
     expect((await transactionsOf(owner)).map((t) => t.description)).toEqual(["Mine"]);
     expect((await transactionsOf(other)).map((t) => t.description)).toEqual(["Theirs"]);
@@ -192,7 +191,7 @@ describe("createDueTransactions (recurring scheduler)", () => {
   it("editing a transaction it added doesn't change the item", async () => {
     const user = await createUser();
     const item = await add(user, {}, "2026-11-01");
-    await recurringService.createDueTransactions("2026-11-05");
+    await runSchedulerOn("2026-11-05");
     const [added] = await transactionsOf(user);
 
     await request(app)

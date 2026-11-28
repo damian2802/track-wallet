@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import type { RecurringTransaction } from "@project/shared-types/recurring";
-import { addRecurring, app, authHeader, createUser } from "../helpers.js";
+import { addRecurring, app, authHeader, createUser, setToday } from "../helpers.js";
 import * as recurringService from "../../src/api/recurring/services/recurringServices.js";
 
 const getList = (user: { token: string }) => request(app).get("/api/recurring").set(authHeader(user));
@@ -29,6 +29,7 @@ describe("GET /api/recurring", () => {
     const off = await addRecurring(user, { description: "Off", day_of_month: 1, start_month: "2099-01" });
     await request(app).put(`/api/recurring/${off.id}`).set(authHeader(user)).send({ active: false });
     // Created through the service with a fixed "today" after its end date, so it's ended.
+    setToday("2026-11-22");
     await recurringService.addRecurring(
       user.id,
       {
@@ -42,7 +43,6 @@ describe("GET /api/recurring", () => {
         end_month: "2026-11",
         saving_account_id: null,
       },
-      "2026-11-22"
     );
 
     const res = await getList(user);

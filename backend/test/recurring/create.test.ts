@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import type { AddRecurringDto, RecurringTransaction } from "@project/shared-types/recurring";
-import { addRecurring, addSavingAccount, app, authHeader, createUser, type TestUser } from "../helpers.js";
+import { addRecurring, addSavingAccount, app, authHeader, createUser, setToday, type TestUser } from "../helpers.js";
 import * as recurringService from "../../src/api/recurring/services/recurringServices.js";
 
 const postRecurring = (user: { token: string }, body: object) =>
@@ -129,7 +129,8 @@ describe("POST /api/recurring", () => {
     ])("starts from %s", async (_case, override, expected) => {
       const user = await createUser();
 
-      const saved: RecurringTransaction = await recurringService.addRecurring(user.id, dto(user, override), "2026-11-22");
+      setToday("2026-11-22");
+      const saved: RecurringTransaction = await recurringService.addRecurring(user.id, dto(user, override));
 
       expect(saved.next_run_date).toBe(expected);
     });
@@ -137,7 +138,8 @@ describe("POST /api/recurring", () => {
     it("is ended straight away when the end month has no date left", async () => {
       const user = await createUser();
 
-      const saved = await recurringService.addRecurring(user.id, dto(user, { end_month: "2026-11" }), "2026-11-22");
+      setToday("2026-11-22");
+      const saved = await recurringService.addRecurring(user.id, dto(user, { end_month: "2026-11" }));
 
       expect(saved.next_run_date).toBeNull();
     });
