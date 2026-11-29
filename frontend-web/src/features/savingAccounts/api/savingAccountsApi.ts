@@ -43,10 +43,10 @@ export const getValuations = async (id: string, cursor: ValuationCursor | null):
 
 export const addValuation = async (
   id: string,
-  valuation_date: string,
+  valuationDate: string,
   value: number
 ): Promise<AddAccountValuationResponse> => {
-  const res = await api.post(`${accountsUrl}/${id}/valuations`, { valuation_date, value });
+  const res = await api.post(`${accountsUrl}/${id}/valuations`, { valuation_date: valuationDate, value });
   return res.data;
 };
 

@@ -235,7 +235,7 @@ export const scheduleSummary = (
 
 const summaryText = (
   v: RecurringFormValues,
-  { dates, count, last_date }: PreviewRecurringResponse,
+  { dates, count, last_date: lastDate }: PreviewRecurringResponse,
   editing: RecurringTransaction | null
 ): string => {
   const prefix = editing ? "From now on: " : "";
@@ -244,9 +244,9 @@ const summaryText = (
   if (count === null) {
     return dates.length === 0 ? `${prefix}no date left.` : `${prefix}first on ${formatDay(dates[0])}, then ${every}.`;
   }
-  if (count === 0 || last_date === null) return `${prefix}no transaction will be added: there's no date left before it ends.`;
+  if (count === 0 || lastDate === null) return `${prefix}no transaction will be added: there's no date left before it ends.`;
 
   const label = `${count} transaction${count === 1 ? "" : "s"}`;
   if (count <= dates.length) return `${prefix}${label}: ${joinDates(dates)}, then it ends.`;
-  return `${prefix}${label}, from ${formatDay(dates[0])} to ${formatDay(last_date)}, then it ends.`;
+  return `${prefix}${label}, from ${formatDay(dates[0])} to ${formatDay(lastDate)}, then it ends.`;
 };
