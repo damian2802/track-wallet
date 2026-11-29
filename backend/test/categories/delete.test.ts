@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse } from "@project/shared-types/transactions";
+import type { GetTransactionsResponse } from "@project/shared-types/transactions";
 import type { Category } from "@project/shared-types/categories";
 import type { RecurringTransaction } from "@project/shared-types/recurring";
 import { addCategory, addRecurring, addTransaction, app, authHeader, createUser, type TestUser } from "../helpers.js";
@@ -12,7 +12,7 @@ const listCategories = async (user: TestUser) =>
   (await request(app).get("/api/categories").set(authHeader(user))).body as Category[];
 
 const listTransactions = async (user: TestUser) =>
-  ((await request(app).get("/api/transactions/data").set(authHeader(user))).body as GetUserTransactionsResponse).rows;
+  ((await request(app).get("/api/transactions/data").set(authHeader(user))).body as GetTransactionsResponse).rows;
 
 describe("DELETE /api/categories/:id", () => {
   it("returns 401 without a session", async () => {

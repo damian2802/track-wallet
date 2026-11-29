@@ -45,8 +45,8 @@ export function useCategoryEditor(placeCategory: (saved: Category) => void) {
       return;
     }
 
-    const category_name = form.category_name.trim();
-    const category_type = form.category_type as CategoryType;
+    const categoryName = form.category_name.trim();
+    const categoryType = form.category_type as CategoryType;
 
     setIsSaving(true);
     setError("");
@@ -54,10 +54,10 @@ export function useCategoryEditor(placeCategory: (saved: Category) => void) {
       const saved = editing
         ? await updateCategory({
             id: Number(editing.id),
-            category_name,
-            category_type: isTypeLocked ? undefined : category_type,
+            category_name: categoryName,
+            category_type: isTypeLocked ? undefined : categoryType,
           })
-        : await addCategory({ category_name, category_type });
+        : await addCategory({ category_name: categoryName, category_type: categoryType });
       placeCategory(saved);
       setIsOpen(false);
     } catch (err) {

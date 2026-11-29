@@ -39,49 +39,49 @@ const VEHICLE_SELECT = `
     ) AS last_fill
   FROM vehicles v`;
 
-export const getVehicles = async (user_id: string): Promise<Vehicle[]> => {
+export const getVehicles = async (userId: string): Promise<Vehicle[]> => {
   const result = await getPool().query(`
     ${VEHICLE_SELECT}
     WHERE v.user_id = $1
     ORDER BY v.archived, LOWER(v.name), v.id`,
-  [user_id]);
+  [userId]);
 
   return result.rows;
 };
 
-export const getVehicleById = async (user_id: string, id: number): Promise<Vehicle | undefined> => {
+export const getVehicleById = async (userId: string, id: number): Promise<Vehicle | undefined> => {
   const result = await getPool().query(`
     ${VEHICLE_SELECT}
     WHERE v.user_id = $1
       AND v.id = $2`,
-  [user_id, id]);
+  [userId, id]);
 
   return result.rows[0];
 };
 
 // Case-insensitive, ignoring the car being renamed (exclude_id).
-export const vehicleNameExists = async (user_id: string, name: string, exclude_id?: number) => {
+export const vehicleNameExists = async (userId: string, name: string, excludeId?: number) => {
   const result = await getPool().query(`
     SELECT 1 FROM vehicles
     WHERE user_id = $1
       AND LOWER(name) = LOWER($2)
       AND ($3::bigint IS NULL OR id <> $3)`,
-  [user_id, name, exclude_id ?? null]);
+  [userId, name, excludeId ?? null]);
 
   return result.rows.length > 0;
 };
 
-export const addVehicle = async (user_id: string, dto: AddVehicleDto): Promise<{ id: string }> => {
+export const addVehicle = async (userId: string, dto: AddVehicleDto): Promise<{ id: string }> => {
   const result = await getPool().query(`
     INSERT INTO vehicles (user_id, name, plate, fuel_type, tank_capacity_l)
     VALUES ($1, $2, $3, $4, $5)
     RETURNING id`,
-  [user_id, dto.name, dto.plate, dto.fuel_type, dto.tank_capacity_l]);
+  [userId, dto.name, dto.plate, dto.fuel_type, dto.tank_capacity_l]);
 
   return result.rows[0];
 };
 
-export const updateVehicle = async (user_id: string, dto: UpdateVehicleDto): Promise<{ id: string } | undefined> => {
+export const updateVehicle = async (userId: string, dto: UpdateVehicleDto): Promise<{ id: string } | undefined> => {
   const fields: string[] = [];
   const params: (string | number | boolean | null)[] = [];
 
@@ -96,7 +96,7 @@ export const updateVehicle = async (user_id: string, dto: UpdateVehicleDto): Pro
   if (dto.tank_capacity_l !== undefined) set("tank_capacity_l", dto.tank_capacity_l);
   if (dto.archived !== undefined) set("archived", dto.archived);
 
-  params.push(dto.id, user_id);
+  params.push(dto.id, userId);
 
   const result = await getPool().query(`
     UPDATE vehicles
@@ -108,14 +108,14 @@ export const updateVehicle = async (user_id: string, dto: UpdateVehicleDto): Pro
 };
 
 // Only deletes a car without fuel fills (fuel_logs.vehicle_id has no ON DELETE).
-export const deleteVehicle = async (user_id: string, id: number): Promise<{ vehicle_id: string } | undefined> => {
+export const deleteVehicle = async (userId: string, id: number): Promise<{ vehicle_id: string } | undefined> => {
   const result = await getPool().query(`
     DELETE FROM vehicles v
     WHERE v.user_id = $1
       AND v.id = $2
       AND NOT EXISTS (SELECT 1 FROM fuel_logs f WHERE f.vehicle_id = v.id)
     RETURNING v.id AS vehicle_id`,
-  [user_id, id]);
+  [userId, id]);
 
   return result.rows[0];
 };
@@ -123,10 +123,10 @@ export const deleteVehicle = async (user_id: string, id: number): Promise<{ vehi
 // The car's fill just before (transaction_date, before_id). Without
 // before_id (a new fill), that's the newest fill dated on or before the date.
 export const getPreviousFill = async (
-  user_id: string,
-  vehicle_id: number,
-  transaction_date: string,
-  before_id: number | null
+  userId: string,
+  vehicleId: number,
+  transactionDate: string,
+  beforeId: number | null
 ): Promise<{ transaction_id: string; trip_km: string | null } | undefined> => {
   const result = await getPool().query(`
     SELECT f.transaction_id, f.trip_km
@@ -137,7 +137,7 @@ export const getPreviousFill = async (
       AND (t.transaction_date, t.id) < ($3::timestamptz, $4::bigint)
     ORDER BY t.transaction_date DESC, t.id DESC
     LIMIT 1`,
-  [user_id, vehicle_id, transaction_date, before_id ?? "9223372036854775807"]);
+  [userId, vehicleId, transactionDate, beforeId ?? "9223372036854775807"]);
 
   return result.rows[0];
 };
@@ -155,7 +155,7 @@ export interface FillRow {
 // Every fill of one car (or of all the user's cars when vehicle_id is null),
 // oldest first. The stats need the whole history to find full-to-full segments;
 // a car gets a few fills a month, so this stays small.
-export const getFills = async (user_id: string, vehicle_id: number | null): Promise<FillRow[]> => {
+export const getFills = async (userId: string, vehicleId: number | null): Promise<FillRow[]> => {
   const result = await getPool().query(`
     SELECT
       f.transaction_id,
@@ -170,7 +170,7 @@ export const getFills = async (user_id: string, vehicle_id: number | null): Prom
     WHERE t.user_id = $1
       AND ($2::bigint IS NULL OR f.vehicle_id = $2)
     ORDER BY t.transaction_date, t.id`,
-  [user_id, vehicle_id]);
+  [userId, vehicleId]);
 
   return result.rows;
 };
@@ -185,8 +185,8 @@ export interface FuelLogRow {
   trip_km: string | null;
 }
 
-export const getFuelLogs = async (user_id: string, vehicle_id: number, dto: GetFuelLogsDto) => {
-  const params: (string | number)[] = [user_id, vehicle_id];
+export const getFuelLogs = async (userId: string, vehicleId: number, dto: GetFuelLogsDto) => {
+  const params: (string | number)[] = [userId, vehicleId];
   let cursor = "";
 
   if (dto.last_transaction_date !== undefined && dto.last_id !== undefined) {
@@ -235,7 +235,7 @@ export interface MaintenanceRow {
 
 // Every maintenance of one car (or all the user's cars when vehicle_id is
 // null), oldest first, for the stats. A few a year, so this stays small.
-export const getMaintenanceRows = async (user_id: string, vehicle_id: number | null): Promise<MaintenanceRow[]> => {
+export const getMaintenanceRows = async (userId: string, vehicleId: number | null): Promise<MaintenanceRow[]> => {
   const result = await getPool().query(`
     SELECT
       m.transaction_id,
@@ -249,13 +249,13 @@ export const getMaintenanceRows = async (user_id: string, vehicle_id: number | n
     WHERE t.user_id = $1
       AND ($2::bigint IS NULL OR m.vehicle_id = $2)
     ORDER BY t.transaction_date, t.id`,
-  [user_id, vehicle_id]);
+  [userId, vehicleId]);
 
   return result.rows;
 };
 
-export const getMaintenanceLogs = async (user_id: string, vehicle_id: number, dto: GetFuelLogsDto) => {
-  const params: (string | number)[] = [user_id, vehicle_id];
+export const getMaintenanceLogs = async (userId: string, vehicleId: number, dto: GetFuelLogsDto) => {
+  const params: (string | number)[] = [userId, vehicleId];
   let cursor = "";
 
   if (dto.last_transaction_date !== undefined && dto.last_id !== undefined) {

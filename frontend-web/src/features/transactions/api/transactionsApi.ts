@@ -1,11 +1,11 @@
 import type {
-  AddUserTransactionsDto,
-  DeleteUserTransactionsResponse,
-  GetUserTransactionsResponse,
+  AddTransactionDto,
+  DeleteTransactionResponse,
+  GetTransactionsResponse,
   Transaction,
   TransactionCursor,
   TransactionFilters,
-  UpdateUserTransactionsDto,
+  UpdateTransactionDto,
 } from "@project/shared-types/transactions";
 import type { Category } from "@project/shared-types/categories";
 import type { Vehicle } from "@project/shared-types/vehicles";
@@ -18,7 +18,7 @@ const transactionUrl = '/api/transactions';
 export const getTransactions = async (
   cursor?: TransactionCursor | null,
   filters: TransactionFilters = {}
-): Promise<GetUserTransactionsResponse> => {
+): Promise<GetTransactionsResponse> => {
   const params = {
     ...filters,
     // Sent as "3,7": the backend reads a comma-separated list.
@@ -48,19 +48,19 @@ export const getVehicles = async (): Promise<Vehicle[]> => {
   return res.data;
 };
 
-export const addUserTransactions = async (
-  dto: AddUserTransactionsDto
+export const addTransaction = async (
+  dto: AddTransactionDto
 ): Promise<Transaction> => {
   const res = await api.post(`${transactionUrl}/data`, dto);
   return res.data;
 };
 
-export const updateUserTransactions = async (dto: UpdateUserTransactionsDto): Promise<Transaction> => {
+export const updateTransaction = async (dto: UpdateTransactionDto): Promise<Transaction> => {
   const res = await api.put(`${transactionUrl}/data/${dto.id}`, dto);
   return res.data;
 };
 
-export const deleteUserTransactions = async (id: string): Promise<DeleteUserTransactionsResponse> => {
+export const deleteTransaction = async (id: string): Promise<DeleteTransactionResponse> => {
   const res = await api.delete(`${transactionUrl}/data/${id}`);
   return res.data;
 };

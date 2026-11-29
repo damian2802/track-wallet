@@ -1,5 +1,5 @@
 // Types for the vehicles & fuel module (backend/src/api/vehicles).
-import type { GetUserTransactionsDto, TransactionCursor } from "../transactions/index.ts";
+import type { GetTransactionsDto, TransactionCursor } from "../transactions/index.ts";
 
 export const FUEL_TYPES = ["PETROL", "DIESEL"] as const;
 export type FuelType = typeof FUEL_TYPES[number];
@@ -79,7 +79,7 @@ export interface FuelInfo {
 }
 
 // GET /api/vehicles/:id/fuel-logs (same cursor as GET /api/transactions/data).
-export type GetFuelLogsDto = GetUserTransactionsDto;
+export type GetFuelLogsDto = GetTransactionsDto;
 
 // A fill in GET /api/vehicles/:id/fuel-logs. km_per_l and rm_per_km are set
 // only on a fill that ends a full-to-full segment (null otherwise).

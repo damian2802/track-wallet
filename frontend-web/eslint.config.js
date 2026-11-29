@@ -20,6 +20,18 @@ export default defineConfig([
       globals: globals.browser,
     },
     rules: {
+      // Names (see the frontend-web-structure skill): camelCase variables, parameters and
+      // functions; PascalCase components and types; UPPER_CASE for fixed values. Object keys
+      // are free, because API fields are snake_case: write them as `{ valuation_date: valuationDate }`.
+      "@typescript-eslint/naming-convention": [
+        "error",
+        { selector: "default", format: ["camelCase"], leadingUnderscore: "allow" },
+        { selector: "variable", modifiers: ["const"], format: ["camelCase", "UPPER_CASE", "PascalCase"], leadingUnderscore: "allow" },
+        { selector: "function", format: ["camelCase", "PascalCase"] },
+        { selector: "typeLike", format: ["PascalCase"] },
+        { selector: ["objectLiteralProperty", "typeProperty", "classProperty", "objectLiteralMethod"], format: null },
+        { selector: "import", format: null },
+      ],
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },

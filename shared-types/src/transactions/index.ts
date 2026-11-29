@@ -23,13 +23,13 @@ export interface TransactionFilters {
   vehicle_id?: number;
 }
 
-export interface GetUserTransactionsDto extends TransactionFilters {
+export interface GetTransactionsDto extends TransactionFilters {
   last_id?: number;
   last_transaction_date?: string;
   limit: number;
 }
 
-export interface AddUserTransactionsDto {
+export interface AddTransactionDto {
   category_id: number;
   description: string;
   amount: number;
@@ -42,7 +42,7 @@ export interface AddUserTransactionsDto {
   saving?: SavingPayload;
 }
 
-export interface UpdateUserTransactionsDto {
+export interface UpdateTransactionDto {
    id: number;
    category_id?: number;
    description?: string;
@@ -95,12 +95,12 @@ export interface TransactionCursor {
 }
 
 // Paginated response shape for GET /api/transactions/data.
-export interface GetUserTransactionsResponse {
+export interface GetTransactionsResponse {
   rows: Transaction[];
   nextCursor: TransactionCursor | null;
 }
 
 // Response for DELETE /api/transactions/data/:id.
-export interface DeleteUserTransactionsResponse {
+export interface DeleteTransactionResponse {
   transaction_id: string;
 }

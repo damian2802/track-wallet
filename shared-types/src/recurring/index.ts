@@ -93,17 +93,31 @@ export interface GetUpcomingRecurringResponse {
   month_saving: number;
 }
 
-export {
-  MONTH_NAMES,
-  addDays,
-  dueDateInMonth,
-  listDueDates,
-  maxDaysInMonth,
-  monthEnd,
-  monthStart,
-  nextDueDate,
-  toScheduleRule,
-  todayInMalaysia,
-  type ScheduleMonths,
-  type ScheduleRule,
-} from "./schedule.ts";
+// Most payments "ends after N payments" allows: 50 years of monthly ones.
+export const RECURRING_MAX_PAYMENTS = 600;
+
+// GET /api/recurring/preview: the dates an item set up like this would be added
+// on, from today (Malaysia time). For an edit, send `id`: from today, but never a
+// date that item already added. Send end_month (ends in that month), payments
+// (ends after that many), or neither (never ends), not both.
+export interface PreviewRecurringDto {
+  id?: number;
+  frequency: RecurringFrequency;
+  day_of_month: number;
+  /** 1-12, YEARLY only. */
+  month_of_year: number | null;
+  start_month: string;
+  end_month: string | null;
+  payments?: number;
+}
+
+export interface PreviewRecurringResponse {
+  /** The first due dates (YYYY-MM-DD), at most 4. */
+  dates: string[];
+  /** How many dates in total; null when it never ends. */
+  count: number | null;
+  /** The last due date; null when there's none or it never ends. */
+  last_date: string | null;
+  /** The end month to save. With `payments`: the month of the last date (null if there's none). */
+  end_month: string | null;
+}

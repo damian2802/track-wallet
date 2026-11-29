@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse } from "@project/shared-types/transactions";
-import { addRecurring, app, authHeader, createUser } from "../helpers.js";
+import type { GetTransactionsResponse } from "@project/shared-types/transactions";
+import { addRecurring, app, authHeader, createUser, runSchedulerOn, setToday } from "../helpers.js";
 import * as recurringService from "../../src/api/recurring/services/recurringServices.js";
 
 const deleteRecurring = (user: { token: string }, id: string | number) =>
@@ -28,6 +28,7 @@ describe("DELETE /api/recurring/:id", () => {
 
   it("keeps the transactions it already added, no longer linked to it", async () => {
     const user = await createUser();
+    setToday("2026-11-01");
     const saved = await recurringService.addRecurring(
       user.id,
       {
@@ -41,14 +42,13 @@ describe("DELETE /api/recurring/:id", () => {
         end_month: null,
         saving_account_id: null,
       },
-      "2026-11-01"
     );
-    await recurringService.createDueTransactions("2026-11-05");
+    await runSchedulerOn("2026-11-05");
 
     await deleteRecurring(user, saved.id);
 
     const list = await request(app).get("/api/transactions/data").set(authHeader(user));
-    const rows = (list.body as GetUserTransactionsResponse).rows;
+    const rows = (list.body as GetTransactionsResponse).rows;
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ description: "Umobile", amount: "40.00", recurring_id: null });
   });

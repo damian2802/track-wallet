@@ -6,46 +6,45 @@ import {
   GetCategoryBreakdownResponse,
   GetDashboardDataResponse,
 } from "@project/shared-types/dashboard";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
+import { round } from "../../../utils/math.js";
 
 // income - expense - saving for one month, or all time without a month.
-const getTotals = async (user_id: string, month?: string) => {
+const getTotals = async (userId: string, month?: string) => {
   const [incomeStr, expenseStr, savingStr] = await Promise.all([
-    repo.getTotalAmount(user_id, 'INCOME', month),
-    repo.getTotalAmount(user_id, 'EXPENSE', month),
-    repo.getTotalAmount(user_id, 'SAVING', month),
+    repo.getTotalAmount(userId, 'INCOME', month),
+    repo.getTotalAmount(userId, 'EXPENSE', month),
+    repo.getTotalAmount(userId, 'SAVING', month),
   ]);
 
-  const total_income = parseFloat(incomeStr);
-  const total_expense = parseFloat(expenseStr);
-  const total_saving = parseFloat(savingStr);
+  const totalIncome = parseFloat(incomeStr);
+  const totalExpense = parseFloat(expenseStr);
+  const totalSaving = parseFloat(savingStr);
 
   // Saved money isn't spent, but it's no longer cash on hand either.
-  const total_balance = round2(total_income - total_expense - total_saving);
+  const totalBalance = round(totalIncome - totalExpense - totalSaving, 2);
 
-  return { total_income, total_expense, total_saving, total_balance };
+  return { total_income: totalIncome, total_expense: totalExpense, total_saving: totalSaving, total_balance: totalBalance };
 };
 
-export const getDashboardData = async (user_id: string, month?: string): Promise<GetDashboardDataResponse> => {
+export const getDashboardData = async (userId: string, month?: string): Promise<GetDashboardDataResponse> => {
   const [totals, allTime, accountValue] = await Promise.all([
-    getTotals(user_id, month),
-    month ? getTotals(user_id) : null,
-    savingAccountService.getTotalAccountValue(user_id),
+    getTotals(userId, month),
+    month ? getTotals(userId) : null,
+    savingAccountService.getTotalAccountValue(userId),
   ]);
 
   // Net worth is always all time: cash on hand plus what the accounts are worth.
   const balance = (allTime ?? totals).total_balance;
 
-  return { ...totals, net_worth: round2(balance + accountValue) };
+  return { ...totals, net_worth: round(balance + accountValue, 2) };
 };
 
 export const getCategoryBreakdown = async (
-  user_id: string,
+  userId: string,
   dto: GetCategoryBreakdownDto
 ): Promise<GetCategoryBreakdownResponse> => {
-  const rows = await repo.getCategoryBreakdown(user_id, dto.type, dto.month);
-  const total = round2(rows.reduce((sum, r) => sum + Number(r.total), 0));
+  const rows = await repo.getCategoryBreakdown(userId, dto.type, dto.month);
+  const total = round(rows.reduce((sum, r) => sum + Number(r.total), 0), 2);
 
   return {
     type: dto.type,

@@ -1,10 +1,10 @@
 // backend\src\api\transactions\repositories\transactionRepos.ts
 import { getPool } from "../../../db/connection.js";
 import {
-  AddUserTransactionsDto,
-  GetUserTransactionsDto,
+  AddTransactionDto,
+  GetTransactionsDto,
   TransactionFilters,
-  UpdateUserTransactionsDto,
+  UpdateTransactionDto,
 } from "@project/shared-types/transactions";
 
 type Param = string | number | boolean | null;
@@ -113,8 +113,8 @@ const filterConditions = (filters: TransactionFilters, params: Param[]): string 
   return conditions.map((condition) => `AND ${condition}`).join("\n      ");
 };
 
-export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto) => {
-  const params: Param[] = [user_id];
+export const getTransactions = async (userId: string, dto: GetTransactionsDto) => {
+  const params: Param[] = [userId];
   const filter = filterConditions(dto, params);
   let cursor = "";
 
@@ -144,12 +144,12 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
   return { rows, nextCursor };
 };
 
-export const getUserTransactionById = async (user_id: string, id: number) => {
+export const getTransactionById = async (userId: string, id: number) => {
   const result = await getPool().query(`
     ${TRANSACTION_SELECT}
     WHERE t.user_id = $1
       AND t.id = $2`,
-  [user_id, id]);
+  [userId, id]);
 
   return result.rows[0];
 };
@@ -157,7 +157,7 @@ export const getUserTransactionById = async (user_id: string, id: number) => {
 // CTE steps that save `fuel` for the transaction returned by the `saved` step,
 // and write the previous fill's km. They run in the same statement as the
 // transaction insert/update, so it all succeeds or fails together.
-const fuelSteps = (user_id: string, fuel: FuelWrite, params: Param[], upsert: boolean): string[] => {
+const fuelSteps = (userId: string, fuel: FuelWrite, params: Param[], upsert: boolean): string[] => {
   const p = (value: Param) => {
     params.push(value);
     return `$${params.length}`;
@@ -184,7 +184,7 @@ const fuelSteps = (user_id: string, fuel: FuelWrite, params: Param[], upsert: bo
         WHERE transaction_id = ${p(fuel.previous.transaction_id)}::bigint
           AND trip_km IS NULL
           AND EXISTS (SELECT 1 FROM saved)
-          AND transaction_id IN (SELECT id FROM transactions WHERE user_id = ${p(user_id)})
+          AND transaction_id IN (SELECT id FROM transactions WHERE user_id = ${p(userId)})
       RETURNING transaction_id
     )`);
   }
@@ -209,9 +209,9 @@ const maintenanceStep = (maintenance: MaintenanceWrite, params: Param[], upsert:
     )`;
 };
 
-export const addUserTransactions = async (
-  user_id: string,
-  dto: AddUserTransactionsDto,
+export const addTransaction = async (
+  userId: string,
+  dto: AddTransactionDto,
   fuel: FuelWrite | null,
   saving: SavingWrite,
   maintenance: MaintenanceWrite | null
@@ -221,7 +221,7 @@ export const addUserTransactions = async (
     dto.description,
     dto.amount,
     dto.transaction_date,
-    user_id,
+    userId,
     saving.account_id,
     saving.is_withdrawal,
   ];
@@ -233,7 +233,7 @@ export const addUserTransactions = async (
       VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING id
     )`];
-  if (fuel) steps.push(...fuelSteps(user_id, fuel, params, false));
+  if (fuel) steps.push(...fuelSteps(userId, fuel, params, false));
   if (maintenance) steps.push(maintenanceStep(maintenance, params, false));
 
   const result = await getPool().query(`
@@ -243,9 +243,9 @@ export const addUserTransactions = async (
   return result.rows[0];
 };
 
-export const updateUserTransactions = async (
-  user_id: string,
-  dto: UpdateUserTransactionsDto,
+export const updateTransaction = async (
+  userId: string,
+  dto: UpdateTransactionDto,
   fuelChange: FuelChange,
   /** null keeps the saved link and direction. */
   saving: SavingWrite | null,
@@ -282,7 +282,7 @@ export const updateUserTransactions = async (
   }
 
   fields.push(`updated_at = NOW()`);
-  params.push(dto.id, user_id);
+  params.push(dto.id, userId);
 
   const steps = [`
     saved AS (
@@ -293,7 +293,7 @@ export const updateUserTransactions = async (
     )`];
 
   if (fuelChange.type === "upsert") {
-    steps.push(...fuelSteps(user_id, fuelChange.fuel, params, true));
+    steps.push(...fuelSteps(userId, fuelChange.fuel, params, true));
   } else if (fuelChange.type === "delete") {
     steps.push(`
     fuel AS (
@@ -319,13 +319,13 @@ export const updateUserTransactions = async (
   return result.rows[0];
 };
 
-export const deleteUserTransactions = async (user_id: string, id: number) => {
+export const deleteTransaction = async (userId: string, id: number) => {
   const result = await getPool().query(`
     DELETE FROM transactions
     WHERE user_id = $1
     AND id = $2
     RETURNING id AS transaction_id`,
-  [user_id, id]);
+  [userId, id]);
 
   return result.rows[0];
 };

@@ -3,9 +3,9 @@ import { CategoryType } from "@project/shared-types/categories";
 
 // Sum of the user's transactions of one category type, optionally for one
 // month. A withdrawal from a saving account counts as minus its amount.
-export const getTotalAmount = async (user_id: string, type: CategoryType, month?: string) => {
+export const getTotalAmount = async (userId: string, type: CategoryType, month?: string) => {
   const conditions = ['t.user_id = $1', 'c.category_type = $2'];
-  const params: string[] = [user_id, type];
+  const params: string[] = [userId, type];
 
   if (month) {
     params.push(month);
@@ -37,11 +37,11 @@ export interface CategoryBreakdownRow {
 // `slot` is the category's position among the user's categories of this type
 // (oldest first), used for a colour that doesn't change between months.
 export const getCategoryBreakdown = async (
-  user_id: string,
+  userId: string,
   type: CategoryType,
   month?: string
 ): Promise<CategoryBreakdownRow[]> => {
-  const params: string[] = [user_id, type];
+  const params: string[] = [userId, type];
   let monthFilter = "";
   if (month) {
     params.push(month);

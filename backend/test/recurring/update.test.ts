@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import type { RecurringTransaction } from "@project/shared-types/recurring";
-import { addRecurring, addSavingAccount, app, authHeader, createUser, type TestUser } from "../helpers.js";
+import { addRecurring, addSavingAccount, app, authHeader, createUser, runSchedulerOn, setToday, type TestUser } from "../helpers.js";
 import * as recurringService from "../../src/api/recurring/services/recurringServices.js";
 
 const putRecurring = (user: { token: string }, id: string | number, body: object) =>
@@ -106,6 +106,7 @@ describe("PUT /api/recurring/:id", () => {
     // These use the service with a fixed "today" and the scheduler, since the API uses the real date.
     const setUp = async () => {
       const user = await createUser();
+      setToday("2026-11-01");
       const saved = await recurringService.addRecurring(
         user.id,
         {
@@ -119,43 +120,44 @@ describe("PUT /api/recurring/:id", () => {
           end_month: null,
           saving_account_id: null,
         },
-        "2026-11-01"
       );
       return { user, saved };
     };
 
     it("switching back on continues from the next date and doesn't add the months it was off", async () => {
       const { user, saved } = await setUp();
-      await recurringService.updateRecurring(user.id, { id: Number(saved.id), active: false }, "2026-11-01");
+      setToday("2026-11-01");
+      await recurringService.updateRecurring(user.id, { id: Number(saved.id), active: false });
 
-      const on = await recurringService.updateRecurring(user.id, { id: Number(saved.id), active: true }, "2027-02-10");
+      setToday("2027-02-10");
+      const on = await recurringService.updateRecurring(user.id, { id: Number(saved.id), active: true });
 
       expect(on.next_run_date).toBe("2027-03-05");
-      expect(await recurringService.createDueTransactions("2027-02-10")).toBe(0);
+      expect(await runSchedulerOn("2027-02-10")).toBe(0);
     });
 
     it("never moves back onto a date that was already added", async () => {
       const { user, saved } = await setUp();
-      await recurringService.createDueTransactions("2026-11-05");
+      await runSchedulerOn("2026-11-05");
 
       // Changing the end date on the same day reschedules from today, which was already added.
+      setToday("2026-11-05");
       const res = await recurringService.updateRecurring(
         user.id,
         { id: Number(saved.id), end_month: "2027-12" },
-        "2026-11-05"
       );
 
       expect(res).toMatchObject({ last_run_date: "2026-11-05", next_run_date: "2026-12-05" });
-      expect(await recurringService.createDueTransactions("2026-11-05")).toBe(0);
+      expect(await runSchedulerOn("2026-11-05")).toBe(0);
     });
 
     it("moves to the new day when the day changes", async () => {
       const { user, saved } = await setUp();
 
+      setToday("2026-11-10");
       const res = await recurringService.updateRecurring(
         user.id,
         { id: Number(saved.id), day_of_month: 20 },
-        "2026-11-10"
       );
 
       expect(res).toMatchObject({ day_of_month: 20, next_run_date: "2026-11-20" });
@@ -164,10 +166,10 @@ describe("PUT /api/recurring/:id", () => {
     it("ends the item when the new end month is before its next date", async () => {
       const { user, saved } = await setUp();
 
+      setToday("2026-11-01");
       const res = await recurringService.updateRecurring(
         user.id,
         { id: Number(saved.id), end_month: "2026-10" },
-        "2026-11-01"
       );
 
       expect(res.next_run_date).toBeNull();

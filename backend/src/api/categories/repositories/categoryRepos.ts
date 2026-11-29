@@ -10,7 +10,7 @@ import {
 
 // Inserts the default categories for a new user (default_value = TRUE).
 export const insertCategories = async (
-  user_id: string,
+  userId: string,
   categories: { name: string; type: CategoryType; key: CategoryKey | null }[]
 ) => {
   const values: string[] = [];
@@ -18,7 +18,7 @@ export const insertCategories = async (
 
   categories.forEach((c, i) => {
     values.push(`($${i * 4 + 1}, $${i * 4 + 2}, $${i * 4 + 3}, $${i * 4 + 4}, TRUE)`);
-    params.push(c.name, c.type, c.key, user_id);
+    params.push(c.name, c.type, c.key, userId);
   });
 
   const result = await getPool().query(
@@ -32,7 +32,7 @@ export const insertCategories = async (
 };
 
 // Small by nature (a user's own categories), so not paginated.
-export const getCategories = async (user_id: string): Promise<Category[]> => {
+export const getCategories = async (userId: string): Promise<Category[]> => {
   const result = await getPool().query(`
     SELECT
       c.id,
@@ -48,12 +48,12 @@ export const getCategories = async (user_id: string): Promise<Category[]> => {
     WHERE c.user_id = $1
     GROUP BY c.id
     ORDER BY c.category_name, c.id`,
-  [user_id]);
+  [userId]);
 
   return result.rows;
 };
 
-export const getCategoryById = async (user_id: string, id: number): Promise<Category | undefined> => {
+export const getCategoryById = async (userId: string, id: number): Promise<Category | undefined> => {
   const result = await getPool().query(`
     SELECT
       c.id,
@@ -69,54 +69,54 @@ export const getCategoryById = async (user_id: string, id: number): Promise<Cate
     WHERE c.user_id = $1
       AND c.id = $2
     GROUP BY c.id`,
-  [user_id, id]);
+  [userId, id]);
 
   return result.rows[0];
 };
 
-export const userCategoryExists = async (user_id: string, category_id: number) => {
+export const userCategoryExists = async (userId: string, categoryId: number) => {
   const result = await getPool().query(`
     SELECT 1 FROM categories WHERE id = $1 AND user_id = $2`,
-  [category_id, user_id]);
+  [categoryId, userId]);
 
   return result.rows.length > 0;
 };
 
 // undefined when the category doesn't exist for this user.
 export const getCategoryKey = async (
-  user_id: string,
-  category_id: number
+  userId: string,
+  categoryId: number
 ): Promise<{ category_key: CategoryKey | null; category_type: CategoryType } | undefined> => {
   const result = await getPool().query(`
     SELECT category_key, category_type FROM categories WHERE id = $1 AND user_id = $2`,
-  [category_id, user_id]);
+  [categoryId, userId]);
 
   return result.rows[0];
 };
 
 // Case-insensitive, ignoring the category being renamed (exclude_id).
-export const categoryNameExists = async (user_id: string, name: string, exclude_id?: number) => {
+export const categoryNameExists = async (userId: string, name: string, excludeId?: number) => {
   const result = await getPool().query(`
     SELECT 1 FROM categories
     WHERE user_id = $1
       AND LOWER(category_name) = LOWER($2)
       AND ($3::bigint IS NULL OR id <> $3)`,
-  [user_id, name, exclude_id ?? null]);
+  [userId, name, excludeId ?? null]);
 
   return result.rows.length > 0;
 };
 
-export const addCategory = async (user_id: string, dto: AddCategoryDto): Promise<{ id: string }> => {
+export const addCategory = async (userId: string, dto: AddCategoryDto): Promise<{ id: string }> => {
   const result = await getPool().query(`
     INSERT INTO categories (category_name, category_type, user_id, default_value)
     VALUES ($1, $2, $3, FALSE)
     RETURNING id`,
-  [dto.category_name, dto.category_type, user_id]);
+  [dto.category_name, dto.category_type, userId]);
 
   return result.rows[0];
 };
 
-export const updateCategory = async (user_id: string, dto: UpdateCategoryDto): Promise<{ id: string } | undefined> => {
+export const updateCategory = async (userId: string, dto: UpdateCategoryDto): Promise<{ id: string } | undefined> => {
   const fields: string[] = [];
   const params: (string | number)[] = [];
 
@@ -130,7 +130,7 @@ export const updateCategory = async (user_id: string, dto: UpdateCategoryDto): P
     fields.push(`category_type = $${params.length}`);
   }
 
-  params.push(dto.id, user_id);
+  params.push(dto.id, userId);
 
   const result = await getPool().query(`
     UPDATE categories
@@ -153,13 +153,13 @@ interface DeletedCategoryRow {
 // transactions and recurring_transactions (NO ACTION) are checked at the end
 // of the statement, after the move/delete.
 export const deleteCategory = async (
-  user_id: string,
+  userId: string,
   id: number,
   options: { reassign_to?: number; delete_transactions: boolean }
 ): Promise<DeletedCategoryRow | undefined> => {
   let transactionsStep = `SELECT NULL::bigint AS id WHERE FALSE`;
   let recurringStep = `SELECT NULL::bigint AS id WHERE FALSE`;
-  const params: (string | number)[] = [user_id, id];
+  const params: (string | number)[] = [userId, id];
 
   if (options.reassign_to !== undefined) {
     params.push(options.reassign_to);

@@ -67,50 +67,50 @@ const ACCOUNT_SELECT = `
       AND t.transaction_date::date > lv.valuation_date
   ) after ON TRUE`;
 
-export const getSavingAccounts = async (user_id: string): Promise<SavingAccountRow[]> => {
+export const getSavingAccounts = async (userId: string): Promise<SavingAccountRow[]> => {
   const result = await getPool().query(`
     ${ACCOUNT_SELECT}
     WHERE a.user_id = $1
     ORDER BY a.archived, LOWER(a.name), a.id`,
-  [user_id]);
+  [userId]);
 
   return result.rows;
 };
 
-export const getSavingAccountById = async (user_id: string, id: number): Promise<SavingAccountRow | undefined> => {
+export const getSavingAccountById = async (userId: string, id: number): Promise<SavingAccountRow | undefined> => {
   const result = await getPool().query(`
     ${ACCOUNT_SELECT}
     WHERE a.user_id = $1
       AND a.id = $2`,
-  [user_id, id]);
+  [userId, id]);
 
   return result.rows[0];
 };
 
 // Case-insensitive, ignoring the account being renamed (exclude_id).
-export const accountNameExists = async (user_id: string, name: string, exclude_id?: number) => {
+export const accountNameExists = async (userId: string, name: string, excludeId?: number) => {
   const result = await getPool().query(`
     SELECT 1 FROM saving_accounts
     WHERE user_id = $1
       AND LOWER(name) = LOWER($2)
       AND ($3::bigint IS NULL OR id <> $3)`,
-  [user_id, name, exclude_id ?? null]);
+  [userId, name, excludeId ?? null]);
 
   return result.rows.length > 0;
 };
 
-export const addSavingAccount = async (user_id: string, dto: AddSavingAccountDto): Promise<{ id: string }> => {
+export const addSavingAccount = async (userId: string, dto: AddSavingAccountDto): Promise<{ id: string }> => {
   const result = await getPool().query(`
     INSERT INTO saving_accounts (user_id, name, account_type)
     VALUES ($1, $2, $3)
     RETURNING id`,
-  [user_id, dto.name, dto.account_type]);
+  [userId, dto.name, dto.account_type]);
 
   return result.rows[0];
 };
 
 export const updateSavingAccount = async (
-  user_id: string,
+  userId: string,
   dto: UpdateSavingAccountDto
 ): Promise<{ id: string } | undefined> => {
   const fields: string[] = [];
@@ -125,7 +125,7 @@ export const updateSavingAccount = async (
   if (dto.account_type !== undefined) set("account_type", dto.account_type);
   if (dto.archived !== undefined) set("archived", dto.archived);
 
-  params.push(dto.id, user_id);
+  params.push(dto.id, userId);
 
   const result = await getPool().query(`
     UPDATE saving_accounts
@@ -139,7 +139,7 @@ export const updateSavingAccount = async (
 // Only deletes an account with no transactions still in a SAVING category.
 // Stale links (category type changed) are cleared by ON DELETE SET NULL, and
 // its valuations go with it (ON DELETE CASCADE).
-export const deleteSavingAccount = async (user_id: string, id: number): Promise<{ account_id: string } | undefined> => {
+export const deleteSavingAccount = async (userId: string, id: number): Promise<{ account_id: string } | undefined> => {
   const result = await getPool().query(`
     DELETE FROM saving_accounts a
     WHERE a.user_id = $1
@@ -150,7 +150,7 @@ export const deleteSavingAccount = async (user_id: string, id: number): Promise<
         WHERE t.saving_account_id = a.id AND c.category_type = 'SAVING'
       )
     RETURNING a.id AS account_id`,
-  [user_id, id]);
+  [userId, id]);
 
   return result.rows[0];
 };
@@ -163,8 +163,8 @@ const VALUATION_COLUMNS = `
   to_char(v.valuation_date, 'YYYY-MM-DD') AS valuation_date,
   v.value`;
 
-export const getValuations = async (user_id: string, account_id: number, dto: GetAccountValuationsDto) => {
-  const params: (string | number)[] = [user_id, account_id];
+export const getValuations = async (userId: string, accountId: number, dto: GetAccountValuationsDto) => {
+  const params: (string | number)[] = [userId, accountId];
   let cursor = "";
 
   if (dto.last_valuation_date !== undefined && dto.last_id !== undefined) {
@@ -197,7 +197,7 @@ export const getValuations = async (user_id: string, account_id: number, dto: Ge
 
 // Inserts only when the account is the user's (no row returned otherwise).
 export const addValuation = async (
-  user_id: string,
+  userId: string,
   dto: AddAccountValuationDto
 ): Promise<AccountValuation | undefined> => {
   const result = await getPool().query(`
@@ -209,15 +209,15 @@ export const addValuation = async (
       RETURNING *
     )
     SELECT ${VALUATION_COLUMNS} FROM saved v`,
-  [user_id, dto.account_id, dto.valuation_date, dto.value]);
+  [userId, dto.account_id, dto.valuation_date, dto.value]);
 
   return result.rows[0];
 };
 
 export const deleteValuation = async (
-  user_id: string,
-  account_id: number,
-  valuation_id: number
+  userId: string,
+  accountId: number,
+  valuationId: number
 ): Promise<{ valuation_id: string } | undefined> => {
   const result = await getPool().query(`
     DELETE FROM account_valuations v
@@ -227,19 +227,19 @@ export const deleteValuation = async (
       AND v.account_id = $2
       AND v.id = $3
     RETURNING v.id AS valuation_id`,
-  [user_id, account_id, valuation_id]);
+  [userId, accountId, valuationId]);
 
   return result.rows[0];
 };
 
 // Sum of current values of the user's active accounts, for net worth. Uses
 // the same rules as one account's current_value.
-export const getActiveAccounts = async (user_id: string): Promise<SavingAccountRow[]> => {
+export const getActiveAccounts = async (userId: string): Promise<SavingAccountRow[]> => {
   const result = await getPool().query(`
     ${ACCOUNT_SELECT}
     WHERE a.user_id = $1
       AND a.archived = FALSE`,
-  [user_id]);
+  [userId]);
 
   return result.rows;
 };

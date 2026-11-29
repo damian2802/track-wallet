@@ -1,4 +1,4 @@
-import type { AddUserTransactionsDto, Transaction } from "@project/shared-types/transactions";
+import type { AddTransactionDto, Transaction } from "@project/shared-types/transactions";
 import type { FuelPayload, MaintenancePayload } from "@project/shared-types/vehicles";
 import type { SavingPayload } from "@project/shared-types/savingAccounts";
 import type { FuelFormView } from "./fuelForm";
@@ -120,7 +120,7 @@ export const toTransactionPayload = (
   fuel: FuelFormView,
   saving: SavingFormView,
   maintenance: MaintenanceFormView
-): AddUserTransactionsDto => ({
+): AddTransactionDto => ({
   category_id: Number(v.category_id),
   description: v.description,
   amount: Number(v.amount),

@@ -1,7 +1,9 @@
-// Date maths for recurring items, used by the backend scheduler and by the
-// web/mobile forms (to preview the dates). Dates are YYYY-MM-DD and months
-// YYYY-MM strings, which sort and compare correctly as plain text.
-import type { RecurringFrequency } from "./index.ts";
+// backend\src\api\recurring\utils\schedule.ts
+// Date maths for recurring items: the scheduler, create/update and the form
+// preview (GET /api/recurring/preview) all use it. Dates are YYYY-MM-DD and
+// months YYYY-MM strings, which sort and compare correctly as plain text.
+// The mobile app has a Dart copy (frontend_mobile/lib/features/recurring/utils/recurring_schedule.dart).
+import type { RecurringFrequency } from "@project/shared-types/recurring";
 
 // An item's schedule with its months turned into dates: start_date is the 1st
 // of the start month, end_date the last day of the end month (null = no end).
@@ -61,8 +63,8 @@ const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, mon
 export const maxDaysInMonth = (month: number) => daysInMonth(2000, month);
 
 /** The due date in a month: day 29-31 lands on the last day of shorter months. */
-const dueInMonth = (year: number, month: number, day_of_month: number) =>
-  toDay(year, month, Math.min(day_of_month, daysInMonth(year, month)));
+const dueInMonth = (year: number, month: number, dayOfMonth: number) =>
+  toDay(year, month, Math.min(dayOfMonth, daysInMonth(year, month)));
 
 /** "2026-12" → "2026-12-01". */
 export const monthStart = (month: string) => `${month}-01`;
@@ -128,4 +130,11 @@ export const dueDateInMonth = (rule: ScheduleRule, month: string): string | null
   if (due < rule.start_date) return null;
   if (rule.end_date !== null && due > rule.end_date) return null;
   return due;
+};
+
+/** The date an existing item's next run is worked out from: today, but never a date it already added. */
+export const firstRunFrom = (lastRunDate: string | null, today: string): string => {
+  if (lastRunDate === null) return today;
+  const afterLastRun = addDays(lastRunDate, 1);
+  return afterLastRun > today ? afterLastRun : today;
 };

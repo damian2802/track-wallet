@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse, Transaction } from "@project/shared-types/transactions";
+import type { GetTransactionsResponse, Transaction } from "@project/shared-types/transactions";
 import type { Vehicle } from "@project/shared-types/vehicles";
 import { addFill, addTransaction, addVehicle, app, authHeader, createUser, TestUser } from "../helpers.js";
 
@@ -9,11 +9,11 @@ const postTransaction = (user: TestUser, body: object) =>
 const putTransaction = (user: TestUser, id: string, body: object) =>
   request(app).put(`/api/transactions/data/${id}`).set(authHeader(user)).send(body);
 const listTransactions = async (user: TestUser) =>
-  ((await request(app).get("/api/transactions/data").set(authHeader(user))).body as GetUserTransactionsResponse).rows;
+  ((await request(app).get("/api/transactions/data").set(authHeader(user))).body as GetTransactionsResponse).rows;
 const getVehicle = async (user: TestUser, id: string) =>
   ((await request(app).get("/api/vehicles").set(authHeader(user))).body as Vehicle[]).find((v) => v.id === id);
-const fuelOf = async (user: TestUser, transaction_id: string) =>
-  (await listTransactions(user)).find((t) => t.transaction_id === transaction_id)?.fuel;
+const fuelOf = async (user: TestUser, transactionId: string) =>
+  (await listTransactions(user)).find((t) => t.transaction_id === transactionId)?.fuel;
 
 const fillBody = (user: TestUser, car: Vehicle, fuel: object = {}, override: object = {}) => ({
   category_id: user.fuelCategoryId,

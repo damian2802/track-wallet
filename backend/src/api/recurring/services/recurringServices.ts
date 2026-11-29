@@ -6,25 +6,32 @@ import { HttpError, errorMessage } from "../../../utils/httpError.js";
 import {
   addDays,
   dueDateInMonth,
+  firstRunFrom,
+  listDueDates,
   nextDueDate,
   toScheduleRule,
   maxDaysInMonth,
   MONTH_NAMES,
   type ScheduleMonths,
   todayInMalaysia,
+} from "../utils/schedule.js";
+import { round } from "../../../utils/math.js";
+import {
   AddRecurringDto,
   DeleteRecurringResponse,
   GetUpcomingRecurringDto,
   GetUpcomingRecurringResponse,
+  PreviewRecurringDto,
+  PreviewRecurringResponse,
   RecurringTransaction,
   UpdateRecurringDto,
 } from "@project/shared-types/recurring";
 
-export const getRecurring = async (user_id: string): Promise<RecurringTransaction[]> =>
-  repo.getRecurring(user_id);
+export const getRecurring = async (userId: string): Promise<RecurringTransaction[]> =>
+  repo.getRecurring(userId);
 
-export const getRecurringById = async (user_id: string, id: number): Promise<RecurringTransaction> => {
-  const result = await repo.getRecurringById(user_id, id);
+export const getRecurringById = async (userId: string, id: number): Promise<RecurringTransaction> => {
+  const result = await repo.getRecurringById(userId, id);
   if (!result) throw new HttpError(404, "Recurring item not found");
 
   return result;
@@ -37,27 +44,27 @@ export const getRecurringById = async (user_id: string, id: number): Promise<Rec
  * item already has, which may stay linked even if it was archived since.
  */
 const checkCategoryAndAccount = async (
-  user_id: string,
-  category_id: number,
-  saving_account_id: number | null,
+  userId: string,
+  categoryId: number,
+  savingAccountId: number | null,
   keptAccountId: string | null
 ): Promise<number | null> => {
-  const meta = await categoryService.getUserCategoryMeta(user_id, category_id);
+  const meta = await categoryService.getUserCategoryMeta(userId, categoryId);
   if (meta.category_key === "FUEL") {
     throw new HttpError(422, "Fuel transactions can't repeat");
   }
 
-  if (saving_account_id === null) return null;
+  if (savingAccountId === null) return null;
 
   if (meta.category_type !== "SAVING") {
     throw new HttpError(422, "A saving account can only be set on a Saving category");
   }
-  const account = await savingAccountService.getSavingAccountById(user_id, saving_account_id);
+  const account = await savingAccountService.getSavingAccountById(userId, savingAccountId);
   if (account.archived && account.id !== keptAccountId) {
     throw new HttpError(422, "This account is archived");
   }
 
-  return saving_account_id;
+  return savingAccountId;
 };
 
 /**
@@ -82,11 +89,23 @@ const checkSchedule = (s: ScheduleMonths): number | null => {
   return s.month_of_year;
 };
 
-export const addRecurring = async (
-  user_id: string,
-  dto: AddRecurringDto,
-  today: string = todayInMalaysia()
-): Promise<RecurringTransaction> => {
+// Enough dates to count any end month the form allows (monthly for 100 years).
+const MAX_PREVIEW_DATES = 1200;
+const PREVIEW_SHOWN_DATES = 4;
+
+/**
+ * The dates an item set up like `dto` would be added on, with the same rules
+ * as create/update and the scheduler: from today for a new item, and for an
+ * edit (`dto.id`) from today but never a date already added.
+ */
+export const previewRecurring = async (
+  userId: string,
+  dto: PreviewRecurringDto
+): Promise<PreviewRecurringResponse> => {
+  const today = todayInMalaysia();
+  const existing = dto.id === undefined ? null : await getRecurringById(userId, dto.id);
+  const from = existing === null ? today : firstRunFrom(existing.last_run_date, today);
+
   const schedule: ScheduleMonths = {
     frequency: dto.frequency,
     day_of_month: dto.day_of_month,
@@ -94,38 +113,64 @@ export const addRecurring = async (
     start_month: dto.start_month,
     end_month: dto.end_month,
   };
-  const month_of_year = checkSchedule(schedule);
-  const saving_account_id = await checkCategoryAndAccount(user_id, dto.category_id, dto.saving_account_id, null);
+  const monthOfYear = checkSchedule(schedule);
+  const rule = toScheduleRule({ ...schedule, month_of_year: monthOfYear });
 
-  const rule = toScheduleRule({ ...schedule, month_of_year });
+  if (dto.payments === undefined && dto.end_month === null) {
+    const dates = listDueDates(rule, from, 1);
+    return { dates, count: null, last_date: null, end_month: null };
+  }
+
+  const all = listDueDates(rule, from, dto.payments ?? MAX_PREVIEW_DATES);
+  const lastDate = all.length === 0 ? null : all[all.length - 1];
+  return {
+    dates: all.slice(0, PREVIEW_SHOWN_DATES),
+    count: all.length,
+    last_date: lastDate,
+    end_month: dto.payments === undefined ? dto.end_month : lastDate === null ? null : lastDate.slice(0, 7),
+  };
+};
+
+export const addRecurring = async (userId: string, dto: AddRecurringDto): Promise<RecurringTransaction> => {
+  const today = todayInMalaysia();
+  const schedule: ScheduleMonths = {
+    frequency: dto.frequency,
+    day_of_month: dto.day_of_month,
+    month_of_year: dto.month_of_year,
+    start_month: dto.start_month,
+    end_month: dto.end_month,
+  };
+  const monthOfYear = checkSchedule(schedule);
+  const savingAccountId = await checkCategoryAndAccount(userId, dto.category_id, dto.saving_account_id, null);
+
+  const rule = toScheduleRule({ ...schedule, month_of_year: monthOfYear });
   // No back-fill: the first one is the first due date from today on.
-  const next_run_date = nextDueDate(rule, today);
+  const nextRunDate = nextDueDate(rule, today);
 
-  const saved = await repo.addRecurring(user_id, {
+  const row: repo.RecurringWrite = {
     category_id: dto.category_id,
     description: dto.description,
     amount: dto.amount,
     frequency: dto.frequency,
     day_of_month: dto.day_of_month,
-    month_of_year,
+    month_of_year: monthOfYear,
     start_date: rule.start_date,
     end_date: rule.end_date,
-    next_run_date,
+    next_run_date: nextRunDate,
     active: true,
-    saving_account_id,
-  });
+    saving_account_id: savingAccountId,
+  };
 
-  return getRecurringById(user_id, Number(saved.id));
+  const saved = await repo.addRecurring(userId, row);
+
+  return getRecurringById(userId, Number(saved.id));
 };
 
-export const updateRecurring = async (
-  user_id: string,
-  dto: UpdateRecurringDto,
-  today: string = todayInMalaysia()
-): Promise<RecurringTransaction> => {
-  const existing = await getRecurringById(user_id, dto.id);
+export const updateRecurring = async (userId: string, dto: UpdateRecurringDto): Promise<RecurringTransaction> => {
+  const today = todayInMalaysia();
+  const existing = await getRecurringById(userId, dto.id);
 
-  const category_id = dto.category_id ?? Number(existing.category_id);
+  const categoryId = dto.category_id ?? Number(existing.category_id);
   const frequency = dto.frequency ?? existing.frequency;
   const schedule: ScheduleMonths = {
     frequency,
@@ -134,7 +179,7 @@ export const updateRecurring = async (
     start_month: dto.start_month ?? existing.start_month,
     end_month: dto.end_month === undefined ? existing.end_month : dto.end_month,
   };
-  const month_of_year = checkSchedule(schedule);
+  const monthOfYear = checkSchedule(schedule);
   const active = dto.active ?? existing.active;
   const requestedAccount =
     dto.saving_account_id === undefined
@@ -145,64 +190,63 @@ export const updateRecurring = async (
   // that no longer fits is dropped rather than rejected.
   let accountToCheck = requestedAccount;
   if (dto.saving_account_id === undefined && dto.category_id !== undefined && accountToCheck !== null) {
-    const meta = await categoryService.getUserCategoryMeta(user_id, category_id);
+    const meta = await categoryService.getUserCategoryMeta(userId, categoryId);
     if (meta.category_type !== "SAVING") accountToCheck = null;
   }
-  const saving_account_id = await checkCategoryAndAccount(
-    user_id,
-    category_id,
+  const savingAccountId = await checkCategoryAndAccount(
+    userId,
+    categoryId,
     accountToCheck,
     existing.saving_account_id
   );
 
-  const rule = toScheduleRule({ ...schedule, month_of_year });
+  const rule = toScheduleRule({ ...schedule, month_of_year: monthOfYear });
   const scheduleChanged =
     frequency !== existing.frequency ||
     schedule.day_of_month !== existing.day_of_month ||
-    month_of_year !== existing.month_of_year ||
+    monthOfYear !== existing.month_of_year ||
     schedule.start_month !== existing.start_month ||
     schedule.end_month !== existing.end_month;
   const reactivated = active && !existing.active;
 
-  let next_run_date = existing.next_run_date;
+  let nextRunDate = existing.next_run_date;
   if (scheduleChanged || reactivated) {
-    // From today, but never a date that was already added.
-    const afterLastRun = existing.last_run_date === null ? today : addDays(existing.last_run_date, 1);
-    const from = afterLastRun > today ? afterLastRun : today;
-    next_run_date = nextDueDate(rule, from);
+    nextRunDate = nextDueDate(rule, firstRunFrom(existing.last_run_date, today));
   }
 
-  const saved = await repo.updateRecurring(user_id, dto.id, {
-    category_id,
+  const row: repo.RecurringWrite = {
+    category_id: categoryId,
     description: dto.description ?? existing.description,
     amount: dto.amount ?? Number(existing.amount),
     frequency,
     day_of_month: schedule.day_of_month,
-    month_of_year,
+    month_of_year: monthOfYear,
     start_date: rule.start_date,
     end_date: rule.end_date,
-    next_run_date,
+    next_run_date: nextRunDate,
     active,
-    saving_account_id,
-  });
+    saving_account_id: savingAccountId,
+  };
+
+  const saved = await repo.updateRecurring(userId, dto.id, row);
   if (!saved) throw new HttpError(404, "Recurring item not found");
 
-  return getRecurringById(user_id, dto.id);
+  return getRecurringById(userId, dto.id);
 };
 
-export const deleteRecurring = async (user_id: string, id: number): Promise<DeleteRecurringResponse> => {
-  const result = await repo.deleteRecurring(user_id, id);
+export const deleteRecurring = async (userId: string, id: number): Promise<DeleteRecurringResponse> => {
+  const result = await repo.deleteRecurring(userId, id);
   if (!result) throw new HttpError(404, "Recurring item not found");
 
   return { recurring_id: result.id };
 };
 
 export const getUpcomingRecurring = async (
-  user_id: string,
-  dto: GetUpcomingRecurringDto,
-  today: string = todayInMalaysia()
+  userId: string,
+  dto: GetUpcomingRecurringDto
 ): Promise<GetUpcomingRecurringResponse> => {
-  const all = await repo.getRecurring(user_id);
+  const today = todayInMalaysia();
+  const all = await repo.getRecurring(userId);
   const active = all.filter((r) => r.active);
   const lastDay = addDays(today, dto.days - 1);
   const month = `${today.slice(0, 7)}-01`;
@@ -224,14 +268,13 @@ export const getUpcomingRecurring = async (
   for (const r of active) {
     if (dueDateInMonth(toScheduleRule(r), month) !== null) totals[r.category_type] += Number(r.amount);
   }
-  const round = (n: number) => Math.round(n * 100) / 100;
 
   return {
     items,
     month,
-    month_income: round(totals.INCOME),
-    month_expense: round(totals.EXPENSE),
-    month_saving: round(totals.SAVING),
+    month_income: round(totals.INCOME, 2),
+    month_expense: round(totals.EXPENSE, 2),
+    month_saving: round(totals.SAVING, 2),
   };
 };
 
@@ -246,7 +289,8 @@ const MAX_PASSES = 600;
  * and more than once: a date is only ever added once. One failing item is
  * logged and skipped, not stopping the others. Returns how many were added.
  */
-export const createDueTransactions = async (today: string = todayInMalaysia()): Promise<number> => {
+export const createDueTransactions = async (): Promise<number> => {
+  const today = todayInMalaysia();
   let created = 0;
   const failed = new Set<string>();
 

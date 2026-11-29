@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse } from "@project/shared-types/transactions";
+import type { GetTransactionsResponse } from "@project/shared-types/transactions";
 import { addTransaction, app, authHeader, createUser, type TestUser } from "../helpers.js";
 
 const getPage = (user: TestUser, query: Record<string, string | number> = {}) =>
@@ -54,7 +54,7 @@ describe("GET /api/transactions/data", () => {
     }
 
     const seen: string[] = [];
-    let cursor: GetUserTransactionsResponse["nextCursor"] = null;
+    let cursor: GetTransactionsResponse["nextCursor"] = null;
     const pageSizes: number[] = [];
 
     do {
@@ -66,7 +66,7 @@ describe("GET /api/transactions/data", () => {
       const res = await getPage(user, query);
       expect(res.status).toBe(200);
 
-      const body = res.body as GetUserTransactionsResponse;
+      const body = res.body as GetTransactionsResponse;
       pageSizes.push(body.rows.length);
       seen.push(...body.rows.map((t) => t.transaction_id));
       cursor = body.nextCursor;
