@@ -11,35 +11,8 @@ import {
   SavingAccount,
   UpdateSavingAccountDto,
 } from "@project/shared-types/savingAccounts";
-
-const round = (n: number, decimals: number) => {
-  const factor = 10 ** decimals;
-  return Math.round(n * factor) / factor;
-};
-
-/**
- * contributed = deposits - withdrawals. current_value = latest valuation plus
- * whatever went in/out after it, or contributed without a valuation (gain 0).
- */
-export const toSavingAccount = (row: repo.SavingAccountRow): SavingAccount => {
-  const contributed = round(Number(row.contributed), 2);
-  const current_value =
-    row.last_value === null ? contributed : round(Number(row.last_value) + Number(row.contributed_after), 2);
-  const gain = round(current_value - contributed, 2);
-
-  return {
-    id: row.id,
-    name: row.name,
-    account_type: row.account_type,
-    archived: row.archived,
-    transaction_count: row.transaction_count,
-    contributed,
-    current_value,
-    gain,
-    gain_pct: contributed > 0 ? round((gain / contributed) * 100, 2) : null,
-    last_valued_at: row.last_valued_at,
-  };
-};
+import { round } from "../../../utils/math.js";
+import { toSavingAccount } from "../utils/accountValue.js";
 
 export const getSavingAccounts = async (user_id: string): Promise<SavingAccount[]> =>
   (await repo.getSavingAccounts(user_id)).map(toSavingAccount);

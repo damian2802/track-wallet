@@ -6,6 +6,7 @@ import { HttpError, errorMessage } from "../../../utils/httpError.js";
 import {
   addDays,
   dueDateInMonth,
+  firstRunFrom,
   listDueDates,
   nextDueDate,
   toScheduleRule,
@@ -14,6 +15,7 @@ import {
   type ScheduleMonths,
   todayInMalaysia,
 } from "../utils/schedule.js";
+import { round } from "../../../utils/math.js";
 import {
   AddRecurringDto,
   DeleteRecurringResponse,
@@ -85,13 +87,6 @@ const checkSchedule = (s: ScheduleMonths): number | null => {
     throw new HttpError(400, `${MONTH_NAMES[s.month_of_year - 1]} has only ${maxDays} days`);
   }
   return s.month_of_year;
-};
-
-// The date an existing item's next run is worked out from: today, but never a date it already added.
-const firstRunFrom = (last_run_date: string | null, today: string) => {
-  if (last_run_date === null) return today;
-  const afterLastRun = addDays(last_run_date, 1);
-  return afterLastRun > today ? afterLastRun : today;
 };
 
 // Enough dates to count any end month the form allows (monthly for 100 years).
@@ -273,14 +268,13 @@ export const getUpcomingRecurring = async (
   for (const r of active) {
     if (dueDateInMonth(toScheduleRule(r), month) !== null) totals[r.category_type] += Number(r.amount);
   }
-  const round = (n: number) => Math.round(n * 100) / 100;
 
   return {
     items,
     month,
-    month_income: round(totals.INCOME),
-    month_expense: round(totals.EXPENSE),
-    month_saving: round(totals.SAVING),
+    month_income: round(totals.INCOME, 2),
+    month_expense: round(totals.EXPENSE, 2),
+    month_saving: round(totals.SAVING, 2),
   };
 };
 

@@ -6,8 +6,7 @@ import {
   GetCategoryBreakdownResponse,
   GetDashboardDataResponse,
 } from "@project/shared-types/dashboard";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
+import { round } from "../../../utils/math.js";
 
 // income - expense - saving for one month, or all time without a month.
 const getTotals = async (user_id: string, month?: string) => {
@@ -22,7 +21,7 @@ const getTotals = async (user_id: string, month?: string) => {
   const total_saving = parseFloat(savingStr);
 
   // Saved money isn't spent, but it's no longer cash on hand either.
-  const total_balance = round2(total_income - total_expense - total_saving);
+  const total_balance = round(total_income - total_expense - total_saving, 2);
 
   return { total_income, total_expense, total_saving, total_balance };
 };
@@ -37,7 +36,7 @@ export const getDashboardData = async (user_id: string, month?: string): Promise
   // Net worth is always all time: cash on hand plus what the accounts are worth.
   const balance = (allTime ?? totals).total_balance;
 
-  return { ...totals, net_worth: round2(balance + accountValue) };
+  return { ...totals, net_worth: round(balance + accountValue, 2) };
 };
 
 export const getCategoryBreakdown = async (
@@ -45,7 +44,7 @@ export const getCategoryBreakdown = async (
   dto: GetCategoryBreakdownDto
 ): Promise<GetCategoryBreakdownResponse> => {
   const rows = await repo.getCategoryBreakdown(user_id, dto.type, dto.month);
-  const total = round2(rows.reduce((sum, r) => sum + Number(r.total), 0));
+  const total = round(rows.reduce((sum, r) => sum + Number(r.total), 0), 2);
 
   return {
     type: dto.type,

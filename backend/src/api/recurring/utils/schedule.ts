@@ -131,3 +131,10 @@ export const dueDateInMonth = (rule: ScheduleRule, month: string): string | null
   if (rule.end_date !== null && due > rule.end_date) return null;
   return due;
 };
+
+/** The date an existing item's next run is worked out from: today, but never a date it already added. */
+export const firstRunFrom = (last_run_date: string | null, today: string): string => {
+  if (last_run_date === null) return today;
+  const afterLastRun = addDays(last_run_date, 1);
+  return afterLastRun > today ? afterLastRun : today;
+};
