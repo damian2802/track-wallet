@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse, Transaction } from "@project/shared-types/transactions";
+import type { GetTransactionsResponse, Transaction } from "@project/shared-types/transactions";
 import type { SavingAccount } from "@project/shared-types/savingAccounts";
 import {
   addSaving,
@@ -19,7 +19,7 @@ const putTransaction = (user: TestUser, id: string, body: object) =>
   request(app).put(`/api/transactions/data/${id}`).set(authHeader(user)).send(body);
 
 const listTransactions = async (user: TestUser, query: Record<string, string | number> = {}) =>
-  ((await request(app).get("/api/transactions/data").set(authHeader(user)).query(query)).body as GetUserTransactionsResponse).rows;
+  ((await request(app).get("/api/transactions/data").set(authHeader(user)).query(query)).body as GetTransactionsResponse).rows;
 
 const savingBody = (user: TestUser, saving: object | undefined) => ({
   category_id: user.savingCategoryId,
@@ -277,9 +277,9 @@ describe("GET /api/transactions/data?saving_account_id", () => {
     await addSaving(user, null, { transaction_date: "2026-10-02" });
 
     const first = (await request(app).get("/api/transactions/data").set(authHeader(user))
-      .query({ saving_account_id: asnb.id, limit: 2 })).body as GetUserTransactionsResponse;
+      .query({ saving_account_id: asnb.id, limit: 2 })).body as GetTransactionsResponse;
     const second = (await request(app).get("/api/transactions/data").set(authHeader(user))
-      .query({ saving_account_id: asnb.id, limit: 2, ...first.nextCursor })).body as GetUserTransactionsResponse;
+      .query({ saving_account_id: asnb.id, limit: 2, ...first.nextCursor })).body as GetTransactionsResponse;
 
     expect(first.rows).toEqual([saved[2], saved[1]]);
     expect(second).toEqual({ rows: [saved[0]], nextCursor: null });

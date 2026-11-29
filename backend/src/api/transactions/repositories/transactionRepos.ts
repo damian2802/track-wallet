@@ -1,10 +1,10 @@
 // backend\src\api\transactions\repositories\transactionRepos.ts
 import { getPool } from "../../../db/connection.js";
 import {
-  AddUserTransactionsDto,
-  GetUserTransactionsDto,
+  AddTransactionDto,
+  GetTransactionsDto,
   TransactionFilters,
-  UpdateUserTransactionsDto,
+  UpdateTransactionDto,
 } from "@project/shared-types/transactions";
 
 type Param = string | number | boolean | null;
@@ -113,7 +113,7 @@ const filterConditions = (filters: TransactionFilters, params: Param[]): string 
   return conditions.map((condition) => `AND ${condition}`).join("\n      ");
 };
 
-export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto) => {
+export const getTransactions = async (user_id: string, dto: GetTransactionsDto) => {
   const params: Param[] = [user_id];
   const filter = filterConditions(dto, params);
   let cursor = "";
@@ -144,7 +144,7 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
   return { rows, nextCursor };
 };
 
-export const getUserTransactionById = async (user_id: string, id: number) => {
+export const getTransactionById = async (user_id: string, id: number) => {
   const result = await getPool().query(`
     ${TRANSACTION_SELECT}
     WHERE t.user_id = $1
@@ -209,9 +209,9 @@ const maintenanceStep = (maintenance: MaintenanceWrite, params: Param[], upsert:
     )`;
 };
 
-export const addUserTransactions = async (
+export const addTransaction = async (
   user_id: string,
-  dto: AddUserTransactionsDto,
+  dto: AddTransactionDto,
   fuel: FuelWrite | null,
   saving: SavingWrite,
   maintenance: MaintenanceWrite | null
@@ -243,9 +243,9 @@ export const addUserTransactions = async (
   return result.rows[0];
 };
 
-export const updateUserTransactions = async (
+export const updateTransaction = async (
   user_id: string,
-  dto: UpdateUserTransactionsDto,
+  dto: UpdateTransactionDto,
   fuelChange: FuelChange,
   /** null keeps the saved link and direction. */
   saving: SavingWrite | null,
@@ -319,7 +319,7 @@ export const updateUserTransactions = async (
   return result.rows[0];
 };
 
-export const deleteUserTransactions = async (user_id: string, id: number) => {
+export const deleteTransaction = async (user_id: string, id: number) => {
   const result = await getPool().query(`
     DELETE FROM transactions
     WHERE user_id = $1

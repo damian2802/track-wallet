@@ -1,5 +1,5 @@
 import type {
-  GetUserTransactionsResponse,
+  GetTransactionsResponse,
   TransactionCursor,
 } from "@project/shared-types/transactions";
 import type {
@@ -59,7 +59,7 @@ export const deleteValuation = async (id: string, valuationId: string): Promise<
 export const getAccountTransactions = async (
   id: string,
   cursor: TransactionCursor | null
-): Promise<GetUserTransactionsResponse> => {
+): Promise<GetTransactionsResponse> => {
   const res = await api.get("/api/transactions/data", { params: { saving_account_id: id, ...(cursor ?? {}) } });
   return res.data;
 };

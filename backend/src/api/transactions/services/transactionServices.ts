@@ -5,17 +5,17 @@ import * as vehicleService from "../../vehicles/services/vehicleServices.js";
 import * as savingAccountService from "../../savingAccounts/services/savingAccountServices.js";
 import { HttpError } from "../../../utils/httpError.js";
 import {
-  AddUserTransactionsDto,
-  DeleteUserTransactionsResponse,
-  GetUserTransactionsDto,
-  GetUserTransactionsResponse,
+  AddTransactionDto,
+  DeleteTransactionResponse,
+  GetTransactionsDto,
+  GetTransactionsResponse,
   Transaction,
-  UpdateUserTransactionsDto,
+  UpdateTransactionDto,
 } from "@project/shared-types/transactions";
 import { FuelInfo, FuelPayload, MaintenanceInfo, MaintenancePayload } from "@project/shared-types/vehicles";
 import { SavingInfo, SavingPayload } from "@project/shared-types/savingAccounts";
 
-export const getUserTransactions = async (user_id: string, dto: GetUserTransactionsDto): Promise<GetUserTransactionsResponse> => {
+export const getTransactions = async (user_id: string, dto: GetTransactionsDto): Promise<GetTransactionsResponse> => {
   if (dto.saving_account_id !== undefined) {
     await savingAccountService.getSavingAccountById(user_id, dto.saving_account_id);
   }
@@ -23,11 +23,11 @@ export const getUserTransactions = async (user_id: string, dto: GetUserTransacti
     await vehicleService.getVehicleById(user_id, dto.vehicle_id);
   }
 
-  return repo.getUserTransactions(user_id, dto);
+  return repo.getTransactions(user_id, dto);
 };
 
-export const getUserTransactionById = async (user_id: string, id: number): Promise<Transaction> => {
-  const result = await repo.getUserTransactionById(user_id, id);
+export const getTransactionById = async (user_id: string, id: number): Promise<Transaction> => {
+  const result = await repo.getTransactionById(user_id, id);
   if (!result) throw new HttpError(404, "Transaction not found");
 
   return result;
@@ -140,7 +140,7 @@ const prepareMaintenance = async (
   };
 };
 
-export const addUserTransactions = async (user_id: string, dto: AddUserTransactionsDto): Promise<Transaction> => {
+export const addTransaction = async (user_id: string, dto: AddTransactionDto): Promise<Transaction> => {
   const { isFuel, isSaving, isMaintenance } = await categoryKind(user_id, dto.category_id);
   if (isFuel && !dto.fuel) throw new HttpError(400, FUEL_REQUIRED);
   if (isMaintenance && !dto.maintenance) throw new HttpError(400, MAINTENANCE_REQUIRED);
@@ -151,13 +151,13 @@ export const addUserTransactions = async (user_id: string, dto: AddUserTransacti
   const fuel = dto.fuel ? await prepareFuel(user_id, dto.fuel, dto.transaction_date, null, null) : null;
   const saving = dto.saving ? await prepareSaving(user_id, dto.saving, null) : UNLINKED_DEPOSIT;
   const maintenance = dto.maintenance ? await prepareMaintenance(user_id, dto.maintenance, null) : null;
-  const saved = await repo.addUserTransactions(user_id, dto, fuel, saving, maintenance);
+  const saved = await repo.addTransaction(user_id, dto, fuel, saving, maintenance);
 
-  return getUserTransactionById(user_id, Number(saved.id));
+  return getTransactionById(user_id, Number(saved.id));
 };
 
-export const updateUserTransactions = async (user_id: string, dto: UpdateUserTransactionsDto): Promise<Transaction> => {
-  const existing = await getUserTransactionById(user_id, dto.id);
+export const updateTransaction = async (user_id: string, dto: UpdateTransactionDto): Promise<Transaction> => {
+  const existing = await getTransactionById(user_id, dto.id);
 
   const category_id = dto.category_id ?? (existing.category_id === null ? null : Number(existing.category_id));
   const { isFuel, isSaving, isMaintenance } = await categoryKind(user_id, category_id);
@@ -194,14 +194,14 @@ export const updateUserTransactions = async (user_id: string, dto: UpdateUserTra
     };
   }
 
-  const saved = await repo.updateUserTransactions(user_id, dto, fuelChange, saving, maintenanceChange);
+  const saved = await repo.updateTransaction(user_id, dto, fuelChange, saving, maintenanceChange);
   if (!saved) throw new HttpError(404, "Transaction not found");
 
-  return getUserTransactionById(user_id, Number(saved.id));
+  return getTransactionById(user_id, Number(saved.id));
 };
 
-export const deleteUserTransactions = async (user_id: string, id: number): Promise<DeleteUserTransactionsResponse> => {
-  const result = await repo.deleteUserTransactions(user_id, id);
+export const deleteTransaction = async (user_id: string, id: number): Promise<DeleteTransactionResponse> => {
+  const result = await repo.deleteTransaction(user_id, id);
   if (!result) throw new HttpError(404, "Transaction not found");
 
   return result;

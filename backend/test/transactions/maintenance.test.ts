@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse, Transaction } from "@project/shared-types/transactions";
+import type { GetTransactionsResponse, Transaction } from "@project/shared-types/transactions";
 import type { Vehicle } from "@project/shared-types/vehicles";
 import { addMaintenance, addTransaction, addVehicle, app, authHeader, createUser, type TestUser } from "../helpers.js";
 
@@ -8,7 +8,7 @@ const post = (user: TestUser, body: object) => request(app).post("/api/transacti
 const put = (user: TestUser, id: string, body: object) =>
   request(app).put(`/api/transactions/data/${id}`).set(authHeader(user)).send(body);
 const listRows = async (user: TestUser, query: Record<string, string> = {}) =>
-  ((await request(app).get("/api/transactions/data").set(authHeader(user)).query(query)).body as GetUserTransactionsResponse).rows;
+  ((await request(app).get("/api/transactions/data").set(authHeader(user)).query(query)).body as GetTransactionsResponse).rows;
 const carOf = async (user: TestUser, id: string) =>
   ((await request(app).get("/api/vehicles").set(authHeader(user))).body as Vehicle[]).find((v) => v.id === id);
 

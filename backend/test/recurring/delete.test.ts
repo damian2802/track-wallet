@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse } from "@project/shared-types/transactions";
+import type { GetTransactionsResponse } from "@project/shared-types/transactions";
 import { addRecurring, app, authHeader, createUser, runSchedulerOn, setToday } from "../helpers.js";
 import * as recurringService from "../../src/api/recurring/services/recurringServices.js";
 
@@ -48,7 +48,7 @@ describe("DELETE /api/recurring/:id", () => {
     await deleteRecurring(user, saved.id);
 
     const list = await request(app).get("/api/transactions/data").set(authHeader(user));
-    const rows = (list.body as GetUserTransactionsResponse).rows;
+    const rows = (list.body as GetTransactionsResponse).rows;
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ description: "Umobile", amount: "40.00", recurring_id: null });
   });

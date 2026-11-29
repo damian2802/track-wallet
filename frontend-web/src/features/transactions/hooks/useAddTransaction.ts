@@ -2,7 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { Transaction } from "@project/shared-types/transactions";
 import type { Vehicle } from "@project/shared-types/vehicles";
 import type { SavingAccount } from "@project/shared-types/savingAccounts";
-import { addUserTransactions } from "../api/transactionsApi";
+import { addTransaction } from "../api/transactionsApi";
 import { emptyTransactionForm, toTransactionPayload, validateTransactionForm } from "../utils/transactionForm";
 import { fuelFormView } from "../utils/fuelForm";
 import { maintenanceFormView } from "../utils/maintenanceForm";
@@ -47,7 +47,7 @@ export function useAddTransaction(
     setError("");
     try {
       const payload = toTransactionPayload(addForm, fuel, saving, maintenance);
-      const created = await addUserTransactions(payload);
+      const created = await addTransaction(payload);
       placeTransaction(created);
       if (payload.fuel?.previous_trip_km !== undefined && fuel.previousFillId) {
         setFuelTripKm(fuel.previousFillId, payload.fuel.previous_trip_km);

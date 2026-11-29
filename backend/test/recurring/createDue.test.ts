@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse, Transaction } from "@project/shared-types/transactions";
+import type { GetTransactionsResponse, Transaction } from "@project/shared-types/transactions";
 import type { AddRecurringDto, RecurringTransaction } from "@project/shared-types/recurring";
 import { addSavingAccount, app, authHeader, createUser, runSchedulerOn, setToday, type TestUser } from "../helpers.js";
 import * as recurringService from "../../src/api/recurring/services/recurringServices.js";
@@ -26,7 +26,7 @@ const add = (user: TestUser, dto: Partial<AddRecurringDto>, today: string) => {
 
 const transactionsOf = async (user: TestUser): Promise<Transaction[]> => {
   const res = await request(app).get("/api/transactions/data").query({ limit: 100 }).set(authHeader(user));
-  return (res.body as GetUserTransactionsResponse).rows;
+  return (res.body as GetTransactionsResponse).rows;
 };
 
 const itemOf = async (user: TestUser, id: string) => {

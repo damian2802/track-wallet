@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { GetUserTransactionsResponse, Transaction } from "@project/shared-types/transactions";
+import type { GetTransactionsResponse, Transaction } from "@project/shared-types/transactions";
 import {
   addCategory,
   addFill,
@@ -23,7 +23,7 @@ const list = async (user: TestUser, query: Record<string, string | number> = {})
 };
 
 const descriptions = (res: { body: unknown }) =>
-  (res.body as GetUserTransactionsResponse).rows.map((t: Transaction) => t.description);
+  (res.body as GetTransactionsResponse).rows.map((t: Transaction) => t.description);
 
 describe("GET /api/transactions/data filters", () => {
   it("q searches the description, case-insensitive, and ignores an empty search", async () => {
@@ -148,11 +148,11 @@ describe("GET /api/transactions/data filters", () => {
 
     const first = await list(user, filters);
     const seen = [...descriptions(first)];
-    let cursor = (first.body as GetUserTransactionsResponse).nextCursor;
+    let cursor = (first.body as GetTransactionsResponse).nextCursor;
     while (cursor) {
       const next = await list(user, { ...filters, ...cursor });
       seen.push(...descriptions(next));
-      cursor = (next.body as GetUserTransactionsResponse).nextCursor;
+      cursor = (next.body as GetTransactionsResponse).nextCursor;
     }
 
     expect(seen).toEqual(["Grab 5", "Grab 4", "Grab 3", "Grab 2", "Grab 1"]);

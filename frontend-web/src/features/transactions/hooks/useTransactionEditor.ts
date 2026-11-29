@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import type { Transaction } from "@project/shared-types/transactions";
 import type { Vehicle } from "@project/shared-types/vehicles";
 import type { SavingAccount } from "@project/shared-types/savingAccounts";
-import { deleteUserTransactions, updateUserTransactions } from "../api/transactionsApi";
+import { deleteTransaction, updateTransaction } from "../api/transactionsApi";
 import {
   emptyTransactionForm,
   toTransactionPayload,
@@ -61,7 +61,7 @@ export function useTransactionEditor(
     setIsSaving(true);
     setError("");
     try {
-      const updated = await updateUserTransactions({
+      const updated = await updateTransaction({
         id: Number(editing.transaction_id),
         ...toTransactionPayload(editForm, fuel, saving, maintenance),
       });
@@ -79,7 +79,7 @@ export function useTransactionEditor(
     setIsDeleting(true);
     setError("");
     try {
-      const deleted = await deleteUserTransactions(transaction.transaction_id);
+      const deleted = await deleteTransaction(transaction.transaction_id);
       removeTransaction(deleted.transaction_id);
       if (transaction.fuel || transaction.maintenance) loadVehicles();
     } catch (err) {
