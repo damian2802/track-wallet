@@ -12,10 +12,7 @@ import {
 } from "../schemas/vehicleSchemas.js";
 
 export const getVehicles = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const result = await service.getVehicles(user_id);
@@ -26,10 +23,7 @@ export const getVehicles = async (req: Request, res: Response) => {
 };
 
 export const addVehicle = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const dto = parse(addVehicleSchema, req.body);
@@ -41,10 +35,7 @@ export const addVehicle = async (req: Request, res: Response) => {
 };
 
 export const updateVehicle = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(vehicleIdSchema, req.params.id);
@@ -57,10 +48,7 @@ export const updateVehicle = async (req: Request, res: Response) => {
 };
 
 export const deleteVehicle = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(vehicleIdSchema, req.params.id);
@@ -72,10 +60,7 @@ export const deleteVehicle = async (req: Request, res: Response) => {
 };
 
 export const getFuelStats = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(vehicleIdSchema, req.params.id);
@@ -88,10 +73,7 @@ export const getFuelStats = async (req: Request, res: Response) => {
 };
 
 export const getAllFuelStats = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const { month } = parse(fuelStatsQuerySchema, req.query);
@@ -103,10 +85,7 @@ export const getAllFuelStats = async (req: Request, res: Response) => {
 };
 
 export const getFuelLogs = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(vehicleIdSchema, req.params.id);
@@ -119,10 +98,7 @@ export const getFuelLogs = async (req: Request, res: Response) => {
 };
 
 export const getMaintenanceLogs = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(vehicleIdSchema, req.params.id);

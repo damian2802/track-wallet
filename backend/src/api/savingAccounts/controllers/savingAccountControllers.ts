@@ -13,10 +13,7 @@ import {
 } from "../schemas/savingAccountSchemas.js";
 
 export const getSavingAccounts = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const result = await service.getSavingAccounts(user_id);
@@ -27,10 +24,7 @@ export const getSavingAccounts = async (req: Request, res: Response) => {
 };
 
 export const addSavingAccount = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const dto = parse(addSavingAccountSchema, req.body);
@@ -42,10 +36,7 @@ export const addSavingAccount = async (req: Request, res: Response) => {
 };
 
 export const updateSavingAccount = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(accountIdSchema, req.params.id);
@@ -58,10 +49,7 @@ export const updateSavingAccount = async (req: Request, res: Response) => {
 };
 
 export const deleteSavingAccount = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(accountIdSchema, req.params.id);
@@ -73,10 +61,7 @@ export const deleteSavingAccount = async (req: Request, res: Response) => {
 };
 
 export const getValuations = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(accountIdSchema, req.params.id);
@@ -89,10 +74,7 @@ export const getValuations = async (req: Request, res: Response) => {
 };
 
 export const addValuation = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const account_id = parse(accountIdSchema, req.params.id);
@@ -105,10 +87,7 @@ export const addValuation = async (req: Request, res: Response) => {
 };
 
 export const deleteValuation = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(accountIdSchema, req.params.id);

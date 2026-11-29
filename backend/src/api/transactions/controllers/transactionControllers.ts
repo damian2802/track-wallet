@@ -11,10 +11,7 @@ import {
 } from "../schemas/transactionSchemas.js";
 
 export const getUserTransactions = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const dto = parse(listQuerySchema, req.query);
@@ -26,10 +23,7 @@ export const getUserTransactions = async (req: Request, res: Response) => {
 };
 
 export const addUserTransactions = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const dto = parse(addTransactionSchema, req.body);
@@ -41,10 +35,7 @@ export const addUserTransactions = async (req: Request, res: Response) => {
 };
 
 export const updateUserTransactions = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(transactionIdSchema, req.params.id);
@@ -57,10 +48,7 @@ export const updateUserTransactions = async (req: Request, res: Response) => {
 };
 
 export const deleteUserTransactions = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(transactionIdSchema, req.params.id);

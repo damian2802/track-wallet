@@ -12,10 +12,7 @@ import {
 } from "../schemas/recurringSchemas.js";
 
 export const getRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const result = await service.getRecurring(user_id);
@@ -26,10 +23,7 @@ export const getRecurring = async (req: Request, res: Response) => {
 };
 
 export const getUpcomingRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const dto = parse(upcomingQuerySchema, req.query);
@@ -41,10 +35,7 @@ export const getUpcomingRecurring = async (req: Request, res: Response) => {
 };
 
 export const previewRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const dto = parse(previewQuerySchema, req.query);
@@ -56,10 +47,7 @@ export const previewRecurring = async (req: Request, res: Response) => {
 };
 
 export const addRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const dto = parse(addRecurringSchema, req.body);
@@ -71,10 +59,7 @@ export const addRecurring = async (req: Request, res: Response) => {
 };
 
 export const updateRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(recurringIdSchema, req.params.id);
@@ -87,10 +72,7 @@ export const updateRecurring = async (req: Request, res: Response) => {
 };
 
 export const deleteRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const id = parse(recurringIdSchema, req.params.id);

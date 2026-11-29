@@ -6,10 +6,7 @@ import { parse } from "../../../utils/validation.js";
 import { categoryBreakdownQuerySchema, dashboardQuerySchema } from "../schemas/dashboardSchemas.js";
 
 export const getDashboardData = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const { month } = parse(dashboardQuerySchema, req.query);
@@ -21,10 +18,7 @@ export const getDashboardData = async (req: Request, res: Response) => {
 };
 
 export const getCategoryBreakdown = async (req: Request, res: Response) => {
-  const user_id = req.user?.id;
-  if (!user_id) {
-    return res.status(400).json({ message: "Session error, retry again" });
-  }
+  const user_id = req.user.id;
 
   try {
     const dto = parse(categoryBreakdownQuerySchema, req.query);
