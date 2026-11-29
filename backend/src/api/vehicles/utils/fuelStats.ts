@@ -76,16 +76,16 @@ const groupByVehicle = (fills: Fill[]) => {
 export const calculateFuelStats = (
   fills: Fill[],
   month: string | undefined,
-  tank_capacity_l: number | null,
+  tankCapacityL: number | null,
   maintenance: MaintenanceRow[] = []
 ): FuelStats => {
   const inPeriod = (f: Fill) => month === undefined || f.month === month;
   const period = fills.filter(inPeriod);
 
-  const total_liters = sum(period.map((f) => f.liters));
-  const total_cost = sum(period.map((f) => f.amount));
+  const totalLiters = sum(period.map((f) => f.liters));
+  const totalCost = sum(period.map((f) => f.amount));
   const withKm = period.filter((f) => f.trip_km !== null);
-  const total_km = sum(withKm.map((f) => f.trip_km as number));
+  const totalKm = sum(withKm.map((f) => f.trip_km as number));
 
   // Segments ending in the period, across all cars.
   const segments: Segment[] = [];
@@ -97,52 +97,52 @@ export const calculateFuelStats = (
     }
   }
 
-  let avg_km_per_l: number | null = null;
+  let avgKmPerL: number | null = null;
   let fuelPerKm: number | null = null;
-  let km_per_l_is_approx = false;
+  let kmPerLIsApprox = false;
 
   const segmentKm = sum(segments.map((s) => s.km));
   if (segments.length > 0) {
-    avg_km_per_l = round(segmentKm / sum(segments.map((s) => s.liters)), 2);
+    avgKmPerL = round(segmentKm / sum(segments.map((s) => s.liters)), 2);
     fuelPerKm = segmentKm > 0 ? sum(segments.map((s) => s.cost)) / segmentKm : null;
-  } else if (total_km > 0) {
+  } else if (totalKm > 0) {
     // Fewer than two full fills: plain km / liters over the fills that have km.
-    km_per_l_is_approx = true;
-    avg_km_per_l = round(total_km / sum(withKm.map((f) => f.liters)), 2);
-    fuelPerKm = sum(withKm.map((f) => f.amount)) / total_km;
+    kmPerLIsApprox = true;
+    avgKmPerL = round(totalKm / sum(withKm.map((f) => f.liters)), 2);
+    fuelPerKm = sum(withKm.map((f) => f.amount)) / totalKm;
   }
 
   const last = period[period.length - 1];
-  const last_rm_per_l = last ? round(last.amount / last.liters, 3) : null;
+  const lastRmPerL = last ? round(last.amount / last.liters, 3) : null;
 
   const services = maintenance.filter((m) => month === undefined || m.month === month);
-  const maintenance_cost = round(sum(services.map((m) => Number(m.amount))), 2);
+  const maintenanceCost = round(sum(services.map((m) => Number(m.amount))), 2);
   const lastService = services[services.length - 1];
 
   // Fuel per km (same basis as rm_per_km) plus maintenance spread over the km
   // logged on the fills, so with no maintenance it equals rm_per_km. Unknown
   // when there's no fuel figure, or maintenance but no km to spread it over.
-  let total_rm_per_km: number | null = null;
-  if (fuelPerKm !== null && (maintenance_cost === 0 || total_km > 0)) {
-    total_rm_per_km = round(fuelPerKm + (maintenance_cost === 0 ? 0 : maintenance_cost / total_km), 3);
+  let totalRmPerKm: number | null = null;
+  if (fuelPerKm !== null && (maintenanceCost === 0 || totalKm > 0)) {
+    totalRmPerKm = round(fuelPerKm + (maintenanceCost === 0 ? 0 : maintenanceCost / totalKm), 3);
   }
 
   return {
     fill_count: period.length,
-    total_liters: round(total_liters, 3),
-    total_cost: round(total_cost, 2),
-    total_km: round(total_km, 1),
-    avg_km_per_l,
-    km_per_l_is_approx,
+    total_liters: round(totalLiters, 3),
+    total_cost: round(totalCost, 2),
+    total_km: round(totalKm, 1),
+    avg_km_per_l: avgKmPerL,
+    km_per_l_is_approx: kmPerLIsApprox,
     rm_per_km: fuelPerKm === null ? null : round(fuelPerKm, 3),
-    avg_rm_per_l: total_liters > 0 ? round(total_cost / total_liters, 3) : null,
-    last_rm_per_l,
+    avg_rm_per_l: totalLiters > 0 ? round(totalCost / totalLiters, 3) : null,
+    last_rm_per_l: lastRmPerL,
     full_tank_cost:
-      tank_capacity_l !== null && last_rm_per_l !== null ? round(tank_capacity_l * last_rm_per_l, 2) : null,
+      tankCapacityL !== null && lastRmPerL !== null ? round(tankCapacityL * lastRmPerL, 2) : null,
     maintenance_count: services.length,
-    maintenance_cost,
+    maintenance_cost: maintenanceCost,
     last_maintenance_date: lastService?.day ?? null,
     last_maintenance_km: lastService?.odometer_km == null ? null : Number(lastService.odometer_km),
-    total_rm_per_km,
+    total_rm_per_km: totalRmPerKm,
   };
 };

@@ -14,11 +14,11 @@ import {
 // Pure date maths from src/api/recurring/utils/schedule.ts (the scheduler and the preview), no
 // database: the API tests build on these rules.
 
-const monthly = (day_of_month: number, start_month: string, end_month: string | null = null) =>
-  toScheduleRule({ frequency: "MONTHLY", day_of_month, month_of_year: null, start_month, end_month });
+const monthly = (dayOfMonth: number, startMonth: string, endMonth: string | null = null) =>
+  toScheduleRule({ frequency: "MONTHLY", day_of_month: dayOfMonth, month_of_year: null, start_month: startMonth, end_month: endMonth });
 
-const yearly = (day_of_month: number, month_of_year: number, start_month: string, end_month: string | null = null) =>
-  toScheduleRule({ frequency: "YEARLY", day_of_month, month_of_year, start_month, end_month });
+const yearly = (dayOfMonth: number, monthOfYear: number, startMonth: string, endMonth: string | null = null) =>
+  toScheduleRule({ frequency: "YEARLY", day_of_month: dayOfMonth, month_of_year: monthOfYear, start_month: startMonth, end_month: endMonth });
 
 describe("recurring schedule", () => {
   it("turns months into the first and last day of the month", () => {

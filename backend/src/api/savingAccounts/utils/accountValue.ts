@@ -9,9 +9,9 @@ import { round } from "../../../utils/math.js";
  */
 export const toSavingAccount = (row: SavingAccountRow): SavingAccount => {
   const contributed = round(Number(row.contributed), 2);
-  const current_value =
+  const currentValue =
     row.last_value === null ? contributed : round(Number(row.last_value) + Number(row.contributed_after), 2);
-  const gain = round(current_value - contributed, 2);
+  const gain = round(currentValue - contributed, 2);
 
   return {
     id: row.id,
@@ -20,7 +20,7 @@ export const toSavingAccount = (row: SavingAccountRow): SavingAccount => {
     archived: row.archived,
     transaction_count: row.transaction_count,
     contributed,
-    current_value,
+    current_value: currentValue,
     gain,
     gain_pct: contributed > 0 ? round((gain / contributed) * 100, 2) : null,
     last_valued_at: row.last_valued_at,

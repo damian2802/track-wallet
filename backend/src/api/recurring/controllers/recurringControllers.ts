@@ -12,10 +12,10 @@ import {
 } from "../schemas/recurringSchemas.js";
 
 export const getRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
-    const result = await service.getRecurring(user_id);
+    const result = await service.getRecurring(userId);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "getRecurring", "Failed to get recurring items");
@@ -23,11 +23,11 @@ export const getRecurring = async (req: Request, res: Response) => {
 };
 
 export const getUpcomingRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const dto = parse(upcomingQuerySchema, req.query);
-    const result = await service.getUpcomingRecurring(user_id, dto);
+    const result = await service.getUpcomingRecurring(userId, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "getUpcomingRecurring", "Failed to get upcoming recurring items");
@@ -35,11 +35,11 @@ export const getUpcomingRecurring = async (req: Request, res: Response) => {
 };
 
 export const previewRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const dto = parse(previewQuerySchema, req.query);
-    const result = await service.previewRecurring(user_id, dto);
+    const result = await service.previewRecurring(userId, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "previewRecurring", "Failed to work out the dates");
@@ -47,11 +47,11 @@ export const previewRecurring = async (req: Request, res: Response) => {
 };
 
 export const addRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const dto = parse(addRecurringSchema, req.body);
-    const result = await service.addRecurring(user_id, dto);
+    const result = await service.addRecurring(userId, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "addRecurring", "Failed to add recurring item");
@@ -59,12 +59,12 @@ export const addRecurring = async (req: Request, res: Response) => {
 };
 
 export const updateRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const id = parse(recurringIdSchema, req.params.id);
     const dto = { id, ...parse(updateRecurringSchema, req.body) };
-    const result = await service.updateRecurring(user_id, dto);
+    const result = await service.updateRecurring(userId, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "updateRecurring", "Failed to update recurring item");
@@ -72,11 +72,11 @@ export const updateRecurring = async (req: Request, res: Response) => {
 };
 
 export const deleteRecurring = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const id = parse(recurringIdSchema, req.params.id);
-    const result = await service.deleteRecurring(user_id, id);
+    const result = await service.deleteRecurring(userId, id);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "deleteRecurring", "Failed to delete recurring item");

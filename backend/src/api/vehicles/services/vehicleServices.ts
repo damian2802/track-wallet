@@ -15,43 +15,43 @@ import {
   Vehicle,
 } from "@project/shared-types/vehicles";
 
-export const getVehicles = async (user_id: string): Promise<Vehicle[]> =>
-  repo.getVehicles(user_id);
+export const getVehicles = async (userId: string): Promise<Vehicle[]> =>
+  repo.getVehicles(userId);
 
-export const getVehicleById = async (user_id: string, id: number): Promise<Vehicle> => {
-  const result = await repo.getVehicleById(user_id, id);
+export const getVehicleById = async (userId: string, id: number): Promise<Vehicle> => {
+  const result = await repo.getVehicleById(userId, id);
   if (!result) throw new HttpError(404, "Car not found");
 
   return result;
 };
 
-const assertNameIsFree = async (user_id: string, name: string, exclude_id?: number) => {
-  if (await repo.vehicleNameExists(user_id, name, exclude_id)) {
+const assertNameIsFree = async (userId: string, name: string, excludeId?: number) => {
+  if (await repo.vehicleNameExists(userId, name, excludeId)) {
     throw new HttpError(409, "A car with this name already exists");
   }
 };
 
-export const addVehicle = async (user_id: string, dto: AddVehicleDto): Promise<Vehicle> => {
-  await assertNameIsFree(user_id, dto.name);
-  const saved = await repo.addVehicle(user_id, dto);
+export const addVehicle = async (userId: string, dto: AddVehicleDto): Promise<Vehicle> => {
+  await assertNameIsFree(userId, dto.name);
+  const saved = await repo.addVehicle(userId, dto);
 
-  return getVehicleById(user_id, Number(saved.id));
+  return getVehicleById(userId, Number(saved.id));
 };
 
-export const updateVehicle = async (user_id: string, dto: UpdateVehicleDto): Promise<Vehicle> => {
-  await getVehicleById(user_id, dto.id);
+export const updateVehicle = async (userId: string, dto: UpdateVehicleDto): Promise<Vehicle> => {
+  await getVehicleById(userId, dto.id);
   if (dto.name !== undefined) {
-    await assertNameIsFree(user_id, dto.name, dto.id);
+    await assertNameIsFree(userId, dto.name, dto.id);
   }
 
-  const saved = await repo.updateVehicle(user_id, dto);
+  const saved = await repo.updateVehicle(userId, dto);
   if (!saved) throw new HttpError(404, "Car not found");
 
-  return getVehicleById(user_id, dto.id);
+  return getVehicleById(userId, dto.id);
 };
 
-export const deleteVehicle = async (user_id: string, id: number): Promise<DeleteVehicleResponse> => {
-  const existing = await getVehicleById(user_id, id);
+export const deleteVehicle = async (userId: string, id: number): Promise<DeleteVehicleResponse> => {
+  const existing = await getVehicleById(userId, id);
 
   const fills = existing.fuel_log_count;
   const services = existing.maintenance_count;
@@ -63,7 +63,7 @@ export const deleteVehicle = async (user_id: string, id: number): Promise<Delete
     throw new HttpError(409, `This car has ${parts.join(" and ")}. Archive it instead`);
   }
 
-  const result = await repo.deleteVehicle(user_id, id);
+  const result = await repo.deleteVehicle(userId, id);
   if (!result) throw new HttpError(404, "Car not found");
 
   return result;
@@ -73,17 +73,17 @@ export const deleteVehicle = async (user_id: string, id: number): Promise<Delete
 
 // The fill just before (transaction_date, before_id) for the car.
 export const getPreviousFill = async (
-  user_id: string,
-  vehicle_id: number,
-  transaction_date: string,
-  before_id: number | null
-) => repo.getPreviousFill(user_id, vehicle_id, transaction_date, before_id);
+  userId: string,
+  vehicleId: number,
+  transactionDate: string,
+  beforeId: number | null
+) => repo.getPreviousFill(userId, vehicleId, transactionDate, beforeId);
 
-export const getFuelStats = async (user_id: string, vehicle_id: number, month?: string): Promise<FuelStats> => {
-  const vehicle = await getVehicleById(user_id, vehicle_id);
+export const getFuelStats = async (userId: string, vehicleId: number, month?: string): Promise<FuelStats> => {
+  const vehicle = await getVehicleById(userId, vehicleId);
   const [fillRows, maintenance] = await Promise.all([
-    repo.getFills(user_id, vehicle_id),
-    repo.getMaintenanceRows(user_id, vehicle_id),
+    repo.getFills(userId, vehicleId),
+    repo.getMaintenanceRows(userId, vehicleId),
   ]);
   const capacity = vehicle.tank_capacity_l === null ? null : Number(vehicle.tank_capacity_l);
 
@@ -91,22 +91,22 @@ export const getFuelStats = async (user_id: string, vehicle_id: number, month?: 
 };
 
 // All the user's cars together (no full-tank cost: tank sizes differ).
-export const getAllFuelStats = async (user_id: string, month?: string): Promise<FuelStats> => {
-  const [fillRows, maintenance] = await Promise.all([repo.getFills(user_id, null), repo.getMaintenanceRows(user_id, null)]);
+export const getAllFuelStats = async (userId: string, month?: string): Promise<FuelStats> => {
+  const [fillRows, maintenance] = await Promise.all([repo.getFills(userId, null), repo.getMaintenanceRows(userId, null)]);
 
   return calculateFuelStats(fillRows.map(toFill), month, null, maintenance);
 };
 
 export const getFuelLogs = async (
-  user_id: string,
-  vehicle_id: number,
+  userId: string,
+  vehicleId: number,
   dto: GetFuelLogsDto
 ): Promise<GetFuelLogsResponse> => {
-  await getVehicleById(user_id, vehicle_id);
+  await getVehicleById(userId, vehicleId);
 
   const [page, history] = await Promise.all([
-    repo.getFuelLogs(user_id, vehicle_id, dto),
-    repo.getFills(user_id, vehicle_id),
+    repo.getFuelLogs(userId, vehicleId, dto),
+    repo.getFills(userId, vehicleId),
   ]);
   const segments = fullToFullSegments(history.map(toFill));
 
@@ -124,10 +124,10 @@ export const getFuelLogs = async (
 };
 
 export const getMaintenanceLogs = async (
-  user_id: string,
-  vehicle_id: number,
+  userId: string,
+  vehicleId: number,
   dto: GetFuelLogsDto
 ): Promise<GetMaintenanceLogsResponse> => {
-  await getVehicleById(user_id, vehicle_id);
-  return repo.getMaintenanceLogs(user_id, vehicle_id, dto);
+  await getVehicleById(userId, vehicleId);
+  return repo.getMaintenanceLogs(userId, vehicleId, dto);
 };

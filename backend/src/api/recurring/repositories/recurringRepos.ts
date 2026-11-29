@@ -34,7 +34,7 @@ export interface DueRecurringRow {
 
 // Small by nature (a user's own recurring items), so not paginated.
 // Active first by the next one due, then not active ones; ended items (no next date) last.
-export const getRecurring = async (user_id: string): Promise<RecurringTransaction[]> => {
+export const getRecurring = async (userId: string): Promise<RecurringTransaction[]> => {
   const result = await getPool().query(`
     SELECT
       r.id,
@@ -58,12 +58,12 @@ export const getRecurring = async (user_id: string): Promise<RecurringTransactio
     LEFT JOIN saving_accounts sa ON sa.id = r.saving_account_id
     WHERE r.user_id = $1
     ORDER BY (r.next_run_date IS NULL), r.active DESC, r.next_run_date ASC, r.id ASC`,
-  [user_id]);
+  [userId]);
 
   return result.rows;
 };
 
-export const getRecurringById = async (user_id: string, id: number): Promise<RecurringTransaction | undefined> => {
+export const getRecurringById = async (userId: string, id: number): Promise<RecurringTransaction | undefined> => {
   const result = await getPool().query(`
     SELECT
       r.id,
@@ -87,12 +87,12 @@ export const getRecurringById = async (user_id: string, id: number): Promise<Rec
     LEFT JOIN saving_accounts sa ON sa.id = r.saving_account_id
     WHERE r.user_id = $1
       AND r.id = $2`,
-  [user_id, id]);
+  [userId, id]);
 
   return result.rows[0];
 };
 
-export const addRecurring = async (user_id: string, w: RecurringWrite): Promise<{ id: string }> => {
+export const addRecurring = async (userId: string, w: RecurringWrite): Promise<{ id: string }> => {
   const result = await getPool().query(`
     INSERT INTO recurring_transactions
       (user_id, category_id, description, amount, frequency, day_of_month, month_of_year,
@@ -100,7 +100,7 @@ export const addRecurring = async (user_id: string, w: RecurringWrite): Promise<
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
     RETURNING id`,
   [
-    user_id,
+    userId,
     w.category_id,
     w.description,
     w.amount,
@@ -118,7 +118,7 @@ export const addRecurring = async (user_id: string, w: RecurringWrite): Promise<
 };
 
 export const updateRecurring = async (
-  user_id: string,
+  userId: string,
   id: number,
   w: RecurringWrite
 ): Promise<{ id: string } | undefined> => {
@@ -135,7 +135,7 @@ export const updateRecurring = async (
     w.active,
     w.saving_account_id,
     id,
-    user_id,
+    userId,
   ];
 
   const result = await getPool().query(`
@@ -159,12 +159,12 @@ export const updateRecurring = async (
   return result.rows[0];
 };
 
-export const deleteRecurring = async (user_id: string, id: number): Promise<{ id: string } | undefined> => {
+export const deleteRecurring = async (userId: string, id: number): Promise<{ id: string } | undefined> => {
   const result = await getPool().query(`
     DELETE FROM recurring_transactions
       WHERE id = $1 AND user_id = $2
     RETURNING id`,
-  [id, user_id]);
+  [id, userId]);
 
   return result.rows[0];
 };
@@ -203,10 +203,10 @@ export const getDueRecurring = async (today: string, limit: number): Promise<Due
  * schedule move must succeed or fail together (no DB transaction needed).
  */
 export const addDueTransaction = async (
-  user_id: string,
+  userId: string,
   id: number,
-  run_date: string,
-  next_run_date: string | null
+  runDate: string,
+  nextRunDate: string | null
 ): Promise<{ transaction_id: string } | undefined> => {
   const result = await getPool().query(`
     WITH moved AS (
@@ -234,7 +234,7 @@ export const addDueTransaction = async (
     FROM moved m
     JOIN categories c ON c.id = m.category_id
     RETURNING id AS transaction_id`,
-  [id, user_id, run_date, next_run_date]);
+  [id, userId, runDate, nextRunDate]);
 
   return result.rows[0];
 };

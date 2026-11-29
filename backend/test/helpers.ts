@@ -173,7 +173,7 @@ export interface FillInput {
  * RM 50 / 25 L fill on 2026-11-09 with no km.
  */
 export async function addFill(user: TestUser, vehicle: Vehicle, input: FillInput = {}): Promise<Transaction> {
-  const { amount = 50, transaction_date = "2026-11-09", description = "Petrol", ...fuel } = input;
+  const { amount = 50, transaction_date: transactionDate = "2026-11-09", description = "Petrol", ...fuel } = input;
 
   const res = await request(app)
     .post("/api/transactions/data")
@@ -182,7 +182,7 @@ export async function addFill(user: TestUser, vehicle: Vehicle, input: FillInput
       category_id: user.fuelCategoryId,
       description,
       amount,
-      transaction_date,
+      transaction_date: transactionDate,
       fuel: { vehicle_id: Number(vehicle.id), liters: 25, is_full: true, ...fuel },
     });
 
@@ -229,21 +229,21 @@ export async function addSaving(
 ): Promise<Transaction> {
   const {
     amount = 300,
-    transaction_date = "2026-11-09",
+    transaction_date: transactionDate = "2026-11-09",
     description = "Saving",
-    category_id = user.savingCategoryId,
-    is_withdrawal = false,
+    category_id: categoryId = user.savingCategoryId,
+    is_withdrawal: isWithdrawal = false,
   } = input;
 
   const res = await request(app)
     .post("/api/transactions/data")
     .set(authHeader(user))
     .send({
-      category_id,
+      category_id: categoryId,
       description,
       amount,
-      transaction_date,
-      saving: { account_id: account === null ? null : Number(account.id), is_withdrawal },
+      transaction_date: transactionDate,
+      saving: { account_id: account === null ? null : Number(account.id), is_withdrawal: isWithdrawal },
     });
 
   if (res.status !== 200) {
@@ -257,12 +257,12 @@ export async function addValuation(
   user: TestUser,
   account: SavingAccount,
   value: number,
-  valuation_date = "2026-11-10"
+  valuationDate = "2026-11-10"
 ): Promise<AddAccountValuationResponse> {
   const res = await request(app)
     .post(`/api/saving-accounts/${account.id}/valuations`)
     .set(authHeader(user))
-    .send({ valuation_date, value });
+    .send({ valuation_date: valuationDate, value });
 
   if (res.status !== 200) {
     throw new Error(`addValuation failed: ${res.status} ${JSON.stringify(res.body)}`);
@@ -316,7 +316,7 @@ export interface MaintenanceInput {
 
 /** Adds a Car Maintenance transaction for the car through the API; defaults to a RM 250 "Service" on 2026-11-09. */
 export async function addMaintenance(user: TestUser, vehicle: Vehicle, input: MaintenanceInput = {}): Promise<Transaction> {
-  const { amount = 250, transaction_date = "2026-11-09", description = "Service", odometer_km } = input;
+  const { amount = 250, transaction_date: transactionDate = "2026-11-09", description = "Service", odometer_km: odometerKm } = input;
 
   const res = await request(app)
     .post("/api/transactions/data")
@@ -325,8 +325,8 @@ export async function addMaintenance(user: TestUser, vehicle: Vehicle, input: Ma
       category_id: user.maintenanceCategoryId,
       description,
       amount,
-      transaction_date,
-      maintenance: { vehicle_id: Number(vehicle.id), ...(odometer_km === undefined ? {} : { odometer_km }) },
+      transaction_date: transactionDate,
+      maintenance: { vehicle_id: Number(vehicle.id), ...(odometerKm === undefined ? {} : { odometer_km: odometerKm }) },
     });
 
   if (res.status !== 200) {

@@ -13,10 +13,10 @@ import {
 } from "../schemas/savingAccountSchemas.js";
 
 export const getSavingAccounts = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
-    const result = await service.getSavingAccounts(user_id);
+    const result = await service.getSavingAccounts(userId);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "getSavingAccounts", "Failed to get accounts");
@@ -24,11 +24,11 @@ export const getSavingAccounts = async (req: Request, res: Response) => {
 };
 
 export const addSavingAccount = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const dto = parse(addSavingAccountSchema, req.body);
-    const result = await service.addSavingAccount(user_id, dto);
+    const result = await service.addSavingAccount(userId, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "addSavingAccount", "Failed to add account");
@@ -36,12 +36,12 @@ export const addSavingAccount = async (req: Request, res: Response) => {
 };
 
 export const updateSavingAccount = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const id = parse(accountIdSchema, req.params.id);
     const dto = { id, ...parse(updateSavingAccountSchema, req.body) };
-    const result = await service.updateSavingAccount(user_id, dto);
+    const result = await service.updateSavingAccount(userId, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "updateSavingAccount", "Failed to update account");
@@ -49,11 +49,11 @@ export const updateSavingAccount = async (req: Request, res: Response) => {
 };
 
 export const deleteSavingAccount = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const id = parse(accountIdSchema, req.params.id);
-    const result = await service.deleteSavingAccount(user_id, id);
+    const result = await service.deleteSavingAccount(userId, id);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "deleteSavingAccount", "Failed to delete account");
@@ -61,12 +61,12 @@ export const deleteSavingAccount = async (req: Request, res: Response) => {
 };
 
 export const getValuations = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const id = parse(accountIdSchema, req.params.id);
     const dto = parse(valuationsQuerySchema, req.query);
-    const result = await service.getValuations(user_id, id, dto);
+    const result = await service.getValuations(userId, id, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "getValuations", "Failed to get values");
@@ -74,12 +74,12 @@ export const getValuations = async (req: Request, res: Response) => {
 };
 
 export const addValuation = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
-    const account_id = parse(accountIdSchema, req.params.id);
-    const dto = { account_id, ...parse(addValuationSchema, req.body) };
-    const result = await service.addValuation(user_id, dto);
+    const accountId = parse(accountIdSchema, req.params.id);
+    const dto = { account_id: accountId, ...parse(addValuationSchema, req.body) };
+    const result = await service.addValuation(userId, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "addValuation", "Failed to save value");
@@ -87,12 +87,12 @@ export const addValuation = async (req: Request, res: Response) => {
 };
 
 export const deleteValuation = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const id = parse(accountIdSchema, req.params.id);
     const valuationId = parse(valuationIdSchema, req.params.valuationId);
-    const result = await service.deleteValuation(user_id, id, valuationId);
+    const result = await service.deleteValuation(userId, id, valuationId);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "deleteValuation", "Failed to delete value");

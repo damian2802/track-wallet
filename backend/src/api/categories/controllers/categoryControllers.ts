@@ -11,10 +11,10 @@ import {
 } from "../schemas/categorySchemas.js";
 
 export const getCategories = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
-    const result = await service.getCategories(user_id);
+    const result = await service.getCategories(userId);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "getCategories", "Failed to get categories");
@@ -22,11 +22,11 @@ export const getCategories = async (req: Request, res: Response) => {
 };
 
 export const addCategory = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const dto = parse(addCategorySchema, req.body);
-    const result = await service.addCategory(user_id, dto);
+    const result = await service.addCategory(userId, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "addCategory", "Failed to add category");
@@ -34,12 +34,12 @@ export const addCategory = async (req: Request, res: Response) => {
 };
 
 export const updateCategory = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const id = parse(categoryIdSchema, req.params.id);
     const dto = { id, ...parse(updateCategorySchema, req.body) };
-    const result = await service.updateCategory(user_id, dto);
+    const result = await service.updateCategory(userId, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "updateCategory", "Failed to update category");
@@ -47,11 +47,11 @@ export const updateCategory = async (req: Request, res: Response) => {
 };
 
 export const deleteCategory = async (req: Request, res: Response) => {
-  const user_id = req.user.id;
+  const userId = req.user.id;
 
   try {
     const dto = parse(deleteCategorySchema, { ...req.query, id: req.params.id });
-    const result = await service.deleteCategory(user_id, dto);
+    const result = await service.deleteCategory(userId, dto);
     res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, "deleteCategory", "Failed to delete category");

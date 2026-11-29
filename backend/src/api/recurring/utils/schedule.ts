@@ -63,8 +63,8 @@ const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, mon
 export const maxDaysInMonth = (month: number) => daysInMonth(2000, month);
 
 /** The due date in a month: day 29-31 lands on the last day of shorter months. */
-const dueInMonth = (year: number, month: number, day_of_month: number) =>
-  toDay(year, month, Math.min(day_of_month, daysInMonth(year, month)));
+const dueInMonth = (year: number, month: number, dayOfMonth: number) =>
+  toDay(year, month, Math.min(dayOfMonth, daysInMonth(year, month)));
 
 /** "2026-12" → "2026-12-01". */
 export const monthStart = (month: string) => `${month}-01`;
@@ -133,8 +133,8 @@ export const dueDateInMonth = (rule: ScheduleRule, month: string): string | null
 };
 
 /** The date an existing item's next run is worked out from: today, but never a date it already added. */
-export const firstRunFrom = (last_run_date: string | null, today: string): string => {
-  if (last_run_date === null) return today;
-  const afterLastRun = addDays(last_run_date, 1);
+export const firstRunFrom = (lastRunDate: string | null, today: string): string => {
+  if (lastRunDate === null) return today;
+  const afterLastRun = addDays(lastRunDate, 1);
   return afterLastRun > today ? afterLastRun : today;
 };
