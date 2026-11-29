@@ -9,6 +9,7 @@ import {
   type RecurringTransaction,
   type UpdateRecurringDto,
 } from "@project/shared-types/recurring";
+import { MONEY_MAX } from "@project/shared-types/common";
 import { formatDay } from "./recurringView";
 
 // The dates themselves (first date, how many, "after N payments" → end month) are worked
@@ -71,7 +72,6 @@ export const yearOptions = (today: string, ...usedYears: string[]) => {
   });
 };
 
-const MAX_AMOUNT = 9_999_999_999.99;
 
 /** `today` is YYYY-MM-DD: a new item starts this month, on today's day. */
 export const emptyRecurringForm = (today: string): RecurringFormValues => ({
@@ -150,7 +150,7 @@ export const validateRecurringForm = (v: RecurringFormValues): string | null => 
     return `Description must be at most ${RECURRING_DESCRIPTION_MAX_LENGTH} characters`;
   }
   const amount = Number(v.amount);
-  if (v.amount.trim() === "" || !Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT || !hasMaxTwoDecimals(amount)) {
+  if (v.amount.trim() === "" || !Number.isFinite(amount) || amount <= 0 || amount > MONEY_MAX || !hasMaxTwoDecimals(amount)) {
     return "Amount must be more than 0 with at most 2 decimals";
   }
   return scheduleError(v);

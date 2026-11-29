@@ -1,5 +1,6 @@
 // backend\src\api\recurring\schemas\recurringSchemas.ts
 import { z } from "zod";
+import { MONEY_MAX, MONEY_MAX_LABEL } from "@project/shared-types/common";
 import {
   RECURRING_DESCRIPTION_MAX_LENGTH,
   RECURRING_FREQUENCIES,
@@ -7,12 +8,10 @@ import {
 } from "@project/shared-types/recurring";
 import { hasAnyField, id, inRange, number, numeric, trimmedName } from "../../../utils/validation.js";
 
-// recurring_transactions.amount is NUMERIC(12,2).
-const MAX_AMOUNT = 9_999_999_999.99;
 const DEFAULT_UPCOMING_DAYS = 7;
 const MAX_UPCOMING_DAYS = 31;
 
-const AMOUNT_MESSAGE = "Amount must be more than 0 and up to 9,999,999,999.99, with at most 2 decimals";
+const AMOUNT_MESSAGE = `Amount must be more than 0 and up to ${MONEY_MAX_LABEL}, with at most 2 decimals`;
 const DESCRIPTION_MESSAGE = `Description must be 1 to ${RECURRING_DESCRIPTION_MAX_LENGTH} characters`;
 const MONTH_ON_MONTHLY = "Only yearly items have a month";
 
@@ -23,7 +22,7 @@ const isWholeBetween = (min: number, max: number) => (n: number) => Number.isInt
 // Ids may arrive as numbers or as strings (clients get BIGINT ids as strings).
 const categoryId = id("Invalid category");
 const description = trimmedName("Invalid description", DESCRIPTION_MESSAGE, RECURRING_DESCRIPTION_MAX_LENGTH);
-const amount = numeric(AMOUNT_MESSAGE, (n) => n > 0 && inRange(0, MAX_AMOUNT, 2)(n));
+const amount = numeric(AMOUNT_MESSAGE, (n) => n > 0 && inRange(0, MONEY_MAX, 2)(n));
 const frequency = z.enum(RECURRING_FREQUENCIES, "Frequency must be MONTHLY or YEARLY");
 const DAY_MESSAGE = "Day must be a whole number from 1 to 31";
 const MONTH_MESSAGE = "Month must be a whole number from 1 to 12";

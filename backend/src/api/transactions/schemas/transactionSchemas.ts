@@ -1,5 +1,6 @@
 // backend\src\api\transactions\schemas\transactionSchemas.ts
 import { z } from "zod";
+import { MONEY_MAX, MONEY_MAX_LABEL } from "@project/shared-types/common";
 import { ODOMETER_KM_MAX, TRIP_KM_MAX } from "@project/shared-types/vehicles";
 import { CATEGORY_TYPES } from "@project/shared-types/categories";
 import {
@@ -16,14 +17,12 @@ import {
   sentTogether,
 } from "../../../utils/validation.js";
 
-// transactions.amount is NUMERIC(12,2): at most 10 digits before the decimal point.
-const MAX_AMOUNT = 9_999_999_999.99;
 // fuel_logs.liters is NUMERIC(6,3); trip_km is NUMERIC(7,1).
 const MAX_LITERS = 999.999;
 const SEARCH_MAX_LENGTH = 100;
 const MAX_FILTER_CATEGORIES = 50;
 
-const AMOUNT_MESSAGE = "Amount must be a positive number up to 9,999,999,999.99";
+const AMOUNT_MESSAGE = `Amount must be a positive number up to ${MONEY_MAX_LABEL}`;
 const LITERS_MESSAGE = "Liters must be a positive number with at most 3 decimals";
 const KM_MESSAGE = `Km must be 0 to ${TRIP_KM_MAX} with at most 1 decimal`;
 const PREVIOUS_KM_MESSAGE = `Km on the last fill must be 0 to ${TRIP_KM_MAX} with at most 1 decimal`;
@@ -33,7 +32,7 @@ const ODOMETER_MESSAGE = `Odometer must be 0 to ${ODOMETER_KM_MAX} km with at mo
 
 const categoryId = id("Invalid category");
 const description = z.string("Invalid description");
-const amount = numeric(AMOUNT_MESSAGE, (n) => n > 0 && n <= MAX_AMOUNT);
+const amount = numeric(AMOUNT_MESSAGE, (n) => n > 0 && n <= MONEY_MAX);
 const transactionDate = dateString("Invalid transaction date");
 const carId = number("Invalid car", isPositiveInt);
 
@@ -92,7 +91,7 @@ export const updateTransactionSchema = z
 
 // ---- Query string of the list ----
 
-const amountFilter = (message: string) => numeric(message, inRange(0, MAX_AMOUNT, 2)).optional();
+const amountFilter = (message: string) => numeric(message, inRange(0, MONEY_MAX, 2)).optional();
 
 export const listQuerySchema = z
   .object({

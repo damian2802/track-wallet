@@ -1,5 +1,6 @@
 // backend\src\api\savingAccounts\schemas\savingAccountSchemas.ts
 import { z } from "zod";
+import { MONEY_MAX, MONEY_MAX_LABEL } from "@project/shared-types/common";
 import { SAVING_ACCOUNT_NAME_MAX_LENGTH, SAVING_ACCOUNT_TYPES } from "@project/shared-types/savingAccounts";
 import {
   day,
@@ -12,11 +13,8 @@ import {
   trimmedName,
 } from "../../../utils/validation.js";
 
-// account_valuations.value is NUMERIC(12,2).
-const MAX_VALUE = 9_999_999_999.99;
-
 const NAME_MESSAGE = `Account name must be 1 to ${SAVING_ACCOUNT_NAME_MAX_LENGTH} characters`;
-const VALUE_MESSAGE = "Value must be 0 to 9,999,999,999.99 with at most 2 decimals";
+const VALUE_MESSAGE = `Value must be 0 to ${MONEY_MAX_LABEL} with at most 2 decimals`;
 
 // Today in UTC as YYYY-MM-DD, plus a day of slack for time zones ahead of UTC (Malaysia is UTC+8).
 const latestAllowedDay = () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -56,5 +54,5 @@ export const addValuationSchema = z.object({
     (d) => d <= latestAllowedDay(),
     "The date can't be in the future",
   ),
-  value: number(VALUE_MESSAGE, inRange(0, MAX_VALUE, 2)),
+  value: number(VALUE_MESSAGE, inRange(0, MONEY_MAX, 2)),
 });
