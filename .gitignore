@@ -5,7 +5,7 @@ dist/
 # Vite dev cache (lands here instead of node_modules/.vite when node_modules is missing).
 .vite/
 *.tsbuildinfo
-# Database dumps contain real user data (see README "Backup").
+# Database dumps contain real user data (see docs/OPERATIONS.md "Backup").
 backend/src/db/*.sql
 .claude/
-docs/
+docs/ROADMAP.md
