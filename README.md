@@ -149,14 +149,17 @@ cd frontend_mobile && flutter analyze
 
 ## Mobile app
 
-The mobile app isn't in Docker. Point it at the backend in `frontend_mobile/lib/core/config/app_config.dart` (`apiBaseUrl`), then:
+The mobile app isn't in Docker. The backend URL is set at build time from a gitignored config file. Copy the example and set `API_BASE_URL`:
 
 ```bash
 cd frontend_mobile
+cp config/app_config.example.json config/app_config.json   # then edit API_BASE_URL
 flutter pub get
-flutter run                 # on a connected device or emulator
-flutter build apk           # release APK → build/app/outputs/flutter-apk/app-release.apk
+flutter run --dart-define-from-file=config/app_config.json         # device or emulator
+flutter build apk --dart-define-from-file=config/app_config.json   # → build/app/outputs/flutter-apk/app-release.apk
 ```
+
+Without the config file the app falls back to `http://10.0.2.2` (the host machine from the Android emulator).
 
 Bump `version:` in `frontend_mobile/pubspec.yaml` for each release. An already-installed build keeps calling the API paths it was built with, so reinstall after backend URL changes.
 
